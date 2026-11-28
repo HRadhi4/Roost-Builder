@@ -1,5 +1,11 @@
 # Changes
 
+## 0.2.1
+
+- The builder fits phones and narrow windows: the screen shrinks to fit, nothing spills past the edge, and it is drawn again when the window changes size.
+- "This screen" starts in portrait on a phone held upright.
+- The builder is now called **Roost Builder**.
+
 ## 0.2.0
 
 - The menu on the right has tabs when no card is tapped: Cards, Background and Screen.

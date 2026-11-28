@@ -1,5 +1,5 @@
 /* Roost Dashboard: build a wall screen by dragging cards onto it. GPL-3.0 licence. */
-const RD_VERSION = "0.2.0";
+const RD_VERSION = "0.2.1";
 const GRID = { land: { cols: 12, rows: 8 }, port: { cols: 8, rows: 12 } };
 const PRESETS = [
   ["auto", "This screen (found by itself)", 0, 0], ["echo5", "Echo Show 5", 960, 480], ["echo8", "Echo Show 8", 1280, 800], ["echo15", "Echo Show 15", 1920, 1080],
@@ -147,8 +147,17 @@ class RoostDashboardBuilder extends HTMLElement {
   constructor() { super(); this.attachShadow({ mode: "open" }); this._dir = "land"; this._sel = null; this._tab = "cards"; this._undo = []; this._redo = []; this._live = new Map(); this._q = ""; }
   set config(c) { this._cfg = clone({ gap: 12, screen: { preset: "auto" }, cards: [], ...c }); this._cfg.type = c.type || "custom:roost-dashboard"; this._cfg.cards.forEach((x) => { x.id ||= uid(); }); }
   set hass(h) { this._hass = h; if (Date.now() - (this._ht || 0) > 3000) { this._ht = Date.now(); this._live.forEach((v) => { try { v.el.hass = h; } catch (e) { /* skip */ } }); } }
-  connectedCallback() { this._frame(); this._dlg.showModal?.(); this._catalog().then(() => this._panel()); this._stage(); this._panel(); window.addEventListener("resize", this._rs = () => this._stage()); }
-  disconnectedCallback() { window.removeEventListener("resize", this._rs); }
+  connectedCallback() {
+    // "This screen" starts in the direction the screen is held: tall phone, portrait
+    if ((this._cfg?.screen?.preset || "auto") === "auto" && window.innerHeight > window.innerWidth) this._dir = "port";
+    this._frame(); this._dlg.showModal?.(); this._catalog().then(() => this._panel()); this._stage(); this._panel();
+    window.addEventListener("resize", this._rs = () => this._stage());
+    // the screen is drawn again when its space changes size (the window settles, a phone turns, the menu grows)
+    const st = this.$(".stage"); let last = "";
+    this._ro = new ResizeObserver(() => { const key = `${st.clientWidth}x${st.clientHeight}`; if (key === last) return; last = key; clearTimeout(this._roT); this._roT = setTimeout(() => this._stage(), 60); });
+    if (st) this._ro.observe(st);
+  }
+  disconnectedCallback() { window.removeEventListener("resize", this._rs); this._ro?.disconnect(); }
   $(q) { return this.shadowRoot.querySelector(q); }
   _push() { this._undo.push(JSON.stringify(this._cfg)); if (this._undo.length > 60) this._undo.shift(); this._redo = []; }
   _step(from, to) { if (!from.length) return; to.push(JSON.stringify(this._cfg)); this._cfg = JSON.parse(from.pop()); if (!this._cfg.cards.some((c) => c.id === this._sel)) this._sel = null; this._bar(); this._stage(); this._panel(); }
@@ -208,7 +217,9 @@ class RoostDashboardBuilder extends HTMLElement {
       .bad{border-color:var(--badline);background:var(--badbg);color:var(--bad)}
       .ghost{position:fixed;z-index:10;pointer-events:none;padding:8px 14px;border-radius:12px;background:var(--accent);color:#fff;font-weight:600;transform:translate(-50%,-120%)}
       .ed{border-radius:12px;background:var(--panel);padding:8px}
-      @media (max-width:760px){.main{flex-direction:column}.side{width:auto;max-height:46vh;border-inline-start:0;border-top:1px solid var(--line)}}
+      .main,.stage,.side{min-width:0;max-width:100%}.side{overflow-x:hidden}dialog{overflow:hidden}
+      .tiles>*{min-width:0;overflow:hidden}
+      @media (max-width:760px){.main{flex-direction:column}.stage{flex:1 0 42vh;min-height:42vh;padding:12px}.side{width:auto;flex:1 1 auto;max-height:none;min-height:0;border-inline-start:0;border-top:1px solid var(--line)}}
     </style><dialog><div class="bar"></div><div class="main"><div class="stage"></div><div class="side"></div></div></dialog>`;
     this._dlg = this.$("dialog");
     this._dlg.addEventListener("cancel", (e) => { e.preventDefault(); if (this._sel) { this._sel = null; this._stage(); this._panel(); } else this._close(); });
@@ -227,7 +238,7 @@ class RoostDashboardBuilder extends HTMLElement {
 
   _bar() {
     const c = this._cfg, pre = c.screen?.preset || "auto";
-    this.$(".bar").innerHTML = `<b class="t">Roost Dashboard</b>
+    this.$(".bar").innerHTML = `<b class="t">Roost Builder</b>
       <select aria-label="Screen">${PRESETS.map((p) => `<option value="${p[0]}" ${p[0] === pre ? "selected" : ""}>${esc(p[1])}${p[2] ? ` · ${p[2]} × ${p[3]}` : ""}</option>`).join("")}</select>
       ${pre === "custom" ? `<input aria-label="Width" type="number" min="200" style="width:96px" value="${Number(c.screen.w) || 1024}" data-k="w"><input aria-label="Height" type="number" min="200" style="width:96px" value="${Number(c.screen.h) || 600}" data-k="h">` : ""}
       <span class="seg" role="group" aria-label="Screen direction"><button data-dir="land" aria-pressed="${this._dir === "land"}">Landscape</button><button data-dir="port" aria-pressed="${this._dir === "port"}">Portrait</button></span>
@@ -266,9 +277,11 @@ class RoostDashboardBuilder extends HTMLElement {
 
   _geo() {
     const s = screenSize(this._cfg), W = this._dir === "land" ? s.w : s.h, H = this._dir === "land" ? s.h : s.w, st = this.$(".stage");
-    const k = Math.min((st.clientWidth - 60) / W, (st.clientHeight - 150) / H, 1.2), g = GRID[this._dir], gap = Number(this._cfg.gap) || 0;
+    // the screen fits the space it has: never wider than the window, and on a phone at least a usable height
+    const aw = Math.max(120, (st.clientWidth || this.clientWidth || window.innerWidth) - 56), ah = Math.max(160, (st.clientHeight || window.innerHeight * 0.4) - 110);
+    const k = Math.min(aw / W, ah / H, 1.2), g = GRID[this._dir], gap = Number(this._cfg.gap) || 0;
     const cw = (W - gap * (g.cols + 1)) / g.cols, ch = (H - gap * (g.rows + 1)) / g.rows;
-    return { W, H, k: Math.max(0.15, k), g, gap, cw, ch, name: s.name, px: (p) => ({ l: gap + p.x * (cw + gap), t: gap + p.y * (ch + gap), w: p.w * cw + (p.w - 1) * gap, h: p.h * ch + (p.h - 1) * gap }) };
+    return { W, H, k: Math.max(0.05, k), g, gap, cw, ch, name: s.name, px: (p) => ({ l: gap + p.x * (cw + gap), t: gap + p.y * (ch + gap), w: p.w * cw + (p.w - 1) * gap, h: p.h * ch + (p.h - 1) * gap }) };
   }
 
   async _stage() {
