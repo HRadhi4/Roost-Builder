@@ -1,5 +1,5 @@
 /* Roost Dashboard: build a wall screen by dragging cards onto it. GPL-3.0 licence. */
-const RD_VERSION = "0.2.1";
+const RD_VERSION = "0.3.0";
 const GRID = { land: { cols: 12, rows: 8 }, port: { cols: 8, rows: 12 } };
 const PRESETS = [
   ["auto", "This screen (found by itself)", 0, 0], ["echo5", "Echo Show 5", 960, 480], ["echo8", "Echo Show 8", 1280, 800], ["echo15", "Echo Show 15", 1920, 1080],
@@ -67,8 +67,33 @@ class RoostDashboard extends HTMLElement {
   static getConfigElement() { return document.createElement("roost-dashboard-editor"); }
   static getStubConfig() { return { screen: { preset: "auto" }, gap: 12, cards: [] }; }
   constructor() { super(); this.attachShadow({ mode: "open" }); this._els = new Map(); }
-  setConfig(config) { if (!config) throw new Error("No settings"); this._config = { gap: 12, cards: [], ...config }; this._key = ""; this._draw(); }
-  set hass(h) { this._hass = h; this._els.forEach((v) => { try { v.el.hass = h; } catch (e) { /* skip */ } }); }
+  setConfig(config) { if (!config) throw new Error("No settings"); this._raw = config; this._config = { gap: 12, cards: [], ...config }; this._key = ""; this._draw(); }
+  set hass(h) { const was = !!this._hass?.user?.is_admin; this._hass = h; this._els.forEach((v) => { try { v.el.hass = h; } catch (e) { /* skip */ } }); if (!!h?.user?.is_admin !== was) { this._key = ""; this._draw(); } }
+
+  // opened from the screen itself (no need to go through the card's settings): what is saved goes straight into this dashboard
+  _openBuilder() {
+    const b = document.createElement("roost-dashboard-builder");
+    b.hass = this._hass; b.config = this._config;
+    b.onsave = (cfg) => this._saveHere(cfg);
+    document.body.appendChild(b);
+  }
+  async _saveHere(cfg) {
+    const h = this._hass, first = location.pathname.split("/")[1] || "lovelace", url_path = first === "lovelace" ? null : first;
+    try {
+      const conf = await h.callWS({ type: "lovelace/config", url_path });
+      const want = JSON.stringify(this._raw), found = [];
+      const walk = (o) => { if (!o || typeof o !== "object") return; if (Array.isArray(o)) o.forEach((x, i) => { if (x?.type === "custom:roost-dashboard") found.push([o, i, JSON.stringify(x) === want]); else walk(x); }); else Object.values(o).forEach(walk); };
+      walk(conf);
+      const hit = found.find((f) => f[2]) || (found.length === 1 ? found[0] : null);
+      if (!hit) throw new Error("not found");
+      hit[0][hit[1]] = { ...cfg, type: "custom:roost-dashboard" };
+      await h.callWS({ type: "lovelace/config/save", url_path, config: conf });
+      this.setConfig(hit[0][hit[1]]);
+    } catch (e) {
+      this._note = "Could not save here. Open this card's settings with the pencil at the top and press “Open the builder”.";
+      this._key = ""; this._draw();
+    }
+  }
   getCardSize() { return 12; }
   getGridOptions() { return { columns: "full", rows: "auto" }; }
   connectedCallback() {
@@ -94,6 +119,7 @@ class RoostDashboard extends HTMLElement {
     const c = this._config; if (!c || !this.isConnected) return;
     const dir = this._dir(), g = GRID[dir], h = this._height(), key = `${dir}|${Math.round(h)}|${JSON.stringify(c)}`;
     if (key === this._key) return; this._key = key;
+    const admin = !!this._hass?.user?.is_admin;
     const shown = c.cards.filter((x) => x[dir] && x.card);
     const root = this.shadowRoot;
     wallMode(!!c.wall);
@@ -101,9 +127,14 @@ class RoostDashboard extends HTMLElement {
       .bg,.sh,.nt{position:absolute;inset:0;pointer-events:none}.sh{background:#000;opacity:${bgShade(c.background)}}.nt{background:#000;opacity:0;transition:opacity .6s}
       .g{position:relative;display:grid;box-sizing:border-box;height:${h}px;gap:${Number(c.gap) || 0}px;padding:${Number(c.gap) || 0}px;grid-template-columns:repeat(${g.cols},minmax(0,1fr));grid-template-rows:repeat(${g.rows},minmax(0,1fr))}
       .c{min-width:0;min-height:0;display:flex}.c>*{flex:1;min-width:0;min-height:0}
-      .e{display:grid;place-items:center;height:${h}px;font:16px sans-serif;color:var(--secondary-text-color,#777);text-align:center;padding:24px;box-sizing:border-box}</style>
+      .e{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;height:${h}px;font:16px sans-serif;color:var(--secondary-text-color,#777);text-align:center;padding:24px;box-sizing:border-box}
+      .ob{min-height:52px;padding:0 24px;border-radius:16px;border:0;background:var(--primary-color,#5B3FE0);color:#fff;font:600 16px sans-serif;cursor:pointer}
+      .pen{position:absolute;right:10px;bottom:10px;z-index:3;width:44px;height:44px;border-radius:22px;border:0;background:rgba(0,0,0,.35);color:#fff;font:20px sans-serif;cursor:pointer;opacity:.35;transition:opacity .12s}
+      .pen:hover,.pen:focus-visible{opacity:1}.note{font-size:14px;max-width:420px}</style>
       <div class="wrap"><div class="bg" style="${bgLayer(c.background)}"></div><div class="sh"></div>
-      ${shown.length ? '<div class="g"></div>' : '<div class="e">This screen is empty. Open this card\'s settings and press “Open the builder”.</div>'}<div class="nt"></div></div>`;
+      ${shown.length ? '<div class="g"></div>' : `<div class="e"><div>This screen is empty.</div>${admin ? '<button class="ob" data-open="1">Open Roost Builder</button>' : "<div>Ask the person who looks after Home Assistant to set it up.</div>"}${this._note ? `<div class="note">${this._note}</div>` : ""}</div>`}
+      ${shown.length && admin && !c.hide_edit ? '<button class="pen" data-open="1" aria-label="Open Roost Builder" title="Open Roost Builder">✎</button>' : ""}<div class="nt"></div></div>`;
+    root.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => this._openBuilder()));
     root.querySelector(".wrap").addEventListener("pointerdown", () => { if (isNight(c.night)) { this._wake = Date.now() + 30000; this._night(); setTimeout(() => this._night(), 30500); } }, true);
     this._night();
     const grid = root.querySelector(".g"); if (!grid) return;
@@ -118,7 +149,7 @@ class RoostDashboard extends HTMLElement {
     this._els = keep;
   }
 }
-customElements.define("roost-dashboard", RoostDashboard);
+if (!customElements.get("roost-dashboard")) customElements.define("roost-dashboard", RoostDashboard);
 
 // ------------------------------------------------------------------ the settings: one button that opens the builder
 class RoostDashboardEditor extends HTMLElement {
@@ -138,7 +169,7 @@ class RoostDashboardEditor extends HTMLElement {
     document.body.appendChild(b);
   }
 }
-customElements.define("roost-dashboard-editor", RoostDashboardEditor);
+if (!customElements.get("roost-dashboard-editor")) customElements.define("roost-dashboard-editor", RoostDashboardEditor);
 
 // ------------------------------------------------------------------ the builder
 const BUILTIN = [["clock", "Clock", "Home Assistant's clock", null], ["weather-forecast", "Weather", "Now and the next days", "weather"], ["thermostat", "Thermostat", "An air conditioner", "climate"], ["media-control", "Media", "TV and speakers", "media_player"],
@@ -481,8 +512,134 @@ class RoostDashboardBuilder extends HTMLElement {
     });
   }
 }
-customElements.define("roost-dashboard-builder", RoostDashboardBuilder);
+if (!customElements.get("roost-dashboard-builder")) customElements.define("roost-dashboard-builder", RoostDashboardBuilder);
 
 window.customCards = window.customCards || [];
 window.customCards.push({ type: "roost-dashboard", name: "Roost Dashboard", description: "A whole screen you build by dragging cards onto it: one arrangement for a wide screen, another for a tall one.", preview: false });
 console.info(`%c ROOST DASHBOARD %c ${RD_VERSION} `, "background:#5B3FE0;color:#fff;border-radius:4px 0 0 4px", "background:#1A1F3D;color:#fff;border-radius:0 4px 4px 0");
+
+// ------------------------------------------------------------------ the Roost Builder page (sidebar)
+// Lists the dashboards made here, makes new ones and opens the builder. Each screen is its own dashboard:
+// one panel page holding the screen card.
+const ICONS = ["mdi:monitor-dashboard", "mdi:tablet", "mdi:cellphone", "mdi:television", "mdi:sofa", "mdi:bed-king", "mdi:stove", "mdi:door", "mdi:desk", "mdi:home"];
+const slug = (t) => String(t || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30) || "screen";
+const isRoost = (conf) => conf?.views?.[0]?.cards?.[0]?.type === "custom:roost-dashboard";
+
+class RoostBuilderPanel extends HTMLElement {
+  constructor() { super(); this.attachShadow({ mode: "open" }); this._list = null; this._form = null; this._ask = null; }
+  set hass(h) { const first = !this._hass; this._hass = h; if (first) { this._draw(); this._load(); } }
+  get hass() { return this._hass; }
+  set narrow(n) { if (this._narrow !== n) { this._narrow = n; if (this._hass) this._draw(); } }
+  set panel(p) { this._panel = p; }
+
+  async _load() {
+    const h = this._hass;
+    try {
+      const dashes = (await h.callWS({ type: "lovelace/dashboards/list" })).filter((d) => d.mode === "storage");
+      const out = [];
+      for (const d of dashes) {
+        try { const conf = await h.callWS({ type: "lovelace/config", url_path: d.url_path }); if (isRoost(conf)) out.push({ ...d, card: conf.views[0].cards[0], conf }); } catch (e) { /* empty dashboard */ }
+      }
+      this._list = out; this._err = "";
+    } catch (e) { this._list = []; this._err = "Could not read your dashboards. Roost Builder needs an admin user."; }
+    this._draw();
+  }
+
+  _builder(card, save) {
+    const b = document.createElement("roost-dashboard-builder");
+    b.hass = this._hass; b.config = { gap: 12, cards: [], ...card };
+    b.onsave = async (cfg) => { await save({ ...cfg, type: "custom:roost-dashboard" }); this._load(); };
+    document.body.appendChild(b);
+  }
+  async _saveTo(d, card) {
+    const conf = d.conf || { title: d.title, views: [] };
+    conf.views = [{ title: d.title, path: "screen", type: "panel", cards: [card] }, ...(conf.views || []).slice(1)];
+    await this._hass.callWS({ type: "lovelace/config/save", url_path: d.url_path, config: conf });
+  }
+  async _create(f) {
+    const h = this._hass, taken = new Set((await h.callWS({ type: "lovelace/dashboards/list" })).map((d) => d.url_path));
+    let url = `roost-${slug(f.title)}`, n = 2; while (taken.has(url)) url = `roost-${slug(f.title)}-${n++}`;
+    const d = await h.callWS({ type: "lovelace/dashboards/create", url_path: url, title: f.title, icon: f.icon, mode: "storage", show_in_sidebar: f.sidebar, require_admin: false });
+    const card = { type: "custom:roost-dashboard", screen: { preset: f.preset }, gap: 12, cards: [] };
+    const rec = { ...d, url_path: url, title: f.title, conf: null };
+    await this._saveTo(rec, card);
+    this._form = null; await this._load();
+    this._builder(card, (cfg) => this._saveTo({ ...rec, conf: { title: f.title, views: [] } }, cfg));
+  }
+
+  _draw() {
+    const r = this.shadowRoot, list = this._list, f = this._form, nar = this._narrow;
+    r.innerHTML = `<style>
+      :host{display:block;min-height:100vh;--bg:#F3F4FB;--panel:#FFFFFF;--line:#E1E4F2;--text:#1A1F3D;--muted:#4A5178;--chip:#E8EAF7;--accent:#6D4BFF;--bad:#C4294A;background:var(--bg);color:var(--text);font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+      @media (prefers-color-scheme: dark){:host{--bg:#0B0D17;--panel:#141831;--line:#242A4D;--text:#EEF0FF;--muted:#A9B1E3;--chip:#232A5C;--accent:#8B6CFF;--bad:#FF7A93}}
+      *{box-sizing:border-box}
+      .top{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:2}
+      .top h1{font-size:20px;margin:0;font-weight:700;flex:1}
+      button{font:inherit;color:inherit;cursor:pointer}
+      .menu{all:unset;cursor:pointer;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:22px}
+      .btn{min-height:44px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--chip);font-weight:600;display:inline-flex;align-items:center;gap:8px}
+      .btn.main{background:var(--accent);color:#fff;border-color:transparent}
+      .btn.bad{color:var(--bad)}
+      .wrap{max-width:1100px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:18px}
+      .lead{color:var(--muted);margin:0}
+      .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+      .d{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px}
+      .dh{display:flex;align-items:center;gap:12px;min-width:0}
+      .ic{width:48px;height:48px;border-radius:15px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#8B6CFF,#6D4BFF);--mdc-icon-size:26px}
+      .dt{min-width:0;flex:1}.dt b{display:block;font-size:17px;overflow-wrap:anywhere}.dt span{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+      .acts{display:flex;gap:8px;flex-wrap:wrap}.acts .btn{flex:1 1 auto;justify-content:center}
+      .empty{background:var(--panel);border:1px dashed var(--line);border-radius:22px;padding:28px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:14px;align-items:center}
+      .form{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:14px}
+      .form h2{margin:0;font-size:18px}
+      label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted)}
+      input,select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px}
+      .icons{display:flex;flex-wrap:wrap;gap:8px}
+      .icons button{width:48px;height:48px;border-radius:14px;border:2px solid var(--line);background:var(--bg);display:flex;align-items:center;justify-content:center;--mdc-icon-size:24px}
+      .icons button[aria-pressed=true]{border-color:var(--accent);background:var(--chip)}
+      .row{display:flex;gap:10px;flex-wrap:wrap}
+      .check{flex-direction:row;align-items:center;gap:10px;color:var(--text)}.check input{min-height:auto;width:20px;height:20px}
+      .err{color:var(--bad)}
+    </style>
+    <div class="top">${nar ? '<button class="menu" data-menu aria-label="Menu"><ha-icon icon="mdi:menu"></ha-icon></button>' : ""}<h1>Roost Builder</h1>
+      ${f ? "" : '<button class="btn main" data-new><ha-icon icon="mdi:plus"></ha-icon>New dashboard</button>'}</div>
+    <div class="wrap">
+      <p class="lead">Make a wall screen by dragging cards onto it. Each screen is its own dashboard in the sidebar: open it on the tablet, Echo Show or wall panel it is for.</p>
+      ${this._err ? `<p class="err">${esc(this._err)}</p>` : ""}
+      ${f ? `<div class="form"><h2>New dashboard</h2>
+        <label>Name<input data-f="title" value="${esc(f.title)}" placeholder="Kitchen screen" maxlength="40"></label>
+        <label>Icon<div class="icons">${ICONS.map((i) => `<button type="button" data-icon="${i}" aria-pressed="${f.icon === i}" aria-label="${esc(i.slice(4))}"><ha-icon icon="${i}"></ha-icon></button>`).join("")}</div></label>
+        <label>Screen<select data-f="preset">${PRESETS.map((p) => `<option value="${p[0]}" ${p[0] === f.preset ? "selected" : ""}>${esc(p[1])}</option>`).join("")}</select></label>
+        <label class="check"><input type="checkbox" data-f="sidebar" ${f.sidebar ? "checked" : ""}>Show it in the sidebar</label>
+        ${f.err ? `<p class="err">${esc(f.err)}</p>` : ""}
+        <div class="row"><button class="btn main" data-make>Create and open the builder</button><button class="btn" data-cancel>Cancel</button></div></div>` : ""}
+      ${list == null ? '<p class="lead">Loading your dashboards…</p>' : !list.length && !f ? `<div class="empty"><ha-icon icon="mdi:monitor-dashboard" style="--mdc-icon-size:40px"></ha-icon><div>No Roost dashboards yet.</div><button class="btn main" data-new><ha-icon icon="mdi:plus"></ha-icon>New dashboard</button></div>`
+        : `<div class="grid">${list.map((d, i) => { const sz = screenSize(d.card), n = (d.card.cards || []).length;
+          return `<div class="d"><div class="dh"><span class="ic"><ha-icon icon="${esc(d.icon || "mdi:monitor-dashboard")}"></ha-icon></span><div class="dt"><b>${esc(d.title)}</b><span>${esc(sz.name)} · ${n} card${n === 1 ? "" : "s"}</span></div></div>
+            <div class="acts"><button class="btn main" data-edit="${i}"><ha-icon icon="mdi:pencil"></ha-icon>Edit</button><button class="btn" data-open="${i}"><ha-icon icon="mdi:open-in-app"></ha-icon>Open</button>
+            <button class="btn bad" data-del="${i}"><ha-icon icon="mdi:delete-outline"></ha-icon>${this._ask === i ? "Tap again to delete" : "Delete"}</button></div></div>`; }).join("")}</div>`}
+    </div>`;
+    const q = (sel, fn) => r.querySelectorAll(sel).forEach((b) => b.addEventListener("click", fn));
+    q("[data-menu]", () => this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })));
+    q("[data-new]", () => { this._form = { title: "", icon: ICONS[0], preset: "auto", sidebar: true }; this._draw(); r.querySelector('[data-f="title"]')?.focus(); });
+    q("[data-cancel]", () => { this._form = null; this._draw(); });
+    q("[data-icon]", (e) => { this._form.icon = e.currentTarget.dataset.icon; this._keep(); this._draw(); });
+    r.querySelectorAll("[data-f]").forEach((i) => i.addEventListener(i.type === "checkbox" ? "change" : "input", () => this._keep()));
+    q("[data-make]", async () => {
+      this._keep(); const ff = this._form; if (!ff.title.trim()) { ff.err = "Give it a name, like Kitchen screen."; this._draw(); return; }
+      try { await this._create({ ...ff, title: ff.title.trim() }); } catch (e) { ff.err = `Could not create it: ${e?.message || e?.code || "unknown problem"}`; this._draw(); }
+    });
+    q("[data-edit]", (e) => { const d = list[+e.currentTarget.dataset.edit]; this._builder(d.card, (cfg) => this._saveTo(d, cfg)); });
+    q("[data-open]", (e) => { const d = list[+e.currentTarget.dataset.open]; history.pushState(null, "", `/${d.url_path}`); window.dispatchEvent(new CustomEvent("location-changed")); });
+    q("[data-del]", async (e) => {
+      const i = +e.currentTarget.dataset.del;
+      if (this._ask !== i) { this._ask = i; clearTimeout(this._askT); this._askT = setTimeout(() => { this._ask = null; this._draw(); }, 3000); this._draw(); return; }
+      this._ask = null; try { await this._hass.callWS({ type: "lovelace/dashboards/delete", dashboard_id: list[i].id }); } catch (err) { this._err = "Could not delete it."; }
+      this._load();
+    });
+  }
+  _keep() {
+    const f = this._form, r = this.shadowRoot; if (!f) return;
+    r.querySelectorAll("[data-f]").forEach((i) => { f[i.dataset.f] = i.type === "checkbox" ? i.checked : i.value; });
+  }
+}
+if (!customElements.get("roost-builder-panel")) customElements.define("roost-builder-panel", RoostBuilderPanel);

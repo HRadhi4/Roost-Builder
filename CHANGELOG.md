@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.0
+
+- **Roost Dashboard is now an integration.** It adds **Roost Builder** to the sidebar, where you see all your screens, make new ones and edit them. Each screen is saved as its own dashboard.
+- **New dashboard:** a name, an icon and the screen it is for, then straight into the builder.
+- The screen card loads on every dashboard by itself; no resource to add.
+- An empty screen has an **Open Roost Builder** button, and a screen with cards has a faint pencil in its corner (admins only).
+- **Moving from 0.2:** in HACS remove Roost Dashboard, add it again as an **Integration**, download it, restart, and add the integration. Screens you already made keep working.
+
 ## 0.2.1
 
 - The builder fits phones and narrow windows: the screen shrinks to fit, nothing spills past the edge, and it is drawn again when the window changes size.

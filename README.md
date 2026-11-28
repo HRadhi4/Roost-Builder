@@ -37,31 +37,37 @@ It follows your device's dark mode:
 
 ## Install
 
+Roost Dashboard is an integration: it adds **Roost Builder** to the sidebar.
+
 ### With HACS
 
 1. Open HACS in Home Assistant.
 2. Open the menu (three dots) and choose **Custom repositories**.
-3. Paste `https://github.com/HRadhi4/Roost-Dashboard`, choose **Dashboard** as the type, and press **Add**.
+3. Paste `https://github.com/HRadhi4/Roost-Dashboard`, choose **Integration** as the type, and press **Add**.
 4. Find **Roost Dashboard** in the list and press **Download**.
-5. Reload the page.
+5. Restart Home Assistant.
+6. **Settings → Devices & services → Add integration →** search **Roost Dashboard** → **Submit**.
+7. **Roost Builder** appears in the sidebar (for admins).
 
 ### By hand
 
-1. Download `roost-dashboard.js` from the `dist` folder.
-2. Put it in your Home Assistant `config/www` folder.
-3. In **Settings → Dashboards → Resources** add `/local/roost-dashboard.js` as a JavaScript module.
+1. Copy the `custom_components/roost_dashboard` folder into your Home Assistant `config/custom_components` folder.
+2. Restart Home Assistant, then add the integration as in steps 6 and 7 above.
 
 ## Use it
 
-1. Make a new dashboard view and set its type to **Panel (1 card)**, so the screen can use the whole page.
-2. Add the card **Roost Dashboard**.
-3. Press **Open the builder**.
-4. Pick your screen at the top, then drag cards from the right onto the screen.
-5. Press **Rotate** to arrange the tall (portrait) version.
-6. With no card tapped, the menu on the right has three tabs: **Cards**, **Background** and **Screen** (space between cards, wall screen, night dimming).
-7. Press **Save** in the builder, then **Save** in Home Assistant.
+| Your screens | A new screen |
+| --- | --- |
+| ![Roost Builder with two screens](docs/images/roost-builder.png) | ![Making a new screen](docs/images/roost-builder-new.png) |
 
-To change it later, edit the card and press **Open the builder** again.
+1. Open **Roost Builder** in the sidebar and press **New dashboard**.
+2. Give it a name (for example *Kitchen screen*), pick an icon and the screen it is for, and press **Create and open the builder**.
+3. Drag cards from the right onto the screen. Tap a card to change it; pull its yellow corner to resize.
+4. Press **Rotate** to arrange the tall (portrait) version.
+5. With no card tapped, the menu on the right has three tabs: **Cards**, **Background** and **Screen** (space between cards, wall screen, night dimming).
+6. Press **Save**. The screen is now its own dashboard in the sidebar: open it on the device it is for.
+
+To change a screen later, press **Edit** next to it in Roost Builder, or the faint pencil in the corner of the screen itself.
 
 ## Which screens work
 
@@ -78,7 +84,7 @@ The preset sizes are starting points. If your screen is different, choose **My o
 
 ## Good to know
 
-- The arrangement is saved inside your Home Assistant dashboard, so Home Assistant backups include it.
+- Each screen is saved as a normal Home Assistant dashboard, so Home Assistant backups include it. Removing the integration keeps your screens.
 - A red outline in the builder means two cards overlap.
 - For a picture background, put the picture in Home Assistant's **www** folder and write `/local/` and its name, for example `/local/wall.jpg`.
 - The settings shown for a card are that card's own settings, exactly as in Home Assistant.

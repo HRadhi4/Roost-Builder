@@ -1,6 +1,5 @@
 {
   "name": "Roost Dashboard",
-  "filename": "roost-dashboard.js",
   "render_readme": true,
   "homeassistant": "2025.1.0"
 }
