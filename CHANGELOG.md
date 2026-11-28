@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.1
+
+- Every card shows its settings in the builder, also cards that describe their settings as a form (many of Home Assistant's own cards).
+- The Roost navigation bar can go anywhere on a screen (needs Roost Cards 1.34.0).
+
 ## 0.3.0
 
 - **Roost Dashboard is now an integration.** It adds **Roost Builder** to the sidebar, where you see all your screens, make new ones and edit them. Each screen is saved as its own dashboard.

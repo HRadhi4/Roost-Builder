@@ -1,5 +1,5 @@
 /* Roost Dashboard: build a wall screen by dragging cards onto it. GPL-3.0 licence. */
-const RD_VERSION = "0.3.0";
+const RD_VERSION = "0.3.1";
 const GRID = { land: { cols: 12, rows: 8 }, port: { cols: 8, rows: 12 } };
 const PRESETS = [
   ["auto", "This screen (found by itself)", 0, 0], ["echo5", "Echo Show 5", 960, 480], ["echo8", "Echo Show 8", 1280, 800], ["echo15", "Echo Show 15", 1920, 1080],
@@ -418,14 +418,27 @@ class RoostDashboardBuilder extends HTMLElement {
 
   // the card's own settings, exactly as it offers them in Home Assistant
   async _cardEditor(box, sel) {
-    let ed = null;
-    try { const rec = this._live.get(sel.id), cls = rec?.el?.constructor; if (cls?.getConfigElement) ed = await cls.getConfigElement(); } catch (e) { ed = null; }
+    // the card's own settings, whichever way it offers them: its own editor, or a form Home Assistant draws
+    const type = String(sel.card.type || ""), tag = type.startsWith("custom:") ? type.slice(7) : `hui-${type}-card`;
+    let cls = customElements.get(tag);
+    if (!cls) { try { await Promise.race([customElements.whenDefined(tag), new Promise((r) => setTimeout(r, 4000))]); } catch (e) { /* not known */ } cls = customElements.get(tag); }
+    if (!cls) cls = this._live.get(sel.id)?.el?.constructor;
+    let ed = null, form = null;
+    try { if (cls?.getConfigElement) ed = await cls.getConfigElement(); } catch (e) { ed = null; }
+    if (!ed) { try { form = cls?.getConfigForm ? await cls.getConfigForm() : null; } catch (e) { form = null; } }
     if (!box.isConnected) return;
+    if (!ed && form?.schema) {
+      ed = document.createElement("ha-form");
+      ed.schema = form.schema; ed.data = sel.card;
+      ed.computeLabel = form.computeLabel || ((x) => x.label || x.name);
+      if (form.computeHelper) ed.computeHelper = form.computeHelper;
+      ed.addEventListener("value-changed", (ev) => { ev.stopPropagation(); const v = ev.detail?.value; if (v) ed.dispatchEvent(new CustomEvent("config-changed", { detail: { config: { ...v, type } } })); });
+    }
     if (!ed) { box.innerHTML = '<span style="color:var(--muted);font-size:13px">This card has no settings form. You can still change it later from Home Assistant\'s own editor.</span>'; return; }
-    try { ed.hass = this._hass; ed.lovelace = { config: { views: [] } }; ed.setConfig(sel.card); } catch (e) { /* editor refuses */ }
+    try { ed.hass = this._hass; if (!form) { ed.lovelace = { config: { views: [] } }; ed.setConfig(sel.card); } } catch (e) { /* editor refuses */ }
     let t = 0;
     ed.addEventListener("config-changed", (ev) => { ev.stopPropagation(); const cfg = ev.detail?.config; if (!cfg) return; clearTimeout(t);
-      t = setTimeout(() => { if (JSON.stringify(cfg) === JSON.stringify(sel.card)) return; this._push(); sel.card = cfg; this._bar(); const rec = this._live.get(sel.id);
+      t = setTimeout(() => { if (JSON.stringify(cfg) === JSON.stringify(sel.card)) return; this._push(); sel.card = cfg; if (form) ed.data = cfg; this._bar(); const rec = this._live.get(sel.id);
         try { rec.el.setConfig(cfg); rec.j = JSON.stringify(cfg); } catch (e) { this._stage(); } }, 250); });
     box.innerHTML = ""; box.appendChild(ed);
   }
