@@ -1,5 +1,5 @@
 /* Roost Dashboard: build a wall screen by dragging cards onto it. GPL-3.0 licence. */
-const RD_VERSION = "0.1.0";
+const RD_VERSION = "0.2.0";
 const GRID = { land: { cols: 12, rows: 8 }, port: { cols: 8, rows: 12 } };
 const PRESETS = [
   ["auto", "This screen (found by itself)", 0, 0], ["echo5", "Echo Show 5", 960, 480], ["echo8", "Echo Show 8", 1280, 800], ["echo15", "Echo Show 15", 1920, 1080],
@@ -16,6 +16,38 @@ const makeCard = async (config, hass, still) => {
   if (still) el._still = true;
   if (hass) { try { el.hass = hass; } catch (e) { /* card not ready */ } }
   return el;
+};
+// backgrounds: Home Assistant's own, ready-made ones in the Roost style, one colour, or a picture
+const BG_PRESETS = {
+  night: ["Night sky", "radial-gradient(120% 90% at 20% 0%,#2B2F6B 0%,#141733 45%,#0B0D17 100%)"],
+  dusk: ["Dusk", "linear-gradient(160deg,#3B1F5C 0%,#7A2E5E 45%,#E0743A 100%)"],
+  ocean: ["Ocean", "linear-gradient(160deg,#0B2545 0%,#13456E 50%,#1F8A9E 100%)"],
+  forest: ["Forest", "linear-gradient(160deg,#0E2A22 0%,#1D4A3A 55%,#4C7A4A 100%)"],
+  sand: ["Sand", "linear-gradient(160deg,#F6EFE4 0%,#EADBC3 60%,#D9C3A0 100%)"],
+  cloud: ["Cloud", "linear-gradient(160deg,#FFFFFF 0%,#EEF1F8 55%,#DCE2F0 100%)"],
+};
+const bgLayer = (bg) => {
+  const b = bg || {}, k = b.kind || "none";
+  if (k === "color") return `background:${/^#[0-9a-f]{3,8}$/i.test(b.color || "") ? b.color : "#14172B"}`;
+  if (k === "preset") return `background:${(BG_PRESETS[b.preset] || BG_PRESETS.night)[1]}`;
+  if (k === "image" && b.url) return `background:#000 url("${String(b.url).replace(/["\\()\s]/g, encodeURIComponent)}") center/cover no-repeat;filter:blur(${Math.max(0, Math.min(30, Number(b.blur) || 0))}px);transform:scale(${b.blur ? 1.06 : 1})`;
+  return "";
+};
+const bgShade = (bg) => (bg?.kind === "image" && bg.url ? Math.max(0, Math.min(85, Number(bg.dim) || 0)) / 100 : 0);
+const minutesOfDay = (t) => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || "")); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+const isNight = (n) => { if (!n?.on) return false; const a = minutesOfDay(n.from), b = minutesOfDay(n.to); if (a == null || b == null) return false;
+  const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return a <= b ? m >= a && m < b : m >= a || m < b; };
+// the wall screen: Home Assistant's top bar and side bar hidden while this screen is open (never while editing)
+const wallMode = (on) => {
+  const ha = document.querySelector("home-assistant"), mainRoot = ha?.shadowRoot?.querySelector("home-assistant-main")?.shadowRoot;
+  const drawerRoot = mainRoot?.querySelector("ha-drawer")?.shadowRoot, panel = mainRoot?.querySelector("partial-panel-resolver ha-panel-lovelace, ha-panel-lovelace");
+  const root = panel?.shadowRoot?.querySelector("hui-root"), rootShadow = root?.shadowRoot;
+  const editing = !!(root?.lovelace?.editMode || /[?&]edit=1/.test(location.search)), show = on && !editing;
+  const put = (where, css) => { if (!where) return; let el = where.querySelector?.("#roost-dash-wall"); if (!show) { el?.remove(); return; }
+    if (!el) { el = document.createElement("style"); el.id = "roost-dash-wall"; where.appendChild(el); } el.textContent = css; };
+  put(rootShadow, ".header{display:none!important}:host{--header-height:0px!important}#view,hui-view-container{padding-top:0!important;min-height:100vh!important}");
+  put(mainRoot, ":host{--ha-sidebar-width:0px!important}ha-drawer{--mdc-drawer-width:0px!important;--ha-sidebar-width:0px!important}ha-sidebar{display:none!important}");
+  put(drawerRoot, ".mdc-drawer{display:none!important}.mdc-drawer-app-content{margin-left:0!important;margin-inline-start:0!important;padding-inline-start:0!important}");
 };
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const freeSpot = (cards, dir, w, h, skip) => {
@@ -39,8 +71,18 @@ class RoostDashboard extends HTMLElement {
   set hass(h) { this._hass = h; this._els.forEach((v) => { try { v.el.hass = h; } catch (e) { /* skip */ } }); }
   getCardSize() { return 12; }
   getGridOptions() { return { columns: "full", rows: "auto" }; }
-  connectedCallback() { this._ro = new ResizeObserver(() => this._draw()); this._ro.observe(this); window.addEventListener("resize", this._rs = () => this._draw()); this._draw(); }
-  disconnectedCallback() { this._ro?.disconnect(); window.removeEventListener("resize", this._rs); }
+  connectedCallback() {
+    this._ro = new ResizeObserver(() => this._draw()); this._ro.observe(this); window.addEventListener("resize", this._rs = () => this._draw());
+    window.addEventListener("location-changed", this._lc = () => setTimeout(() => wallMode(!!this._config?.wall && this.isConnected), 80));
+    this._tick = setInterval(() => this._night(), 30000); this._draw();
+  }
+  disconnectedCallback() { this._ro?.disconnect(); window.removeEventListener("resize", this._rs); window.removeEventListener("location-changed", this._lc); clearInterval(this._tick); wallMode(false); }
+  // dim at night; a touch brightens it for half a minute
+  _night() {
+    const sh = this.shadowRoot.querySelector(".nt"); if (!sh) return;
+    const n = this._config.night, dark = isNight(n) && Date.now() > (this._wake || 0);
+    sh.style.opacity = dark ? String(Math.max(10, Math.min(95, Number(n.level) || 60)) / 100) : "0";
+  }
   _dir() {
     const c = this._config, w = this.clientWidth || window.innerWidth, h = this._height();
     let d = w >= h ? "land" : "port";
@@ -54,10 +96,16 @@ class RoostDashboard extends HTMLElement {
     if (key === this._key) return; this._key = key;
     const shown = c.cards.filter((x) => x[dir] && x.card);
     const root = this.shadowRoot;
-    root.innerHTML = `<style>:host{display:block}.g{display:grid;box-sizing:border-box;height:${h}px;gap:${Number(c.gap) || 0}px;padding:${Number(c.gap) || 0}px;grid-template-columns:repeat(${g.cols},minmax(0,1fr));grid-template-rows:repeat(${g.rows},minmax(0,1fr))}
+    wallMode(!!c.wall);
+    root.innerHTML = `<style>:host{display:block;position:relative}.wrap{position:relative;overflow:hidden;height:${h}px}
+      .bg,.sh,.nt{position:absolute;inset:0;pointer-events:none}.sh{background:#000;opacity:${bgShade(c.background)}}.nt{background:#000;opacity:0;transition:opacity .6s}
+      .g{position:relative;display:grid;box-sizing:border-box;height:${h}px;gap:${Number(c.gap) || 0}px;padding:${Number(c.gap) || 0}px;grid-template-columns:repeat(${g.cols},minmax(0,1fr));grid-template-rows:repeat(${g.rows},minmax(0,1fr))}
       .c{min-width:0;min-height:0;display:flex}.c>*{flex:1;min-width:0;min-height:0}
       .e{display:grid;place-items:center;height:${h}px;font:16px sans-serif;color:var(--secondary-text-color,#777);text-align:center;padding:24px;box-sizing:border-box}</style>
-      ${shown.length ? '<div class="g"></div>' : '<div class="e">This screen is empty. Open this card\'s settings and press “Open the builder”.</div>'}`;
+      <div class="wrap"><div class="bg" style="${bgLayer(c.background)}"></div><div class="sh"></div>
+      ${shown.length ? '<div class="g"></div>' : '<div class="e">This screen is empty. Open this card\'s settings and press “Open the builder”.</div>'}<div class="nt"></div></div>`;
+    root.querySelector(".wrap").addEventListener("pointerdown", () => { if (isNight(c.night)) { this._wake = Date.now() + 30000; this._night(); setTimeout(() => this._night(), 30500); } }, true);
+    this._night();
     const grid = root.querySelector(".g"); if (!grid) return;
     const keep = new Map();
     for (const x of shown) {
@@ -96,7 +144,7 @@ customElements.define("roost-dashboard-editor", RoostDashboardEditor);
 const BUILTIN = [["clock", "Clock", "Home Assistant's clock", null], ["weather-forecast", "Weather", "Now and the next days", "weather"], ["thermostat", "Thermostat", "An air conditioner", "climate"], ["media-control", "Media", "TV and speakers", "media_player"],
   ["tile", "Tile", "One device", "light"], ["button", "Button", "One tap", "switch"], ["picture-entity", "Camera", "Live view", "camera"], ["entities", "List", "Several devices", "sensor"]];
 class RoostDashboardBuilder extends HTMLElement {
-  constructor() { super(); this.attachShadow({ mode: "open" }); this._dir = "land"; this._sel = null; this._undo = []; this._redo = []; this._live = new Map(); this._q = ""; }
+  constructor() { super(); this.attachShadow({ mode: "open" }); this._dir = "land"; this._sel = null; this._tab = "cards"; this._undo = []; this._redo = []; this._live = new Map(); this._q = ""; }
   set config(c) { this._cfg = clone({ gap: 12, screen: { preset: "auto" }, cards: [], ...c }); this._cfg.type = c.type || "custom:roost-dashboard"; this._cfg.cards.forEach((x) => { x.id ||= uid(); }); }
   set hass(h) { this._hass = h; if (Date.now() - (this._ht || 0) > 3000) { this._ht = Date.now(); this._live.forEach((v) => { try { v.el.hass = h; } catch (e) { /* skip */ } }); } }
   connectedCallback() { this._frame(); this._dlg.showModal?.(); this._catalog().then(() => this._panel()); this._stage(); this._panel(); window.addEventListener("resize", this._rs = () => this._stage()); }
@@ -126,7 +174,18 @@ class RoostDashboardBuilder extends HTMLElement {
       .hint{color:var(--muted);text-align:center}
       .tip{padding:10px 14px;border-radius:14px;background:var(--tipbg);color:var(--tip);max-width:640px}
       .dev{flex:none;border-radius:22px;border:10px solid #14172B;background:var(--ha-bg,#0E1226);box-shadow:0 24px 50px -22px rgba(26,31,61,.55);overflow:hidden;position:relative}
-      .in{position:absolute;left:0;top:0;transform-origin:0 0;background:var(--primary-background-color,#111)}
+      .dev{background:var(--primary-background-color,#111)}
+      .bgl,.shl{position:absolute;inset:0;pointer-events:none}.shl{background:#000}
+      .in{position:absolute;left:0;top:0;transform-origin:0 0}
+      .tabs{display:flex;align-self:stretch}.tabs button{flex:1}
+      .tp{display:flex;flex-direction:column;gap:12px}
+      .mu{color:var(--muted);font-size:13px}
+      .sws{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+      .sw2{display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:14px;border:2px solid var(--line);background:var(--soft);font-size:12px;font-weight:600;text-align:center}
+      .sw2[aria-pressed=true]{border-color:var(--accent)}
+      .sw2 .pv2{height:54px;border-radius:10px;border:1px solid var(--line)}
+      .fl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);flex:1}
+      .fl input{color:var(--text)}input[type=range]{padding:0;min-height:32px;border:0;background:transparent;accent-color:var(--accent)}input[type=color]{padding:4px;height:48px}
       .w{position:absolute;border-radius:14px;touch-action:none}
       .w .cd{position:absolute;inset:0;overflow:hidden;border-radius:14px;display:flex}.w .cd>*{flex:1;min-width:0}
       .w .ov{position:absolute;inset:0;border-radius:14px;cursor:grab;border:0;background:transparent;padding:0}
@@ -152,7 +211,17 @@ class RoostDashboardBuilder extends HTMLElement {
       @media (max-width:760px){.main{flex-direction:column}.side{width:auto;max-height:46vh;border-inline-start:0;border-top:1px solid var(--line)}}
     </style><dialog><div class="bar"></div><div class="main"><div class="stage"></div><div class="side"></div></div></dialog>`;
     this._dlg = this.$("dialog");
-    this._dlg.addEventListener("cancel", (e) => { e.preventDefault(); this._close(); });
+    this._dlg.addEventListener("cancel", (e) => { e.preventDefault(); if (this._sel) { this._sel = null; this._stage(); this._panel(); } else this._close(); });
+    // arrows nudge the selected card, Delete removes it, Ctrl+Z / Ctrl+Y undo and redo (not while typing)
+    this._dlg.addEventListener("keydown", (e) => {
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.composedPath()[0]?.tagName || "")) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); this._step(this._undo, this._redo); return; }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); this._step(this._redo, this._undo); return; }
+      const sel = this._cfg.cards.find((c) => c.id === this._sel), p = sel?.[this._dir]; if (!p) return;
+      const g = GRID[this._dir], mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (mv) { e.preventDefault(); this._push(); p.x = Math.max(0, Math.min(g.cols - p.w, p.x + mv[0])); p.y = Math.max(0, Math.min(g.rows - p.h, p.y + mv[1])); this._bar(); this._stage(); }
+      if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); this._push(); this._cfg.cards = this._cfg.cards.filter((c) => c !== sel); this._sel = null; this._bar(); this._stage(); this._panel(); }
+    });
     this._bar();
   }
 
@@ -209,7 +278,7 @@ class RoostDashboardBuilder extends HTMLElement {
       <div class="dev" style="width:${G.W * G.k}px;height:${G.H * G.k}px"><div class="in" style="width:${G.W}px;height:${G.H}px;transform:scale(${G.k})"></div></div>
       <div class="tip">${this._sel ? "Drag the yellow corner to resize. Drag the card to move it. Tap outside any card to see all cards again." : shown.length ? "Tap a card on the screen to change it, or drag another one in from the list." : "Drag a card from the list onto the screen, or tap it to add it."}</div>`;
     st.onpointerdown = (e) => { if (!e.composedPath().some((n) => n.classList?.contains("w"))) { if (this._sel) { this._sel = null; this._stage(); this._panel(); } } };
-    const inn = st.querySelector(".in");
+    const inn = st.querySelector(".in"); this._paintBg();
     for (const x of shown) {
       const r = G.px(x[d]), w = document.createElement("div"); w.className = `w${x.id === this._sel ? " sel" : ""}${shown.some((o) => o !== x && overlap(o[d], x[d])) ? " clash" : ""}`; w.dataset.id = x.id;
       w.style.cssText = `left:${r.l}px;top:${r.t}px;width:${r.w}px;height:${r.h}px`;
@@ -264,7 +333,16 @@ class RoostDashboardBuilder extends HTMLElement {
 
   _panel() {
     const side = this.$(".side"), sel = this._cfg.cards.find((c) => c.id === this._sel);
-    if (!sel) return this._gallery(side);
+    if (!sel) {
+      if (side.dataset.pane !== this._tab || !side.querySelector(".tabs")) {
+        side.dataset.pane = this._tab;
+        side.innerHTML = `<div class="tabs seg" role="tablist">${[["cards", "Cards"], ["bg", "Background"], ["screen", "Screen"]].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-pressed="${this._tab === k}">${t}</button>`).join("")}</div><div class="tp"></div>`;
+        side.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => { this._tab = b.dataset.tab; this._panel(); }));
+      }
+      const tp = side.querySelector(".tp");
+      return this._tab === "bg" ? this._bgTab(tp) : this._tab === "screen" ? this._screenTab(tp) : this._gallery(tp);
+    }
+    side.dataset.pane = "";
     const d = this._dir, nm = (this._cat || []).find((x) => x.config.type === sel.card.type)?.name || String(sel.card.type).replace(/^custom:/, "");
     const cnt = (k) => this._cfg.cards.filter((c) => c[k]).length;
     side.innerHTML = `<button class="btn" data-a="back" style="align-self:flex-start">‹ All cards</button><h2>${esc(nm)}</h2>
@@ -275,6 +353,7 @@ class RoostDashboardBuilder extends HTMLElement {
       ${sel[d] ? `<div class="box"><b>Size</b><div class="r3"><button class="btn" data-sz="-1">Smaller</button><button class="btn" data-sz="1">Bigger</button><button class="btn" data-sz="fill">Fill</button></div>
         <span style="color:var(--muted);font-size:13px">${sel[d].w} wide · ${sel[d].h} tall, of ${GRID[d].cols} × ${GRID[d].rows}.</span></div>` : ""}
       <div class="box"><b>Settings of this card</b><div class="ed"></div></div>
+      <button class="btn" data-a="dup">Duplicate</button>
       <button class="btn bad" data-a="hide">Remove from this direction</button><button class="btn bad" data-a="del">Delete the card</button>`;
     const re = () => { this._bar(); this._stage(); this._panel(); };
     side.querySelector('[data-a="back"]').addEventListener("click", () => { this._sel = null; this._stage(); this._panel(); });
@@ -287,6 +366,7 @@ class RoostDashboardBuilder extends HTMLElement {
       } else { p.w = Math.max(1, Math.min(g.cols - p.x, p.w + Number(v))); p.h = Math.max(1, Math.min(g.rows - p.y, p.h + Number(v))); }
       re();
     }));
+    side.querySelector('[data-a="dup"]').addEventListener("click", () => { this._push(); const n = clone(sel); n.id = uid(); ["land", "port"].forEach((k) => { if (n[k]) n[k] = freeSpot(this._cfg.cards, k, n[k].w, n[k].h); }); this._cfg.cards.push(n); this._sel = n.id; re(); });
     side.querySelector('[data-a="hide"]').addEventListener("click", () => { this._push(); sel[d] = null; if (!sel.land && !sel.port) this._cfg.cards = this._cfg.cards.filter((c) => c !== sel); this._sel = null; re(); });
     side.querySelector('[data-a="del"]').addEventListener("click", () => { this._push(); this._cfg.cards = this._cfg.cards.filter((c) => c !== sel); this._sel = null; re(); });
     this._cardEditor(side.querySelector(".ed"), sel);
@@ -309,7 +389,7 @@ class RoostDashboardBuilder extends HTMLElement {
   _gallery(side) {
     const list = (this._cat || []).filter((x) => !this._q || `${x.name} ${x.desc}`.toLowerCase().includes(this._q));
     if (!side.querySelector(".tiles")) {
-      side.innerHTML = `<h2>Cards</h2><span style="color:var(--muted)">Drag a card onto the screen, or tap it to place it in the first free space.</span>
+      side.innerHTML = `<span style="color:var(--muted)">Drag a card onto the screen, or tap it to place it in the first free space.</span>
         <input aria-label="Search cards" placeholder="Search cards" value="${esc(this._q)}"><div class="tiles"></div>`;
       side.querySelector("input").addEventListener("input", (e) => { this._q = e.target.value.trim().toLowerCase(); this._gallery(side); });
     }
@@ -317,8 +397,54 @@ class RoostDashboardBuilder extends HTMLElement {
     tiles.innerHTML = this._cat ? list.map((x, i) => `<button class="tile" data-i="${i}"><span class="pv"></span><b>${esc(x.name)}</b><span class="d">${esc(x.desc)}</span></button>`).join("") || '<span style="color:var(--muted)">No card with that name.</span>' : '<span style="color:var(--muted)">Finding your cards…</span>';
     // the little pictures are the real cards, made only when they scroll into view
     const io = new IntersectionObserver((es) => es.forEach(async (en) => { if (!en.isIntersecting) return; io.unobserve(en.target); const it = list[Number(en.target.dataset.i)]; if (!it) return;
-      const el = await makeCard(it.config, this._hass, true); en.target.querySelector(".pv")?.appendChild(el); }), { root: side, rootMargin: "200px" });
+      const el = await makeCard(it.config, this._hass, true); en.target.querySelector(".pv")?.appendChild(el); }), { root: this.$(".side"), rootMargin: "200px" });
     tiles.querySelectorAll(".tile").forEach((b) => { io.observe(b); this._tileDrag(b, list[Number(b.dataset.i)]); });
+  }
+
+  _bgTab(tp) {
+    const bg = this._cfg.background || { kind: "none" }, set = (patch, quiet) => { if (!quiet) this._push(); this._cfg.background = { ...bg, ...patch }; this._bar(); this._paintBg(); this._bgTab(tp); };
+    const sw = (on, style, label, attr) => `<button class="sw2" ${attr} aria-pressed="${on}"><span class="pv2" style="${style}"></span><span>${esc(label)}</span></button>`;
+    tp.innerHTML = `<span class="mu">What is behind the cards.</span>
+      <div class="sws">${sw(bg.kind === "none" || !bg.kind, "background:var(--primary-background-color,#111)", "Home Assistant's", 'data-k="none"')}
+        ${Object.entries(BG_PRESETS).map(([k, v]) => sw(bg.kind === "preset" && bg.preset === k, `background:${v[1]}`, v[0], `data-p="${k}"`)).join("")}
+        ${sw(bg.kind === "color", `background:${esc(bg.color || "#14172B")}`, "One colour", 'data-k="color"')}
+        ${sw(bg.kind === "image", bg.url ? `background:#000 url(&quot;${esc(bg.url)}&quot;) center/cover` : "background:repeating-linear-gradient(45deg,var(--chip) 0 8px,var(--panel) 8px 16px)", "A picture", 'data-k="image"')}</div>
+      ${bg.kind === "color" ? `<label class="fl">Colour <input type="color" value="${esc(bg.color || "#14172B")}" data-f="color"></label>` : ""}
+      ${bg.kind === "image" ? `<label class="fl">Picture address<input type="url" placeholder="/local/wall.jpg or https://…" value="${esc(bg.url || "")}" data-f="url"></label>
+        <span class="mu">Put a picture in Home Assistant's <b>www</b> folder and write <b>/local/</b> and its name, for example /local/wall.jpg.</span>
+        <label class="fl">Darker so cards stand out <input type="range" min="0" max="80" value="${Number(bg.dim) || 0}" data-f="dim"></label>
+        <label class="fl">Softer (blur) <input type="range" min="0" max="20" value="${Number(bg.blur) || 0}" data-f="blur"></label>` : ""}`;
+    tp.querySelectorAll("[data-k]").forEach((b) => b.addEventListener("click", () => set({ kind: b.dataset.k })));
+    tp.querySelectorAll("[data-p]").forEach((b) => b.addEventListener("click", () => set({ kind: "preset", preset: b.dataset.p })));
+    tp.querySelectorAll("[data-f]").forEach((i) => {
+      i.addEventListener("input", () => { this._cfg.background = { ...this._cfg.background, [i.dataset.f]: i.type === "range" ? Number(i.value) : i.value }; this._paintBg(); });
+      i.addEventListener("change", () => { this._push(); this._bar(); this._bgTab(tp); });
+      i.addEventListener("focus", () => { this._bgBefore = JSON.stringify(this._cfg); });
+    });
+  }
+
+  _screenTab(tp) {
+    const c = this._cfg, n = c.night || { on: false, from: "22:00", to: "06:00", level: 60 }, put = (fn) => { this._push(); fn(); this._bar(); this._stage(); this._screenTab(tp); };
+    tp.innerHTML = `<div class="box"><b>Space between cards</b><input type="range" min="0" max="28" value="${Number(c.gap) || 0}" data-g="1" aria-label="Space between cards"><span class="mu">${Number(c.gap) || 0} px</span></div>
+      <div class="box"><button class="row" data-w="1" aria-pressed="${!!c.wall}"><span>Wall screen: hide Home Assistant's top bar and side bar on this page</span><b>${c.wall ? "On" : "Off"}</b></button>
+        <span class="mu">They come back while you edit the dashboard.</span></div>
+      <div class="box"><button class="row" data-n="1" aria-pressed="${!!n.on}"><span>Dim the screen at night</span><b>${n.on ? "On" : "Off"}</b></button>
+        ${n.on ? `<div class="r3"><label class="fl">From<input type="time" value="${esc(n.from)}" data-t="from"></label><label class="fl">Until<input type="time" value="${esc(n.to)}" data-t="to"></label></div>
+        <label class="fl">How dark <input type="range" min="10" max="95" value="${Number(n.level) || 60}" data-t="level"></label><span class="mu">A touch brightens it for half a minute.</span>` : ""}</div>`;
+    const gi = tp.querySelector("[data-g]");
+    gi.addEventListener("input", () => { c.gap = Number(gi.value); tp.querySelector(".box .mu").textContent = `${c.gap} px`; this._stage(); });
+    gi.addEventListener("change", () => { this._undo.push(JSON.stringify({ ...c })); this._bar(); });
+    tp.querySelector("[data-w]").addEventListener("click", () => put(() => { c.wall = !c.wall; }));
+    tp.querySelector("[data-n]").addEventListener("click", () => put(() => { c.night = { ...n, on: !n.on }; }));
+    tp.querySelectorAll("[data-t]").forEach((i) => i.addEventListener("change", () => put(() => { c.night = { ...n, [i.dataset.t]: i.type === "range" ? Number(i.value) : i.value }; })));
+  }
+
+  // the background on the screen in the middle
+  _paintBg() {
+    const dev = this.$(".dev"); if (!dev) return;
+    let bg = dev.querySelector(".bgl"), sh = dev.querySelector(".shl");
+    if (!bg) { bg = document.createElement("div"); bg.className = "bgl"; sh = document.createElement("div"); sh.className = "shl"; dev.prepend(sh); dev.prepend(bg); }
+    bg.style.cssText = bgLayer(this._cfg.background); sh.style.opacity = String(bgShade(this._cfg.background));
   }
 
   _tileDrag(b, item) {

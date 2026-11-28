@@ -1,5 +1,14 @@
 # Changes
 
+## 0.2.0
+
+- The menu on the right has tabs when no card is tapped: Cards, Background and Screen.
+- Background: Home Assistant's own, six ready-made backgrounds, one colour, or your own picture (darker and softer sliders).
+- Wall screen: hides Home Assistant's top bar and side bar on this page (they come back while editing).
+- Night dimming with your own hours and darkness; a touch brightens it for half a minute.
+- Space between cards.
+- Duplicate a card. Keyboard: arrows move the tapped card, Delete removes it, Ctrl+Z / Ctrl+Y undo and redo, Escape lets go of the card.
+
 ## 0.1.0
 
 The first version.

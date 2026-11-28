@@ -16,12 +16,20 @@ It works with [Roost Cards](https://github.com/HRadhi4/Roost-card), with Home As
 - **One menu.** With nothing selected you see all your cards. Tap a card on the screen and the same menu shows that card's settings. Tap outside and the cards come back.
 - **Turn the screen.** Landscape and portrait each keep their own cards, sizes and places. Hide a card in one direction and keep it in the other.
 - **One-tap arrangements.** ¾ + ¼, half + half, ⅔ + ⅓, or an even grid.
-- **Undo and redo.**
+- **A background behind the cards.** Home Assistant's own, six ready-made ones (Night sky, Dusk, Ocean, Forest, Sand, Cloud), one colour, or your own picture, which you can darken and soften so the cards stand out.
+- **Wall screen.** Hide Home Assistant's top bar and side bar on this page, so the screen shows only your cards. They come back while you edit.
+- **Dim at night.** Pick the hours and how dark. A touch brightens it for half a minute.
+- **Space between cards**, from none to roomy.
+- **Duplicate** a card, **Undo** and **Redo**. On a keyboard: arrows move the tapped card, Delete removes it, Ctrl+Z and Ctrl+Y undo and redo.
 - **Light and dark**, following your device.
 
 | All your cards, as live pictures | A card's settings | Portrait keeps its own arrangement |
 | --- | --- | --- |
 | ![The builder with the list of cards](docs/images/builder-cards-light.png) | ![A selected card and its settings](docs/images/builder-selected.png) | ![The portrait arrangement](docs/images/builder-portrait.png) |
+
+| Background | Screen settings | On the wall |
+| --- | --- | --- |
+| ![Picking a background](docs/images/builder-background.png) | ![Space, wall screen and night dimming](docs/images/builder-screen.png) | ![The finished screen with a Dusk background](docs/images/wall-screen.png) |
 
 It follows your device's dark mode:
 
@@ -50,7 +58,8 @@ It follows your device's dark mode:
 3. Press **Open the builder**.
 4. Pick your screen at the top, then drag cards from the right onto the screen.
 5. Press **Rotate** to arrange the tall (portrait) version.
-6. Press **Save** in the builder, then **Save** in Home Assistant.
+6. With no card tapped, the menu on the right has three tabs: **Cards**, **Background** and **Screen** (space between cards, wall screen, night dimming).
+7. Press **Save** in the builder, then **Save** in Home Assistant.
 
 To change it later, edit the card and press **Open the builder** again.
 
@@ -71,6 +80,7 @@ The preset sizes are starting points. If your screen is different, choose **My o
 
 - The arrangement is saved inside your Home Assistant dashboard, so Home Assistant backups include it.
 - A red outline in the builder means two cards overlap.
+- For a picture background, put the picture in Home Assistant's **www** folder and write `/local/` and its name, for example `/local/wall.jpg`.
 - The settings shown for a card are that card's own settings, exactly as in Home Assistant.
 
 ## Licence
