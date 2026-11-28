@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/logo.png" width="120" alt="Roost Dashboard logo"></p>
+<p align="center"><img src="docs/images/logo.png" width="160" alt="Roost Dashboard logo: the Roost rooster in front of a screen of cards"></p>
 
 # Roost Dashboard
 
