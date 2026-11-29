@@ -1,5 +1,11 @@
 # Changes
 
+## 0.7.1
+
+- **Back and Menu buttons in the builder:** at the top left, **Back** leaves the builder and **Menu** opens Home Assistant's side menu. With changes not saved yet, both ask first: Save and leave, Leave without saving, or Stay here.
+- In Arabic, the Back, Undo and Redo arrows point the right way.
+- The ESP32 panel list no longer mentions the Sonoff NSPanel (it cannot show a Roost screen).
+
 ## 0.7.0
 
 - **ESP32 panels, one button:** under Screen, **ESP32 panel**, pick your panel and press **Put it on my panel**. Roost Builder asks for your Wi-Fi once, has the ESPHome app make the panel's software, puts it on the panel over a USB cable straight from the browser (Chrome or Edge), then adds the panel to Home Assistant and lets its buttons work. After that, **Update my panel** sends changes over Wi-Fi. Works with a Guition 4848S040, a Sunton 8048S050, a round ESP32-2424S012, a Lanbon L8 wall switch (an NSPanel-style wall panel), or your own board. On the panel, short tiles put the name on the left and the value on the right, so nothing sits on anything.
