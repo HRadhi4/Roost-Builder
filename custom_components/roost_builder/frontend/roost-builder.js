@@ -451,6 +451,8 @@ class RoostDashboardBuilder extends HTMLElement {
       .w.sel .ov{box-shadow:0 0 0 4px #F5B94A}
       .w.clash .ov{box-shadow:0 0 0 4px #F43F6B}
       .w .rz{position:absolute;right:-14px;bottom:-14px;width:36px;height:36px;border-radius:10px;background:#F5B94A;border:4px solid #fff;cursor:nwse-resize;display:none;box-sizing:border-box;touch-action:none}
+      .w.drag{z-index:6;will-change:transform;opacity:.92;filter:drop-shadow(0 18px 30px rgba(0,0,0,.45))}.w.drag .ov{cursor:grabbing}
+      .gh{position:absolute;border-radius:14px;border:3px dashed #F5B94A;background:rgba(245,185,74,.14);pointer-events:none;box-sizing:border-box;z-index:5}
       .w.sel .rz{display:block}.w.pick .ov{box-shadow:0 0 0 4px #38BDF8}.w.oh .cd{align-items:flex-start}.w.fl{z-index:3}.w.fl .rz{display:none!important}.w.fl .ov{border-radius:999px}.w.fl.sel .ov{box-shadow:0 0 0 4px #F5B94A}
       .ph{position:absolute;border-radius:14px;border:3px dashed #F5B94A;background:rgba(245,185,74,.15);pointer-events:none}
       .side{flex:none;width:min(380px,42vw);background:var(--panel);border-inline-start:1px solid var(--line);padding:16px;overflow:auto;display:flex;flex-direction:column;gap:12px;box-sizing:border-box}
@@ -584,6 +586,12 @@ class RoostDashboardBuilder extends HTMLElement {
     }
   }
 
+  // after a card moved, only the red "overlapping" marks are brought up to date: the other cards are not drawn again
+  _clash() {
+    const d = this._dir, shown = this._cfg.cards.filter((c) => c[d] && !c.float);
+    this.shadowRoot.querySelectorAll(".w").forEach((n) => { const x = shown.find((c) => c.id === n.dataset.id); n.classList.toggle("clash", !!x && shown.some((o) => o !== x && overlap(o[d], x[d]))); });
+  }
+
   // move (or resize by the corner): only the card being dragged is touched while the finger moves
   _drag(w, x, resize) {
     const h = w.querySelector(resize ? ".rz" : ".ov"), d = this._dir;
@@ -600,7 +608,7 @@ class RoostDashboardBuilder extends HTMLElement {
       h.setPointerCapture(e.pointerId);
       const G = this._G, p0 = { ...x[d] }, sx = e.clientX, sy = e.clientY; let p = { ...p0 }, moved = false;
       if (x.float) { // a floating bar jumps between nine spots: corners, sides and the middle
-        if (this._sel !== x.id) { this._sel = x.id; this.shadowRoot.querySelectorAll(".w").forEach((n) => n.classList.toggle("sel", n === w)); this._panel(); }
+        if (this._sel !== x.id) { this._sel = x.id; this.shadowRoot.querySelectorAll(".w").forEach((n) => n.classList.toggle("sel", n === w)); }
         const box = this.$(".in").getBoundingClientRect();
         const fm = (ev) => { const at = spotAt((ev.clientX - box.left) / G.k, (ev.clientY - box.top) / G.k, G.W, G.GH); if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
           moved = true; p = { at }; const r = floatBox(x.card, at, G.W, G.GH, G.gap); w.style.left = `${r.l}px`; w.style.top = `${r.t}px`; w.style.width = `${r.w}px`; w.style.height = `${r.h}px`; };
@@ -608,16 +616,29 @@ class RoostDashboardBuilder extends HTMLElement {
           if (moved && p.at !== p0.at) { this._push(); x[d] = p; this._bar(); } this._stage(); this._panel(); };
         h.addEventListener("pointermove", fm); h.addEventListener("pointerup", fu); h.addEventListener("pointercancel", fu); return;
       }
-      if (this._sel !== x.id) { this._sel = x.id; this.shadowRoot.querySelectorAll(".w").forEach((n) => n.classList.toggle("sel", n === w)); this._panel(); }
-      const mv = (ev) => {
-        const dx = Math.round((ev.clientX - sx) / G.k / (G.cw + G.cg)), dy = Math.round((ev.clientY - sy) / G.k / (G.ch + G.gap));
+      // the side panel (with the card's own settings, slow to draw) waits until the card is let go, so the drag starts at once
+      const newSel = this._sel !== x.id;
+      if (newSel) { this._sel = x.id; this.shadowRoot.querySelectorAll(".w").forEach((n) => n.classList.toggle("sel", n === w)); }
+      // The card follows the pointer smoothly (moved, not redrawn); an outline shows the grid place it will snap to.
+      // While resizing only the outline changes size: the card is drawn at its new size once, when let go.
+      let gh = null, raf = 0, last = null; const r0 = G.px(p0);
+      const frame = () => { raf = 0; const ev = last; if (!ev) return;
+        const fx = (ev.clientX - sx) / G.k, fy = (ev.clientY - sy) / G.k;
+        const dx = Math.round(fx / (G.cw + G.cg)), dy = Math.round(fy / (G.ch + G.gap));
         p = resize ? { ...p0, w: Math.max(1, Math.min(G.g.cols - p0.x, p0.w + dx)), h: Math.max(1, Math.min(G.g.rows - p0.y, p0.h + dy)) }
           : { ...p0, x: Math.max(0, Math.min(G.g.cols - p0.w, p0.x + dx)), y: Math.max(0, Math.min(G.g.rows - p0.h, p0.y + dy)) };
-        moved = moved || dx !== 0 || dy !== 0;
-        const r = G.px(p); w.style.left = `${r.l}px`; w.style.top = `${r.t}px`; w.style.width = `${r.w}px`; w.style.height = `${r.h}px`;
+        if (!moved && Math.hypot(fx, fy) * G.k < 4) return;
+        if (!moved) { moved = true; w.classList.add("drag"); gh = document.createElement("div"); gh.className = "gh"; w.parentNode.insertBefore(gh, w); }
+        const r = G.px(p); gh.style.cssText = `left:${r.l}px;top:${r.t}px;width:${r.w}px;height:${r.h}px`;
+        if (resize) w.style.transform = "";
+        else w.style.transform = `translate(${Math.max(-r0.l, Math.min(G.W - r0.l - r0.w, fx))}px,${Math.max(-r0.t, Math.min(G.GH - r0.t - r0.h, fy))}px)`;
       };
+      const mv = (ev) => { last = ev; if (!raf) raf = requestAnimationFrame(frame); };
       const up = () => { h.removeEventListener("pointermove", mv); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up);
-        if (moved) { this._push(); x[d] = p; this._bar(); } this._stage(); if (moved) this._panel(); };
+        if (raf) { cancelAnimationFrame(raf); frame(); } gh?.remove(); w.classList.remove("drag"); w.style.transform = "";
+        const changed = moved && (p.x !== p0.x || p.y !== p0.y || p.w !== p0.w || p.h !== p0.h);
+        if (changed) { this._push(); x[d] = p; this._bar(); const r = G.px(p); w.style.left = `${r.l}px`; w.style.top = `${r.t}px`; w.style.width = `${r.w}px`; w.style.height = `${r.h}px`; this._clash(); }
+        if (changed || newSel) this._panel(); };
       h.addEventListener("pointermove", mv); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
     });
   }
