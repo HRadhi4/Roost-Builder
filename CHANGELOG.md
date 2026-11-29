@@ -2,6 +2,7 @@
 
 ## Next
 
+- **On small screens cards are never cut off.** On a screen under 700 px (an ESP32 panel, a phone), a card too tall for its place is shown smaller, whole, on the wall and in the builder alike. Under Screen you can choose: Automatic, Gets smaller (always), or Scrolls inside.
 - **A bottom navigation bar can float over the cards.** Pick it in the bar's settings under "While the cards scroll": **Fixed, cards stop above it** (as before, with a little gap) or **Floats over the cards**, where the cards run on under the bar and can be scrolled up past it so nothing stays hidden, like the tab bar of a phone app.
 
 ## 0.6.0
