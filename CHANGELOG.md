@@ -7,6 +7,14 @@
 - **Keeping cards in one column now looks like the dashboard it came from.** Cards that kept their own height stay that tall instead of being stretched, and a row or column already kept together joins as its own cards (no unnamed group inside).
 - A group inside a group is named (a row of 4 cards) and can be opened to take its cards out.
 - New switch in a group's settings: **Stretch the cards to share the group's space** (on) or let each keep its own height (off).
+- **A wall tablet signed in as someone else always has a way out.** A full screen button shown only to some people no longer counts, so the small floating exit button appears.
+- **A split group keeps its side space**, and gives it back when you keep the cards together again, so a rejoined column is exactly as wide as before.
+- **A group inside a group can be edited** like any group: reorder its cards, take one out, open a card's settings, or take its cards out into the group around it.
+- **Arabic.** The builder, the Roost Builder page and the empty screen speak Arabic and run right to left when Home Assistant or the Roost language button is set to Arabic. The cards keep the places you gave them.
+- **Arrange menu** with icons, in place of the word list. The Rotate button is gone: the Landscape and Portrait buttons do the same.
+- **Press and hold** a button on a touch screen to read its name.
+- **Card list:** Roost Panel's picture holds two rooms; Home Tour and 3D Home say they need Roost Atelier when it is not installed.
+- Delete on the Roost Builder page is red again, and Open is plain.
 - **Card pictures show the whole card working.** The pictures in the card list now use a pretend home (lights, AC, curtains, TV, people, scenes, sensors with graphs, a weather forecast), so every card looks complete even if your home has no such device. Nothing in the pictures can switch a real device.
 - **Card pictures are no longer cut off.** Each card is drawn at the size it has on a dashboard, then shrunk to fit its picture whole, in the middle.
 - **Smoother dragging.** A card now follows the pointer smoothly and snaps to the grid when let go (a dashed outline shows where it will land). Resizing moves only the outline until you let go. The other cards are no longer redrawn after every move, and the card's settings load after the drag instead of before it.

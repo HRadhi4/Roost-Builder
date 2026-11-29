@@ -92,7 +92,13 @@ const isNight = (n) => { if (!n?.on) return false; const a = minutesOfDay(n.from
 let wallWait = 0, wallTimer = 0;
 const EXITS = { "bottom-right": "Bottom right", "bottom-left": "Bottom left", "top-left": "Top left", "top-right": "Top right" };
 // does the screen already have a full screen button of its own (navigation bar, chips, a button card)?
-const hasFullButton = (c) => /"(action|does|special|tap_action_type)":"fullscreen"|"show_fullscreen":true|"custom:roost-fullscreen"|roost-full/.test(JSON.stringify(c || {}));
+// A button shown only to some people (or under some conditions) does not count: the wall tablet may be signed in as someone else.
+const hasFullButton = (c) => { let found = false;
+  const walk = (o) => { if (found || !o || typeof o !== "object") return; if (Array.isArray(o)) { o.forEach(walk); return; }
+    const limited = (Array.isArray(o.users) && o.users.length) || (Array.isArray(o.visibility) && o.visibility.length);
+    if (!limited && (["action", "does", "special", "tap_action_type"].some((k) => o[k] === "fullscreen") || o.show_fullscreen === true || /^custom:roost-full/.test(o.type || ""))) { found = true; return; }
+    if (!limited) Object.values(o).forEach(walk); };
+  walk(c); return found; };
 const wallMode = (on, cfg) => {
   // Roost Cards may load a moment after this file: wait for it, so its full screen (which every exit button
   // switches) is the one used. Only if it never comes does this screen hide the bars itself.
@@ -167,7 +173,7 @@ const screenSize = (cfg) => {
 // Its cards sit under each other (side by side where they shared a row), with the spacing of Home Assistant's own
 // dashboards, so a copied column looks the same as on the dashboard it came from.
 // an icon button: its name shows in a small label when the pointer rests on it (and is read out by screen readers)
-const ib = (icon, tip, attrs = "", cls = "") => `<button class="btn ic${cls ? " " + cls : ""}" ${attrs} aria-label="${esc(tip)}" data-tip="${esc(tip)}"><ha-icon icon="${icon}"></ha-icon></button>`;
+const ib = (icon, tip, attrs = "", cls = "") => `<button class="btn ib${cls ? " " + cls : ""}" ${attrs} aria-label="${esc(tip)}" data-tip="${esc(tip)}"><ha-icon icon="${icon}"></ha-icon></button>`;
 const TIP_CSS = `.tipx{position:fixed;z-index:50;pointer-events:none;padding:6px 10px;border-radius:10px;font-size:12px;font-weight:600;line-height:1.3;max-width:240px;
   background:var(--tip-bg,#1A1F3D);color:var(--tip-fg,#fff);box-shadow:0 8px 20px -8px rgba(0,0,0,.5);opacity:0;transition:opacity .1s}.tipx.on{opacity:1}`;
 // one label per page, placed under (or over) the button and kept inside the window
@@ -186,6 +192,14 @@ const tips = (root, box = root) => {
     const below = r.bottom + 8 + h < window.innerHeight; t.style.top = `${below ? r.bottom + 8 : r.top - 8 - h}px`;
     t.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`; t.classList.add("on");
   });
+  // on a touch screen: press and hold a button to read its name (the tap that follows does nothing)
+  let hold = 0, held = false;
+  root.addEventListener("pointerdown", (e) => { if (e.pointerType !== "touch") return; const b = e.composedPath().find((n) => n.dataset?.tip); if (!b) return; held = false; clearTimeout(hold);
+    hold = setTimeout(() => { held = true; cur = null; b.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, composed: true, pointerType: "mouse" })); setTimeout(hide, 1600); }, 450); }, true);
+  const stop = () => clearTimeout(hold);
+  root.addEventListener("pointerup", stop, true); root.addEventListener("pointercancel", stop, true); root.addEventListener("pointermove", (e) => { if (e.pointerType === "touch" && (Math.abs(e.movementX) + Math.abs(e.movementY)) > 6) stop(); }, true);
+  root.addEventListener("click", (e) => { if (held) { held = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  root.addEventListener("contextmenu", (e) => { if (e.composedPath().some((n) => n.dataset?.tip)) e.preventDefault(); }, true);
   root.addEventListener("pointerout", (e) => { if (!e.relatedTarget || !e.composedPath().includes(cur) || !cur?.contains(e.relatedTarget)) hide(); });
   root.addEventListener("pointerdown", hide);
 };
@@ -289,7 +303,7 @@ class RoostDashboard extends HTMLElement {
       .bg,.sh,.nt{position:absolute;inset:0;pointer-events:none}.sh{background:#000;opacity:${bgShade(c.background)}}.nt{background:#000;opacity:0;transition:opacity .6s}
       .pgs{position:relative;display:flex;height:${h}px;overflow-x:${many ? "auto" : "hidden"};overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}.pgs::-webkit-scrollbar{display:none}
       .pg{position:relative;flex:0 0 100%;height:${h}px;scroll-snap-align:start;scroll-snap-stop:always}
-      .g{position:relative;display:grid;box-sizing:border-box;height:${h}px;gap:${gap}px ${colGapOf(c)}px;grid-template-columns:repeat(${g.cols},minmax(0,1fr));grid-template-rows:repeat(${g.rows},minmax(0,1fr))}
+      .g{direction:ltr;position:relative;display:grid;box-sizing:border-box;height:${h}px;gap:${gap}px ${colGapOf(c)}px;grid-template-columns:repeat(${g.cols},minmax(0,1fr));grid-template-rows:repeat(${g.rows},minmax(0,1fr))}
       .c{min-width:0;min-height:0;display:flex;overflow:${c.fit ? "hidden" : "auto"};scrollbar-width:none;border-radius:var(--ha-card-border-radius,12px)}.c::-webkit-scrollbar{display:none}.c>*{flex:1 0 auto;min-width:0;min-height:100%}.c.oh{align-items:flex-start}.c.oh>*{min-height:0}.f{position:absolute;z-index:2;display:flex}.f>*{flex:1;min-width:0;min-height:0}
       .mk{position:absolute;left:0;right:0;bottom:0;height:30px;display:flex;align-items:center;justify-content:center;gap:6px;z-index:3}
       .mk button{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;min-width:22px;height:22px;color:var(--secondary-text-color,#9AA3D9);font:600 12px sans-serif}
@@ -304,7 +318,7 @@ class RoostDashboard extends HTMLElement {
       ${any ? `<div class="pgs">${pages.map((p, i) => `<div class="pg" data-pg="${i}"><div class="g"></div></div>`).join("")}</div>
         ${mark === "none" ? "" : `<div class="mk ${mark}" role="tablist">${pages.map((p, i) => `<button role="tab" data-go="${i}" aria-label="Page ${i + 1}">${mark === "numbers" ? i + 1 : "<i></i>"}</button>`).join("")}</div>`}`
       : `<div class="e"><div>This screen is empty.</div>${admin ? '<button class="ob" data-open="1">Open Roost Builder</button>' : "<div>Ask the person who looks after Home Assistant to set it up.</div>"}${this._note ? `<div class="note">${this._note}</div>` : ""}</div>`}
-      ${any && admin && !c.hide_edit ? '<button class="pen" data-open="1" aria-label="Open Roost Builder" title="Open Roost Builder">✎</button>' : ""}<div class="nt"></div></div>`;
+      ${any && admin && !c.hide_edit ? '<button class="pen" data-open="1" aria-label="Open Roost Builder" title="Open Roost Builder">✎</button>' : ""}<div class="nt"></div></div>`; localize(root, isAr(this._hass));
     root.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => this._openBuilder()));
     root.querySelector(".wrap").addEventListener("pointerdown", () => { if (isNight(c.night)) { this._wake = Date.now() + 30000; this._night(); setTimeout(() => this._night(), 30500); } }, true);
     this._night();
@@ -321,7 +335,7 @@ class RoostDashboard extends HTMLElement {
       for (const x of list) {
         const p = x[dir], cell = document.createElement("div");
         if (x.float) { const r = floatBox(x.card, p.at, W, h, c.gap); cell.className = "f"; cell.style.cssText = `left:${r.l}px;top:${r.t}px;width:${r.w}px;height:${r.h}px`; }
-        else { cell.className = x.own_height ? "c oh" : "c"; cell.style.gridArea = `${p.y + 1} / ${p.x + 1} / span ${p.h} / span ${p.w}`; cells.push(cell); }
+        else { cell.className = x.own_height ? "c oh" : "c"; cell.style.gridArea = `${p.y + 1} / ${p.x + 1} / span ${p.h} / span ${p.w}`; if (Number(x.pad) > 0) cell.style.padding = `0 ${Number(x.pad)}px`; cells.push(cell); }
         const j = JSON.stringify(x.card); let rec = this._els.get(x.id);
         if (!rec || rec.j !== j) { rec = { j, el: await makeCard(x.card, this._hass) }; if (gen !== this._gen) return; this._els.set(x.id, rec); }
         keep.set(x.id, rec); cell.appendChild(rec.el); (x.float ? pg : grid).appendChild(cell);
@@ -369,6 +383,34 @@ DEFS.push(["roost-builder-screen-editor", RoostDashboardEditor]);
 
 // ------------------------------------------------------------------ the builder
 // only Roost Cards: the builder uses the Roost Cards installed in Home Assistant, never Home Assistant's own cards
+
+
+// ------------------------------------------------------------------ Arabic
+// When Home Assistant (or this screen's Roost language button) is set to Arabic, the builder speaks Arabic and runs
+// right to left. The cards keep the places you gave them on the screen; each card's own words follow Roost Cards.
+const AR = {"Arrange the cards":"ترتيب البطاقات","Colour of the chosen button": "لون الزر المختار", "Selected purple": "بنفسجي للمختار", "My own colours": "ألواني الخاصة", "Light or dark": "فاتح أو داكن", "The light's own colour": "لون الضوء نفسه", "Amber": "كهرماني", "Blue": "أزرق", "Coral": "مرجاني", "Green": "أخضر", "Pink": "وردي", "Purple": "بنفسجي", "Slate": "رمادي", "Teal": "فيروزي", "Real copy": "نسخة حقيقية", "Tablet copy": "نسخة الجهاز اللوحي","Roost Builder": "Roost Builder", "Undo": "تراجع", "Redo": "إعادة", "Cancel": "إلغاء", "Save": "حفظ", "Cancel: leave without saving": "إلغاء: الخروج دون حفظ", "Landscape": "أفقي", "Portrait": "عمودي", "Landscape: the screen is wide": "أفقي: الشاشة عريضة", "Portrait: the screen is tall": "عمودي: الشاشة طويلة", "Rotate: make the other direction from this one": "تدوير: اصنع الاتجاه الآخر من هذا", "Screen direction": "اتجاه الشاشة", "Arrange": "ترتيب", "Arrange…": "ترتيب…", "Half + half": "نصف + نصف", "Add a page": "إضافة صفحة", "Delete this page": "حذف هذه الصفحة", "Tap again to delete this page": "اضغط مرة أخرى لحذف هذه الصفحة", "Pages": "الصفحات", "Tap a card to change it, or drag one in from the list.": "اضغط على بطاقة لتغييرها، أو اسحب واحدة من القائمة.", "Drag to move it · pull the yellow corner to resize it.": "اسحب لتحريكها · اسحب الزاوية الصفراء لتغيير حجمها.", "Drag the bar to a corner, a side or the middle.": "اسحب الشريط إلى زاوية أو جانب أو الوسط.", "Ctrl or Shift and tap to choose more cards.": "Ctrl أو Shift مع الضغط لاختيار بطاقات أكثر.", "add": "إضافة", "remove": "إزالة", "let go": "إلغاء التحديد", "choose several": "اختيار عدة بطاقات", "Select card": "اختيار البطاقة", "Resize": "تغيير الحجم", "Cards": "البطاقات", "Background": "الخلفية", "Screen": "الشاشة", "Search cards": "ابحث عن بطاقة", "No card with that name.": "لا توجد بطاقة بهذا الاسم.", "Finding your cards…": "جارٍ البحث عن بطاقاتك…", "Drag a card onto the screen, or tap it to place it in the first free space.": "اسحب بطاقة إلى الشاشة، أو اضغط عليها لوضعها في أول مكان فارغ.", "Drag a card from the list onto the screen, or tap it.": "اسحب بطاقة من القائمة إلى الشاشة، أو اضغط عليها.", "This card shows only when it is needed": "تظهر هذه البطاقة فقط عند الحاجة", "This card could not be shown": "تعذر عرض هذه البطاقة", "Back to all cards": "العودة إلى كل البطاقات", "Where should it show?": "أين تظهر؟", "When the screen is wide (landscape)": "عندما تكون الشاشة عريضة (أفقي)", "When the screen is tall (portrait)": "عندما تكون الشاشة طويلة (عمودي)", "Shown": "ظاهرة", "Hidden": "مخفية", "On": "تشغيل", "Off": "إيقاف", "Keeps its own height (does not stretch to fill its space)": "تحتفظ بارتفاعها (لا تتمدد لتملأ مكانها)", "Size": "الحجم", "Smaller": "أصغر", "Bigger": "أكبر", "Fill the free space around it": "املأ المساحة الفارغة حولها", "Settings of this card": "إعدادات هذه البطاقة", "Duplicate": "نسخ", "Remove from landscape only": "إزالة من الوضع الأفقي فقط", "Remove from portrait only": "إزالة من الوضع العمودي فقط", "Delete the card": "حذف البطاقة", "No settings": "لا توجد إعدادات", "This card has no settings form. You can still change it later from Home Assistant's own editor.": "ليس لهذه البطاقة نموذج إعدادات. يمكنك تغييرها لاحقاً من محرر Home Assistant.", "Floating over the screen": "عائم فوق الشاشة", "It keeps its own shape and sits on top of the cards. Drag it, or pick a spot below.": "يحتفظ بشكله ويبقى فوق البطاقات. اسحبه أو اختر مكاناً بالأسفل.", "It takes a space on the screen like a card.": "يأخذ مكاناً على الشاشة مثل البطاقة.", "Where it floats": "مكانه", "Show it on every page (it stays still while you swipe)": "أظهره في كل الصفحات (يبقى ثابتاً أثناء التمرير)", "Top left": "أعلى اليسار", "Top": "أعلى", "Top right": "أعلى اليمين", "Left": "يسار", "Middle": "الوسط", "Right": "يمين", "Bottom left": "أسفل اليسار", "Bottom": "أسفل", "Bottom right": "أسفل اليمين", "Left: a rail down the side.": "يسار: شريط على طول الجانب.", "Right: a rail down the side.": "يمين: شريط على طول الجانب.", "Move up": "تحريك للأعلى", "Move down": "تحريك للأسفل", "Take it out": "إخراجها", "Take it out of the group": "إخراجها من المجموعة", "Split into separate cards": "فصلها إلى بطاقات منفصلة", "Stretch the cards to share the group's space": "مدّ البطاقات لتتقاسم مساحة المجموعة", "Each card is stretched to an even share.": "كل بطاقة ممدودة بحصة متساوية.", "Each card keeps its own height, as on a dashboard.": "كل بطاقة تحتفظ بارتفاعها، كما في لوحة التحكم.", "Take its cards out into the group around it": "أخرج بطاقاتها إلى المجموعة المحيطة بها", "Keep them together: they move as one and share its space evenly, and their sizes follow when you resize it.": "اجمعها معاً: تتحرك كقطعة واحدة وتتقاسم مساحتها بالتساوي، وتتبع أحجامها عند تغيير الحجم.", "Hold Ctrl or Shift and tap another card to choose it too.": "اضغط Ctrl أو Shift مع الضغط على بطاقة أخرى لاختيارها أيضاً.", "Keep in one row": "اجمعها في صف واحد", "Keep in one column": "اجمعها في عمود واحد", "Keep in a grid": "اجمعها في شبكة", "Keep in one swipe card": "اجمعها في بطاقة سحب واحدة", "A grid puts them in rows and columns. A swipe card shows one at a time: swipe to the next.": "الشبكة تضعها في صفوف وأعمدة. بطاقة السحب تعرض واحدة في كل مرة: اسحب للتالية.", "Let go of them": "إلغاء تحديدها", "Delete this card": "حذف هذه البطاقة", "What is behind the cards.": "ما يظهر خلف البطاقات.", "Home Assistant's": "خلفية Home Assistant", "One colour": "لون واحد", "A picture": "صورة", "Night sky": "سماء الليل", "Dusk": "الغروب", "Ocean": "المحيط", "Forest": "الغابة", "Sand": "الرمل", "Cloud": "الغيم", "Darker so cards stand out": "أغمق لتبرز البطاقات", "How dark": "درجة التعتيم", "Softer (blur)": "أنعم (ضبابية)", "Colour": "اللون", "Picture address": "عنوان الصورة", "/local/wall.jpg or https://…": "‎/local/wall.jpg أو https://…", "Grid": "الشبكة", "Simple · 12 × 8": "بسيطة · 12 × 8", "Fine · 24 × 16": "دقيقة · 24 × 16", "The fine grid fits small strips and rows of buttons. Cards keep their places when you switch.": "الشبكة الدقيقة تناسب الأشرطة الصغيرة وصفوف الأزرار. البطاقات تبقى في أماكنها عند التبديل.", "Page marker": "مؤشر الصفحات", "Dots": "نقاط", "Lines": "خطوط", "Numbers": "أرقام", "None": "بدون", "Fit to the screen: nothing scrolls, a card too tall for its space gets smaller": "ملاءمة الشاشة: لا شيء يتمرر، والبطاقة الأطول من مكانها تصغر", "Every card is shown whole in its space.": "كل بطاقة تظهر كاملة في مكانها.", "A card taller than its space scrolls inside it.": "البطاقة الأطول من مكانها تتمرر داخله.", "Space between cards": "المسافة بين البطاقات", "Wall screen: hide Home Assistant's top bar and side bar on this page": "شاشة حائط: إخفاء الشريط العلوي والجانبي لـ Home Assistant في هذه الصفحة", "They come back while you edit the dashboard.": "يعودان أثناء تعديل اللوحة.", "To get them back, tap the full screen button on this screen.": "لإعادتهما، اضغط زر ملء الشاشة في هذه الشاشة.", "A small button lets you get them back. Where should it sit?": "زر صغير يعيدهما. أين يكون؟", "Exit button": "زر الخروج", "Dim the screen at night": "تعتيم الشاشة ليلاً", "From": "من", "Until": "حتى", "A touch brightens it for half a minute.": "لمسة تضيئها لنصف دقيقة.", "Even grid": "شبكة متساوية", "Tablet": "جهاز لوحي", "Phone": "هاتف", "My own size": "مقاس خاص", "Width": "العرض", "Height": "الارتفاع", "Make a wall screen by dragging cards onto it. Each screen is its own dashboard in the sidebar: open it on the tablet, Echo Show or wall panel it is for.": "اصنع شاشة حائط بسحب البطاقات إليها. كل شاشة لوحة مستقلة في الشريط الجانبي: افتحها على الجهاز اللوحي أو Echo Show أو لوحة الحائط المخصصة لها.", "New dashboard": "لوحة جديدة", "Edit in Roost Builder": "تعديل في Roost Builder", "Open the dashboard": "فتح اللوحة", "Delete the dashboard": "حذف اللوحة", "Tap again to delete": "اضغط مرة أخرى للحذف", "Loading your dashboards…": "جارٍ تحميل لوحاتك…", "No Roost dashboards yet.": "لا توجد لوحات Roost بعد.", "Could not delete it.": "تعذر الحذف.", "Could not read your dashboards. Roost Builder needs an admin user.": "تعذرت قراءة لوحاتك. يحتاج Roost Builder إلى مستخدم مسؤول.", "Name": "الاسم", "Icon": "الأيقونة", "Start from": "البدء من", "An empty screen": "شاشة فارغة", "Show it in the sidebar": "إظهارها في الشريط الجانبي", "Create and open the builder": "إنشاء وفتح المصمم", "Give it a name, like Kitchen screen.": "أعطها اسماً، مثل شاشة المطبخ.", "Kitchen screen": "شاشة المطبخ", "Menu": "القائمة", "This screen is empty.": "هذه الشاشة فارغة.", "Open Roost Builder": "فتح Roost Builder", "Ask the person who looks after Home Assistant to set it up.": "اطلب من المسؤول عن Home Assistant إعدادها.", "Could not save here. Open this card's settings with the pencil at the top and press “Open the builder”.": "تعذر الحفظ هنا. افتح إعدادات هذه البطاقة بالقلم في الأعلى واضغط «فتح المصمم».", "Open the builder": "فتح المصمم", "Roost Builder screen": "شاشة Roost Builder"};
+const AR_RX = [[/^(\d+) cards? chosen$/, "تم اختيار $1 بطاقة"],[/^Delete these (\d+) cards$/, "حذف هذه البطاقات ($1)"],[/^A column of (\d+) cards$/, "عمود من $1 بطاقات"],[/^A row of (\d+) cards$/, "صف من $1 بطاقات"],[/^A grid of (\d+) cards$/, "شبكة من $1 بطاقات"],[/^(.+) inside this one\.$/, "$1 داخل هذه المجموعة."],[/^Page (\d+)$/, "الصفحة $1"],[/^(\d+) wide · (\d+) tall, of (\d+) × (\d+)\.$/, "العرض $1 · الارتفاع $2، من $3 × $4."],[/^Landscape shows (\d+) · portrait shows (\d+)\.$/, "الأفقي يعرض $1 · العمودي يعرض $2."],[/^A copy of (.+)$/, "نسخة من $1"],[/^This screen \(found by itself\)$/, "هذه الشاشة (تم التعرف عليها تلقائياً)"],[/^This screen \(found by itself\) · (\d+) cards?$/, "هذه الشاشة (تم التعرف عليها تلقائياً) · $1 بطاقة"],[/^Tablet · (\d+) cards?$/, "جهاز لوحي · $1 بطاقة"],[/^Phone · (\d+) cards?$/, "هاتف · $1 بطاقة"],[/^Tablet · (\d+ × \d+)$/, "جهاز لوحي · $1"],[/^Phone · (\d+ × \d+)$/, "هاتف · $1"],[/^My own size · (\d+ × \d+)$/, "مقاس خاص · $1"],[/^(\d+) px$/, "$1 بكسل"],[/^Could not create it: (.+)$/, "تعذر الإنشاء: $1"]];
+const AR_DESC = {"roost-tile": "مربع كبير فيه مفتاح ولون وأيقونة ومدة تشغيله.", "roost-chips": "شارات الحالة في صف واحد: الأبواب، الإنذار، الأضواء (مع العدد)، المكيف وصور الأشخاص.", "roost-thermostat": "مكيف بقرص تسحبه، وزر تشغيل، و− و+، وأزرار الأوضاع.", "roost-scene": "زر ملون يشغّل مشهداً أو سكربتاً أو إجراءً.", "roost-top-bar": "شريط مثبت أعلى الشاشة بزجاج الشريط السفلي: أزرار الرجوع والتقدم، اسم الصفحة، الوقت وأزرارك الخاصة.", "roost-scenes": "صف من أزرار المشاهد الدائرية، موزعة بالتساوي أو متراصة كالرصيف (الزر الملموس يرتفع ويظهر اسمه).", "roost-hero": "ترحيب مع الوقت والتاريخ والطقس.", "roost-nav": "تنقل بالأيقونات: شريط في الهواتف وشريط جانبي في الأجهزة اللوحية.", "roost-row": "صف طويل بحلقة (حرارة المكيف أو أي رقم)، واسم، وسطر للحالة، وسهم.", "roost-room-list": "غرفك في قائمة: اضغط على غرفة لتظهر أجهزتها بجانب القائمة، أو لتفتح صفحتها.", "roost-swipe": "ضع فيها أي بطاقات واسحب بينها، مع نقاط تحتها. يمكنها التنقل وحدها.", "roost-rooms": "مبدّل الغرف: اضغط على اسم الغرفة لتظهر بطاقاتها. التبديل فوري.", "roost-curtain": "نافذة بستائر تنفتح وتنغلق فعلاً، وخلفها السماء.", "roost-gauge": "حلقة كبيرة لقراءة واحدة، مثل الحرارة أو استهلاك مقبس. تصبح برتقالية عند الارتفاع.", "roost-automations": "قائمة الأتمتة مع مفتاح لكل واحدة ومتى عملت آخر مرة.", "roost-clock": "ساعة بأشكال كثيرة: رقمية، بعقارب، قلّابة، حلقة، كلمات، نيون وشاشة LCD، بأي منطقة زمنية وساعات العالم.", "roost-prayer": "مواقيت صلاة اليوم مع الصلاة القادمة، وعدّ تنازلي، والتاريخ الهجري، بأي طريقة حساب، من حساساتك أو من الإنترنت.", "roost-title": "عنوان قسم مع سطر اختياري تحته ورابط «عرض الكل».", "roost-theme": "زر شمس / قمر يبدّل هذه الشاشة بين الفاتح والداكن.", "roost-media": "التلفاز والصوت: التشغيل، ما يُعرض، مستوى الصوت، الكتم والمداخل.", "roost-room": "الغرفة في لمحة: شريط الحرارة، الرطوبة وما يعمل. اضغط لفتح الغرفة.", "roost-alarm": "الإنذار بأزرار التفعيل والإلغاء، ولوحة أرقام عند الحاجة، والأبواب.", "roost-light": "ضوء بسطوع تسحبه، وأزرار دافئ/بارد ونقاط ألوان.", "roost-graph": "خط ناعم لقراءة خلال الساعات الماضية، مع الأدنى والأعلى.", "roost-people": "من في المنزل، مع صورة وكم مضى على وجوده في المنزل أو خارجه.", "roost-alerts": "تظهر فقط عندما يحتاجك شيء: بطارية ضعيفة، جهاز غير متصل، باب مفتوح.", "roost-remote": "لوحة تحكم عن بُعد لريموت Athom Hub أو ريموت أو تلفاز: التشغيل، الأسهم، موافق، الصوت والقنوات.", "roost-presence": "الغرفة من الأعلى كما يراها رادار الحضور: الأشخاص كنقاط متحركة، ومناطقها.", "roost-weather": "الطقس الآن بسماء متحركة، والأيام أو الساعات القادمة.", "roost-energy": "الطاقة المستخدمة الآن، واليوم مقارنة بالأمس، والأجهزة الأكثر استهلاكاً.", "roost-timer": "حلقة عدّ تنازلي لمؤقت، مع بدء وإيقاف مؤقت وإلغاء وأوقات سريعة.", "roost-fan": "مروحة تدور بالسرعة المضبوطة، مع أزرار السرعة والتأرجح والأوضاع.", "roost-air": "منقّي هواء أو هواء الغرفة: حلقة لونها حسب نقاء الهواء، وهواء يُسحب أثناء العمل، والوضع والسرعة والفلتر.", "roost-water-heater": "خزان ماء يُظهر حرارته، وفقاعات أثناء التسخين، والحرارة المضبوطة و«تسخين لمدة 30 دقيقة».", "roost-doorbell": "كاميرا الباب، وتنبيه عندما يرن أحد، وآخر الرنات وقفل الباب.", "roost-laundry": "غسالة أو مجفف أو غسالة صحون: الحوض يدور، مراحل الدورة، الوقت المتبقي و«جاهز للتفريغ».", "roost-garage": "باب مرآب يلتف للأعلى (أو بوابة تنزلق أو تنفتح)، وكم بقي مفتوحاً، وتحذير إذا بقي مفتوحاً.", "roost-flow": "الشمس والمنزل والبطارية والشبكة مع تدفق الطاقة بينها.", "roost-irrigation": "مناطق الحديقة: اضغط للري، وشاهد ما يُروى الآن، وتخطَّ الري عند قدوم المطر.", "roost-ev": "سيارة كهربائية أو بنزين: البطارية أو الوقود، المدى، الشحن، المحرك والقفل، بأضواء تتوهج وتشحن وترحب بك.", "roost-plant": "نبتة في أصيص تذبل عندما تعطش وتقول ما تحتاجه: ماء، ضوء، دفء أو سماد.", "roost-printer": "مستويات الحبر أو التونر كقوارير صغيرة، أو طباعة ثلاثية الأبعاد تنمو طبقة بعد طبقة.", "roost-moments": "يومك في لحظات (الصباح، المساء، النوم) مع المشهد المناسب الآن.", "roost-family": "أين الجميع، مرسومين ببساطة حول المنزل: الأماكن كدوائر، والأشخاص كوجوه، وكم يبعدون.", "roost-tank": "خزان ماء أو أسطوانة غاز: كم هو ممتلئ، المستخدم اليوم، الأيام المتبقية، وتحذير التسرب.", "roost-pool": "المسبح من الأعلى: حرارة الماء، الكلور والحموضة مع المنطقة المناسبة، المضخة، السخان والإضاءة.", "roost-pet": "مُطعم ونافورة ماء للحيوان الأليف: الطعام والماء المتبقيان، ومتى أكل آخر مرة، و«أطعم الآن».", "roost-nursery": "غرفة الطفل: الكاميرا، الدفء، تنبيه عندما يبكي الطفل، ضوء الليل والتهويدة.", "roost-network": "الإنترنت (السرعة، الأجهزة المتصلة) أو خادم (المعالج، الذاكرة، القرص، الحرارة)، مع إعادة تشغيل آمنة.", "roost-wifi": "رمز QR يصوّره الضيوف للاتصال بشبكة الواي فاي، مع إظهار كلمة المرور ومشاركتها.", "roost-announce": "اكتب رسالة أو قلها فتُذاع في السماعات التي تختارها، مثل الإنتركوم.", "roost-kitchen": "الفرن، القلاية الهوائية، غسالة الصحون وآلة القهوة: ماذا يفعل كل منها، الوقت المتبقي ومتى يجهز.", "roost-kids": "إيقاف الإنترنت أو استئنافه على جهاز كل طفل، ومفتاح لوقت النوم.", "roost-notes": "ملاحظات قصيرة تراها العائلة كلها، محفوظة في قائمة مهام.", "roost-deliveries": "الطرود في الطريق، مع شريط المراحل ويوم الوصول.", "roost-sun": "اليوم من الشروق إلى الغروب: الشمس تتحرك في مسارها، وطول النهار وضوء النهار المتبقي.", "roost-fridge": "الثلاجة والفريزر: برودة كل منهما، − و+ لضبطهما، تحذير عند ترك باب مفتوحاً، وأوضاعها.", "roost-activity": "كل غرفة مع آخر ما حدث فيها (حركة، باب، ضوء)، الأحدث أولاً.", "roost-backup": "مزود الطاقة الاحتياطية: البطارية، وكم يعمل المنزل عند انقطاع الكهرباء، وما يبقيه يعمل.", "roost-batteries": "كل بطاريات المنزل، الأضعف أولاً، مع «كل شيء جيد» عندما لا توجد بطارية ضعيفة.", "roost-timeline": "ما حدث في المنزل، الأحدث أولاً: الأبواب، الأقفال، دخول الأشخاص وخروجهم، الإنذارات والتسربات.", "roost-values": "إعداداتك الخاصة في بطاقة واحدة: أرقام تسحبها، خيارات تضغطها، مفاتيح ونصوص قصيرة.", "roost-bins": "أي حاوية تخرج تالياً، مرسومة كحاويات ملونة؛ حاوية الليلة تقفز.", "roost-popup": "نافذة منبثقة لجرس الباب وكاميرته، والإنذارات، والتسربات، وباب مفتوح، وانتهاء الغسيل، أو أي بطاقات. تفتح وحدها أو من رابط أو من أتمتة.", "roost-grocy": "المطبخ من Grocy: الطعام الذي سينتهي قريباً، قائمة التسوق، الأعمال المنزلية، المهام وخطة الوجبات.", "roost-medicine": "جرعات اليوم لتأشيرها، والجرعة القادمة، وتحذير عند فوات جرعة.", "roost-modes": "أوضاع المنزل (في المنزل، خارجه، إجازة، ضيوف): يتحقق من الأبواب والنوافذ، ويعرض رمز واي فاي للضيوف.", "roost-sleep": "الليل من وقت النوم إلى المنبه، وزر تصبح على خير، وكيف كانت الليلة الماضية.", "roost-vacuum": "مكنسة روبوت على أرضيتها الصغيرة: تنظف في مسارات، وتمسح، وتدور، وتعود وتشحن. الغرف، قوة الشفط، إعدادات المسح، العناية بالفرش وخريطتها.", "roost-lock": "قفل أو باب مرآب: اسحب للفتح، واضغط للقفل.", "roost-agenda": "مواعيد التقويم لليوم والأيام القادمة. يوم الحاويات بارز.", "roost-todo": "قائمة مهام أو تسوق: أشّر، وأضف، وامسح.", "roost-camera": "صورة كاميرا أو بث مباشر، مع تنبيه عندما يرن أحد جرس الباب.", "roost-sensors": "قراءات صغيرة كثيرة في مربعات مرتبة، برتقالية عند الخروج عن الحد.", "roost-buttons": "عدة أزرار صغيرة في شريط مستدير واحد.", "roost-page": "صفحة هاتف مرتبة مثل اللوحة الأصلية: مسافات متساوية، خلفية سماء الليل، ومكان للشريط السفلي.", "roost-panel": "لوحة مستديرة بعنوان تحمل بطاقات أخرى، مثل قائمة الغرف.", "roost-now": "ما يهم الآن، الأهم أولاً: الإنذار، تسرب، جرس الباب، الصلاة القادمة أو الإفطار، باب مفتوح في الحر، أضواء متروكة. سطر هادئ واحد عندما يكون كل شيء بخير.", "roost-tour": "منزلك بصور واقعية من Roost Atelier: الطابق كله وكل غرفة بزاوية 360°. اضغط على غرفة لتدخلها؛ واضغط على ضوء أو مكيف أو ستارة أو تلفاز لتراه ثلاثي الأبعاد بجانب الصورة مع كل أدواته.", "roost-3d-home": "منزلك من Roost Atelier: ما يحدث الآن، والعرض الحي ثلاثي الأبعاد، وصور واقعية لكل غرفة.", "roost-fullscreen": "ملء الشاشة دون الشريط العلوي والجانبي لـ Home Assistant: وحدها، أو كزر للتكبير والتصغير."};
+const isAr = (hass) => { try { if (window.RoostLang) return window.RoostLang.pick(hass) === "ar";
+  let v = null; try { v = localStorage.getItem("roost-language"); } catch (e) { v = null; } if (!v || v === "auto") v = hass?.locale?.language || hass?.language || "";
+  return /^(ar|fa|ur|he)/.test(v); } catch (e) { return false; } };
+const trS = (s) => { if (!s || !/[A-Za-z]/.test(s)) return null; const t = s.trim(); if (AR[t] && AR[t] !== t) return s.replace(t, AR[t]);
+  for (const [re, to] of AR_RX) if (re.test(t)) return s.replace(t, t.replace(re, to)); return null; };
+const TR_ATTRS = ["aria-label", "data-tip", "placeholder", "title"];
+const trRun = (root) => {
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT); let n;
+  while ((n = tw.nextNode())) {
+    if (n.nodeType === 3) { if (/^(STYLE|SCRIPT|KBD)$/.test(n.parentNode?.nodeName || "")) continue; const v = trS(n.nodeValue); if (v != null) n.nodeValue = v; }
+    else for (const a of TR_ATTRS) { const x = n.getAttribute(a); if (x) { const v = trS(x); if (v != null) n.setAttribute(a, v); } }
+  }
+};
+// keeps translating as the builder draws new panels
+const localize = (root, on) => {
+  root.__trOn = on; if (!on) return; trRun(root);
+  if (root.__trObs) return;
+  root.__trObs = new MutationObserver(() => { if (root.__trQ) return; root.__trQ = true; queueMicrotask(() => { root.__trQ = false; if (root.__trOn) trRun(root); }); });
+  root.__trObs.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: TR_ATTRS });
+};
 
 // ------------------------------------------------------------------ the pretend home for the card pictures
 // The little pictures in the card list show each card fully working: a pretend home with lights, an AC, curtains,
@@ -525,7 +567,10 @@ class RoostDashboardBuilder extends HTMLElement {
       .bar b.t{font-size:17px;margin-inline-end:6px}
       .btn,select,input{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);box-sizing:border-box}
       .btn:disabled{opacity:.4;cursor:default}
-      .btn.ic{width:44px;flex:0 0 44px;padding:0;display:inline-flex;align-items:center;justify-content:center;--mdc-icon-size:22px}:host(:dir(rtl)) .btn.ic.flip ha-icon{transform:scaleX(-1)}
+      .arw{position:relative;display:inline-flex}.amenu{position:absolute;top:calc(100% + 6px);inset-inline-start:0;z-index:30;display:flex;flex-direction:column;gap:2px;min-width:200px;padding:6px;border-radius:14px;background:var(--panel);border:1px solid var(--line2);box-shadow:0 16px 40px -12px rgba(0,0,0,.45)}
+      .amenu[hidden]{display:none}.amenu button{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--text);font:inherit;text-align:start;cursor:pointer}
+      .amenu button:hover,.amenu button:focus-visible{background:var(--soft)}.amenu ha-icon{--mdc-icon-size:20px;color:var(--muted)}
+      .btn.ib{width:44px;flex:0 0 44px;padding:0;display:inline-flex;align-items:center;justify-content:center;--mdc-icon-size:22px}:host(:dir(rtl)) .btn.ib.flip ha-icon{transform:scaleX(-1)}
       .seg button ha-icon{--mdc-icon-size:22px}.icr{display:flex;flex-wrap:wrap;gap:8px}.hd{display:flex;align-items:center;gap:10px}.hd h2{margin:0}
       .sb ha-icon{--mdc-icon-size:18px}.pgbar button ha-icon{--mdc-icon-size:18px;vertical-align:middle}
       .btn.go{border:0;background:var(--accent);color:#fff;font-weight:600}
@@ -537,7 +582,7 @@ class RoostDashboardBuilder extends HTMLElement {
       .hint{color:var(--muted);text-align:center}.pmk{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:none;color:var(--muted)}.pmk span{width:8px;height:8px;border-radius:4px;background:currentColor;opacity:.45}.pmk.lines span{width:16px;height:4px;border-radius:2px}.pmk span.on{opacity:1;color:var(--accent);width:18px}.pmk.lines span.on{width:28px}.pmk.numbers span{width:auto;height:22px;min-width:26px;border-radius:11px;background:none;opacity:1;font:600 12px sans-serif;display:flex;align-items:center;justify-content:center}.pmk.numbers span.on{background:var(--accent);color:#fff}
       .pgbar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.pgbar button{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);font-weight:600}.pgbar button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}.pgbar .bad{border-color:var(--badline);background:var(--badbg);color:var(--bad)}
       .tip{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;padding:6px 14px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font-size:12px;max-width:min(720px,100%);box-sizing:border-box}.tip>span:not(.keys){display:inline-flex;align-items:center}.tip .ti{width:16px;height:16px;border-radius:50%;background:var(--accent);color:#fff;font:700 11px/16px serif;justify-content:center;flex:none}.tip .keys{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;opacity:.85}.tip kbd{display:inline-block;min-width:16px;padding:1px 5px;margin-inline-start:4px;border-radius:5px;background:var(--chip);color:var(--text);font:600 11px/1.4 inherit;text-align:center}@media (hover:none){.tip .keys{display:none}}
-      .dev{flex:none;border-radius:22px;border:10px solid #14172B;background:var(--ha-bg,#0E1226);box-shadow:0 24px 50px -22px rgba(26,31,61,.55);overflow:hidden;position:relative}
+      .dev{direction:ltr;flex:none;border-radius:22px;border:10px solid #14172B;background:var(--ha-bg,#0E1226);box-shadow:0 24px 50px -22px rgba(26,31,61,.55);overflow:hidden;position:relative}
       .dev{background:var(--primary-background-color,#111)}
       .bgl,.shl{position:absolute;inset:0;pointer-events:none}.shl{background:#000}
       .in{position:absolute;left:0;top:0;transform-origin:0 0}
@@ -564,7 +609,7 @@ class RoostDashboardBuilder extends HTMLElement {
       .side h2{margin:0;font-size:20px}
       .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
       .stk{display:flex;flex-direction:column;gap:6px}.si{display:flex;gap:6px;align-items:center}.si .sn{flex:1;min-width:0;text-align:start;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);overflow-wrap:anywhere}.si.op .sn{border-color:var(--accent)}.sb{width:40px;height:44px;border-radius:10px;border:1px solid var(--line2);background:var(--panel)}.sb:disabled{opacity:.35}.ed2{border-left:3px solid var(--accent);padding-left:8px}
-      .spots{display:grid;grid-template-columns:repeat(3,48px);gap:6px;justify-content:center}.sp{width:48px;height:48px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);font-size:18px}.sp[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:#fff}
+      .spots{direction:ltr;display:grid;grid-template-columns:repeat(3,48px);gap:6px;justify-content:center}.sp{width:48px;height:48px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);font-size:18px}.sp[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:#fff}
       .tile{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:16px;border:1px solid var(--line);background:var(--soft);text-align:start;touch-action:none}
       .tile .pv{position:relative;height:120px;border-radius:12px;overflow:hidden;background:var(--primary-background-color,#1A1F3D);pointer-events:none}
       .tile .pv>.nat{position:absolute;left:0;top:0;transform-origin:0 0;display:flex;flex-direction:column}.tile .pv>.nat>*{flex:1 1 auto;min-height:0}.tile .pv>.nt,.w .cd>.nt{position:absolute;inset:0;width:auto;transform:none;display:flex;align-items:center;justify-content:center;padding:8px;text-align:center;font-size:12px;color:var(--muted)}
@@ -581,6 +626,7 @@ class RoostDashboardBuilder extends HTMLElement {
       @media (max-width:760px){.main{flex-direction:column}.stage{flex:1 0 42vh;min-height:42vh;padding:12px}.side{width:auto;flex:1 1 auto;max-height:none;min-height:0;border-inline-start:0;border-top:1px solid var(--line)}}
     </style><dialog><div class="bar"></div><div class="main"><div class="stage"></div><div class="side"></div></div></dialog>`;
     this._dlg = this.$("dialog"); tips(this.shadowRoot, this._dlg);
+    this._lang();
     // Esc never closes the builder (nothing is lost): it lets go of the card and shows the list of cards again
     this._dlg.addEventListener("cancel", (e) => { e.preventDefault(); this._home(); });
     // arrows nudge the selected card, Delete removes it, Ctrl+Z / Ctrl+Y undo and redo (not while typing)
@@ -609,8 +655,9 @@ class RoostDashboardBuilder extends HTMLElement {
       <select aria-label="Screen">${PRESETS.map((p) => `<option value="${p[0]}" ${p[0] === pre ? "selected" : ""}>${esc(p[1])}${p[2] ? ` · ${p[2]} × ${p[3]}` : ""}</option>`).join("")}</select>
       ${pre === "custom" ? `<input aria-label="Width" type="number" min="200" style="width:96px" value="${Number(c.screen.w) || 1024}" data-k="w"><input aria-label="Height" type="number" min="200" style="width:96px" value="${Number(c.screen.h) || 600}" data-k="h">` : ""}
       <span class="seg" role="group" aria-label="Screen direction"><button data-dir="land" aria-pressed="${this._dir === "land"}" aria-label="Landscape" data-tip="Landscape: the screen is wide"><ha-icon icon="mdi:crop-landscape"></ha-icon></button><button data-dir="port" aria-pressed="${this._dir === "port"}" aria-label="Portrait" data-tip="Portrait: the screen is tall"><ha-icon icon="mdi:crop-portrait"></ha-icon></button></span>
-      ${ib("mdi:screen-rotation", "Rotate: make the other direction from this one", 'data-a="rotate"')}
-      <select aria-label="Arrange" data-arr="1"><option value="">Arrange…</option><option value="3-1">¾ + ¼</option><option value="1-1">Half + half</option><option value="2-1">⅔ + ⅓</option><option value="grid">Even grid</option></select>
+      <span class="arw">${ib("mdi:view-dashboard-edit-outline", "Arrange the cards", 'data-arr="1" aria-haspopup="menu" aria-expanded="false"')}
+        <span class="amenu" role="menu" hidden>${[["3-1", "mdi:view-split-vertical", "¾ + ¼"], ["1-1", "mdi:view-column-outline", "Half + half"], ["2-1", "mdi:view-split-vertical", "⅔ + ⅓"], ["grid", "mdi:view-grid-outline", "Even grid"]]
+          .map(([v, ic, t]) => `<button role="menuitem" data-arv="${v}"><ha-icon icon="${ic}"></ha-icon><span>${t}</span></button>`).join("")}</span></span>
       <span style="flex:1"></span>
       ${ib("mdi:undo", "Undo", `data-a="undo" ${this._undo.length ? "" : "disabled"}`, "flip")}${ib("mdi:redo", "Redo", `data-a="redo" ${this._redo.length ? "" : "disabled"}`, "flip")}
       ${ib("mdi:close", "Cancel: leave without saving", 'data-a="close"')}${ib("mdi:content-save", "Save", 'data-a="save"', "go")}`;
@@ -618,7 +665,14 @@ class RoostDashboardBuilder extends HTMLElement {
     bar.querySelector("select").addEventListener("change", (e) => { this._push(); c.screen = { ...c.screen, preset: e.target.value }; this._bar(); this._stage(); });
     bar.querySelectorAll("input[data-k]").forEach((i) => i.addEventListener("change", () => { this._push(); c.screen[i.dataset.k] = Number(i.value) || 600; this._stage(); }));
     bar.querySelectorAll("[data-dir]").forEach((b) => b.addEventListener("click", () => { this._dir = b.dataset.dir; this._bar(); this._stage(); this._panel(); }));
-    bar.querySelector("[data-arr]").addEventListener("change", (e) => { if (e.target.value) this._arrange(e.target.value); e.target.value = ""; });
+    // the Arrange menu: opens under its button, closes on a choice, a tap elsewhere or Esc
+    const ab = bar.querySelector("[data-arr]"), am = bar.querySelector(".amenu");
+    const shut = () => { am.hidden = true; ab.setAttribute("aria-expanded", "false"); };
+    ab.addEventListener("click", (e) => { e.stopPropagation(); am.hidden = !am.hidden; ab.setAttribute("aria-expanded", String(!am.hidden)); if (!am.hidden) am.querySelector("button")?.focus(); });
+    am.querySelectorAll("[data-arv]").forEach((b) => b.addEventListener("click", () => { shut(); this._arrange(b.dataset.arv); }));
+    am.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); shut(); ab.focus(); } });
+    if (!this._dlg.__am) { this._dlg.__am = true; this._dlg.addEventListener("pointerdown", (e) => { const m = this.shadowRoot.querySelector(".amenu"), k = this.shadowRoot.querySelector("[data-arr]");
+      if (m && !m.hidden && !e.composedPath().includes(m) && !e.composedPath().includes(k)) { m.hidden = true; k?.setAttribute("aria-expanded", "false"); } }); }
     bar.querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", () => ({
       rotate: () => { this._dir = this._dir === "land" ? "port" : "land"; this._bar(); this._stage(); this._panel(); },
       undo: () => this._step(this._undo, this._redo), redo: () => this._step(this._redo, this._undo), close: () => this._close(),
@@ -662,7 +716,8 @@ class RoostDashboardBuilder extends HTMLElement {
     const sg = this._sg = (this._sg || 0) + 1; // a newer drawing of the screen replaces this one
     const st = this.$(".stage"), G = this._G = this._geo(), d = this._dir, c = this._cfg, shown = c.cards.filter((x) => x[d]);
     const other = c.cards.filter((x) => x[d === "land" ? "port" : "land"]).length;
-    st.innerHTML = `<div class="hint">${esc(G.name)} · ${G.W} × ${G.H} · ${d === "land" ? "wide" : "tall"} screen: ${shown.length} card${shown.length === 1 ? "" : "s"}${other !== shown.length ? ` (${other} when turned)` : ""}. Each direction keeps its own cards, sizes and places.</div>
+    st.innerHTML = `<div class="hint">${this._ar ? `${esc(trS(G.name) || G.name)} · ${G.W} × ${G.H} · شاشة ${d === "land" ? "عريضة" : "طويلة"}: ${shown.length} بطاقة${other !== shown.length ? ` (${other} عند التدوير)` : ""}. لكل اتجاه بطاقاته وأحجامها وأماكنها.`
+      : `${esc(G.name)} · ${G.W} × ${G.H} · ${d === "land" ? "wide" : "tall"} screen: ${shown.length} card${shown.length === 1 ? "" : "s"}${other !== shown.length ? ` (${other} when turned)` : ""}. Each direction keeps its own cards, sizes and places.`}</div>
       <div class="pgbar" role="tablist" aria-label="Pages">${c.__pages.map((p, i) => `<button role="tab" data-pg="${i}" aria-pressed="${i === this._pg}">Page ${i + 1}</button>`).join("")}
         <button data-pg="new" aria-label="Add a page" data-tip="Add a page"><ha-icon icon="mdi:plus"></ha-icon></button>${c.__pages.length > 1 ? this._askPg ? `<button class="bad" data-pg="del">Tap again to delete this page</button>` : `<button class="bad" data-pg="del" aria-label="Delete this page" data-tip="Delete this page"><ha-icon icon="mdi:delete-outline"></ha-icon></button>` : ""}</div>
       <div class="dev" style="width:${G.W * G.k}px;height:${G.H * G.k}px"><div class="in" style="width:${G.W}px;height:${G.H}px;transform:scale(${G.k})"></div></div>
@@ -682,7 +737,7 @@ class RoostDashboardBuilder extends HTMLElement {
       const r = x.float ? floatBox(x.card, x[d].at, G.W, G.GH, G.gap) : G.px(x[d]), w = document.createElement("div");
       w.className = `w${x.float ? " fl" : ""}${x.own_height ? " oh" : ""}${this._multi?.has(x.id) ? " pick" : ""}${x.id === this._sel ? " sel" : ""}${!x.float && shown.some((o) => o !== x && !o.float && overlap(o[d], x[d])) ? " clash" : ""}`; w.dataset.id = x.id;
       w.style.cssText = `left:${r.l}px;top:${r.t}px;width:${r.w}px;height:${r.h}px`;
-      w.innerHTML = `<div class="cd"></div><button class="ov" aria-label="Select card"></button><span class="rz" role="img" aria-label="Resize"></span>`;
+      w.innerHTML = `<div class="cd"${Number(x.pad) > 0 && !x.float ? ` style="padding:0 ${Number(x.pad)}px"` : ""}></div><button class="ov" aria-label="Select card"></button><span class="rz" role="img" aria-label="Resize"></span>`;
       const j = JSON.stringify(x.card); let rec = this._live.get(x.id);
       if (!rec || rec.j !== j) { rec = { j, el: await makeCard(x.card, this._hass, true) }; this._live.set(x.id, rec); }
       if (sg !== this._sg) return;
@@ -758,7 +813,9 @@ class RoostDashboardBuilder extends HTMLElement {
       // the picture uses the pretend home (or the card's own sample devices), so it always shows the whole card
       if (SAMPLE_CARDS.test(cc.type)) demo = { ...(cc.type === "roost-ev" ? stub : {}), sample: true };
       else { try { if (cls?.getStubConfig) demo = (await cls.getStubConfig(dh, dids, dids)) || {}; } catch (e) { demo = { ...stub }; } }
-      out.push({ name: cc.name || cc.type, desc: cc.description || "", config: { ...stub, type: `custom:${cc.type}` }, demo: { ...demo, type: `custom:${cc.type}` } });
+      // a panel is shown holding a few rooms, so its picture is not an empty box
+      if (cc.type === "roost-panel") demo = { ...demo, cards: [{ type: "custom:roost-room", name: "Living room", icon: "mdi:sofa", temperature: "sensor.demo_living_temperature", humidity: "sensor.demo_living_humidity", entities: ["light.demo_living", "climate.demo_living_ac"] }, { type: "custom:roost-room", name: "Bedroom", icon: "mdi:bed-king", temperature: "sensor.demo_bedroom_temperature", entities: ["light.demo_bedroom", "cover.demo_blinds"] }] };
+      out.push({ name: cc.name || cc.type, desc: cc.description || "", config: { ...stub, type: `custom:${cc.type}` }, demo: { ...demo, type: `custom:${cc.type}` }, ...(/^roost-(tour|3d-home)$/.test(cc.type) ? { needs: "atelier" } : {}) });
     }
     this._cat = out;
   }
@@ -771,7 +828,12 @@ class RoostDashboardBuilder extends HTMLElement {
     this._cfg.cards.push(card); this._sel = card.id; this._bar(); this._stage(); this._panel();
   }
 
+  // Arabic or English, checked again as Roost Cards (which knows this screen's language) may load after the builder
+  _lang() { const ar = isAr(this._hass); if (ar === this._ar && this._dlg?.dir) return; this._ar = ar;
+    if (this._dlg) { this._dlg.dir = ar ? "rtl" : "ltr"; this._dlg.lang = ar ? "ar" : "en"; } localize(this.shadowRoot, ar); }
+
   _panel() {
+    this._lang();
     const side = this.$(".side"), sel = this._cfg.cards.find((c) => c.id === this._sel);
     const picked = (this._multi ? [...this._multi] : []).map((id) => this._cfg.cards.find((c) => c.id === id)).filter((c) => c && !c.float);
     if (!sel && picked.length) { this._pickPanel(side, picked); return; }
@@ -784,7 +846,7 @@ class RoostDashboardBuilder extends HTMLElement {
       const tp = side.querySelector(".tp");
       return this._tab === "bg" ? this._bgTab(tp) : this._tab === "screen" ? this._screenTab(tp) : this._gallery(tp);
     }
-    side.dataset.pane = ""; if (this._openFor !== sel.id) { this._openFor = sel.id; this._open = null; }
+    side.dataset.pane = ""; if (this._openFor !== sel.id) { this._openFor = sel.id; this._opens = {}; }
     const d = this._dir, nm = sel.card.type === STACK ? stackName(sel.card) : (this._cat || []).find((x) => x.config.type === sel.card.type)?.name || String(sel.card.type).replace(/^custom:/, "");
     const cnt = (k) => this._cfg.cards.filter((c) => c[k]).length;
     side.innerHTML = `<div class="hd">${ib("mdi:arrow-left", "Back to all cards", 'data-a="back"', "flip")}<h2>${esc(nm)}</h2></div>
@@ -827,31 +889,38 @@ class RoostDashboardBuilder extends HTMLElement {
 
   // the card's own settings, exactly as it offers them in Home Assistant
   // a stack lists its cards: open one to change its settings, move it, take it out, or split the stack into separate cards
+  // A group's list of cards. A group inside the group opens the same way, one level in, so every card can be reached.
   _stackEditor(box, sel) {
+    this._opens ||= {}; const key = sel.id, open = this._opens[key] ?? null, nested = !!sel.commit;
     const items = sel.card.cards || [], name = (t, c) => (t === STACK ? stackName(c) : (this._cat || []).find((x) => x.config.type === t)?.name || String(t || "").replace(/^custom:/, ""));
-    box.innerHTML = `<div class="stk">${items.map((it, i) => `<div class="si${this._open === i ? " op" : ""}"><button class="sn" data-i="${i}">${(it.card?.title || it.card?.name) ? `${esc(it.card.title || it.card.name)}<span class="mu"> · ${esc(name(it.card?.type, it.card))}</span>` : esc(name(it.card?.type, it.card))}</button>
+    // write the changed group back: into its parent group, or (at the top) into the screen
+    const commit = sel.commit || ((card, quiet) => { sel.card = card; this._bar();
+      if (quiet) { const rec = this._live.get(sel.id); try { rec.el.setConfig(card); rec.j = JSON.stringify(card); } catch (e) { this._stage(); } }
+      else { this._live.delete(sel.id); this._stage(); this._panel(); } });
+    box.innerHTML = `<div class="stk">${items.map((it, i) => `<div class="si${open === i ? " op" : ""}"><button class="sn" data-i="${i}">${(it.card?.title || it.card?.name) ? `${esc(it.card.title || it.card.name)}<span class="mu"> · ${esc(name(it.card?.type, it.card))}</span>` : esc(name(it.card?.type, it.card))}</button>
         <button class="sb" data-up="${i}" aria-label="Move up" data-tip="Move up" ${i ? "" : "disabled"}><ha-icon icon="mdi:arrow-up"></ha-icon></button><button class="sb" data-dn="${i}" aria-label="Move down" data-tip="Move down" ${i < items.length - 1 ? "" : "disabled"}><ha-icon icon="mdi:arrow-down"></ha-icon></button><button class="sb bad" data-rm="${i}" aria-label="Take it out" data-tip="Take it out of the group"><ha-icon icon="mdi:close"></ha-icon></button></div>
-        ${this._open === i ? '<div class="ed2"></div>' : ""}`).join("")}</div>
+        ${open === i ? '<div class="ed2"></div>' : ""}`).join("")}</div>
       <button class="row" data-fill="1" aria-pressed="${!!sel.card.fill}" style="margin-top:8px"><span>Stretch the cards to share the group's space</span><b>${sel.card.fill ? "On" : "Off"}</b></button>
       <span class="mu" style="display:block">${sel.card.fill ? "Each card is stretched to an even share." : "Each card keeps its own height, as on a dashboard."}</span>
-      <div class="icr" style="margin-top:8px">${ib("mdi:call-split", "Split into separate cards", 'data-split="1"')}</div>`;
-    const put = (fn) => { this._push(); const list = clone(items); fn(list); sel.card = { ...sel.card, cards: list }; this._live.delete(sel.id); this._bar(); this._stage(); this._panel(); };
-    box.querySelectorAll("[data-i]").forEach((b) => b.addEventListener("click", () => { this._open = this._open === +b.dataset.i ? null : +b.dataset.i; this._stackEditor(box, sel); }));
-    box.querySelectorAll("[data-up]").forEach((b) => b.addEventListener("click", () => { const i = +b.dataset.up; put((l) => l.splice(i - 1, 0, l.splice(i, 1)[0])); }));
-    box.querySelectorAll("[data-dn]").forEach((b) => b.addEventListener("click", () => { const i = +b.dataset.dn; put((l) => l.splice(i + 1, 0, l.splice(i, 1)[0])); }));
-    box.querySelectorAll("[data-rm]").forEach((b) => b.addEventListener("click", () => { const i = +b.dataset.rm; this._open = null; put((l) => l.splice(i, 1)); }));
-    box.querySelector("[data-split]").addEventListener("click", () => this._split(sel));
-    box.querySelector("[data-fill]").addEventListener("click", () => { this._push(); const c = { ...sel.card }; if (c.fill) { delete c.fill; sel.own_height = true; } else { c.fill = true; delete sel.own_height; } sel.card = c; this._live.delete(sel.id); this._bar(); this._stage(); this._panel(); });
-    const ed2 = box.querySelector(".ed2"), i = this._open;
-    // a group inside the group: its cards can be taken out into this one
-    if (ed2 && items[i]?.card?.type === STACK) {
-      ed2.innerHTML = `<span class="mu">${esc(stackName(items[i].card))} inside this one.</span><button class="btn" data-flat="1" style="margin-top:6px">Take its cards out into this group</button>`;
-      ed2.querySelector("[data-flat]").addEventListener("click", () => { this._open = null; put((l) => { const inner = (l[i].card.cards || []).map(clone); l.splice(i, 1, ...inner); }); });
+      <div class="icr" style="margin-top:8px">${nested ? ib("mdi:arrow-collapse-up", "Take its cards out into the group around it", 'data-flat="1"') : ib("mdi:call-split", "Split into separate cards", 'data-split="1"')}</div>`;
+    const put = (fn) => { this._push(); const list = clone(items); fn(list); commit({ ...sel.card, cards: list }); };
+    box.querySelectorAll(":scope > .stk > .si > [data-i]").forEach((b) => b.addEventListener("click", () => { this._opens[key] = open === +b.dataset.i ? null : +b.dataset.i; this._stackEditor(box, sel); }));
+    box.querySelectorAll(":scope > .stk > .si > [data-up]").forEach((b) => b.addEventListener("click", () => { const i = +b.dataset.up; put((l) => l.splice(i - 1, 0, l.splice(i, 1)[0])); }));
+    box.querySelectorAll(":scope > .stk > .si > [data-dn]").forEach((b) => b.addEventListener("click", () => { const i = +b.dataset.dn; put((l) => l.splice(i + 1, 0, l.splice(i, 1)[0])); }));
+    box.querySelectorAll(":scope > .stk > .si > [data-rm]").forEach((b) => b.addEventListener("click", () => { const i = +b.dataset.rm; this._opens[key] = null; put((l) => l.splice(i, 1)); }));
+    box.querySelector(":scope > .icr > [data-split]")?.addEventListener("click", () => this._split(sel));
+    box.querySelector(":scope > .icr > [data-flat]")?.addEventListener("click", () => sel.flatten());
+    box.querySelector(":scope > [data-fill]").addEventListener("click", () => { this._push(); const c = { ...sel.card };
+      if (c.fill) { delete c.fill; if (!nested) sel.own_height = true; } else { c.fill = true; if (!nested) delete sel.own_height; } commit(c); });
+    const ed2 = box.querySelector(":scope > .stk > .ed2"), i = open;
+    if (!ed2 || !items[i]) return;
+    const sub = `${key}:${i}`, put1 = (card, quiet) => { const list = clone(sel.card.cards); list[i] = { ...list[i], card }; commit({ ...sel.card, cards: list }, quiet); };
+    if (items[i].card?.type === STACK) {
+      this._stackEditor(ed2, { id: sub, card: items[i].card, commit: put1,
+        flatten: () => { this._opens[key] = null; put((l) => { l.splice(i, 1, ...(l[i].card.cards || []).map(clone)); }); } });
       return;
     }
-    if (ed2 && items[i]) this._cardEditor(ed2, { id: `${sel.id}:${i}`, card: items[i].card }, (cfg) => {
-      this._push(); const list = clone(sel.card.cards); list[i] = { ...list[i], card: cfg }; sel.card = { ...sel.card, cards: list }; this._bar();
-      const rec = this._live.get(sel.id); try { rec.el.setConfig(sel.card); rec.j = JSON.stringify(sel.card); } catch (e) { this._stage(); } });
+    this._cardEditor(ed2, { id: sub, card: items[i].card }, (cfg) => { this._push(); put1(cfg, true); });
   }
 
   // several cards picked with Ctrl or Shift: keep them in one column or one row, sharing its space
@@ -884,6 +953,9 @@ class RoostDashboardBuilder extends HTMLElement {
     const card = how === "swipe" ? { type: "custom:roost-swipe", cards: order.map((c) => clone(c.card)) }
       : how === "col" ? { type: STACK, ...(own ? {} : { fill: true }), gap, cards: order.flatMap(itemsOf) }
       : { type: STACK, ...(own && how !== "grid" ? {} : { fill: true }), gap, cards: order.map((c) => ({ card: clone(c.card), ...(row ? { part: 1 / n } : how === "grid" ? { part: 1 / across } : {}) })) };
+    // cards split from a group with space at its sides give that space back to the new group
+    const pads = new Set(order.map((c) => Number(c.pad) || 0)), pad = pads.size === 1 ? [...pads][0] : 0;
+    if (pad > 0 && how !== "swipe") card.inset = pad;
     const g = { id: uid(), card, [d]: at, [o]: box(o), ...(own && how !== "swipe" && how !== "grid" ? { own_height: true } : {}) };
     const gone = new Set(picked); this._cfg.cards = this._cfg.cards.filter((c) => !gone.has(c)).concat(g);
     if (!g[o]) g[o] = freeSpot(this._cfg.cards, o, 4 * unit(), 3 * unit(), g.id);
@@ -898,7 +970,7 @@ class RoostDashboardBuilder extends HTMLElement {
     if (row.length) rows.push(row);
     const each = Math.max(1, Math.floor(p.h / Math.max(1, rows.length))), made = [];
     rows.forEach((r, k) => { let x = p.x; r.forEach((it, j) => { const w = j === r.length - 1 ? p.x + p.w - x : Math.max(1, Math.round(p.w * (Number(it.part) || 1)));
-      made.push({ id: uid(), card: clone(it.card), own_height: true, [d]: { x, y: p.y + k * each, w, h: k === rows.length - 1 ? p.h - k * each : each }, [d === "land" ? "port" : "land"]: null }); x += w; }); });
+      made.push({ id: uid(), card: clone(it.card), own_height: true, ...(Number(sel.card.inset) > 0 ? { pad: Number(sel.card.inset) } : {}), [d]: { x, y: p.y + k * each, w, h: k === rows.length - 1 ? p.h - k * each : each }, [d === "land" ? "port" : "land"]: null }); x += w; }); });
     this._cfg.cards = this._cfg.cards.filter((c) => c !== sel).concat(made); this._sel = null; this._bar(); this._stage(); this._panel();
   }
 
@@ -931,17 +1003,20 @@ class RoostDashboardBuilder extends HTMLElement {
   }
 
   _gallery(side) {
-    const list = (this._cat || []).filter((x) => !this._q || `${x.name} ${x.desc}`.toLowerCase().includes(this._q));
+    const list = (this._cat || []).filter((x) => !this._q || `${x.name} ${x.desc} ${AR_DESC[String(x.config.type).replace(/^custom:/, "")] || ""}`.toLowerCase().includes(this._q));
     if (!side.querySelector(".tiles")) {
       side.innerHTML = `<span style="color:var(--muted)">Drag a card onto the screen, or tap it to place it in the first free space.</span>
         <input aria-label="Search cards" placeholder="Search cards" value="${esc(this._q)}"><div class="tiles"></div>`;
       side.querySelector("input").addEventListener("input", (e) => { this._q = e.target.value.trim().toLowerCase(); this._gallery(side); });
     }
     const tiles = side.querySelector(".tiles");
-    tiles.innerHTML = this._cat ? list.map((x, i) => `<button class="tile" data-i="${i}"><span class="pv"></span><b>${esc(x.name)}</b><span class="d">${esc(x.desc)}</span></button>`).join("") || (this._cat.length ? '<span style="color:var(--muted)">No card with that name.</span>' : '<span style="color:var(--muted)">Roost Builder uses <b>Roost Cards</b>, and they are not installed. In HACS search for Roost Cards, download it, then open the builder again.</span>') : '<span style="color:var(--muted)">Finding your cards…</span>';
+    tiles.innerHTML = this._cat ? list.map((x, i) => `<button class="tile" data-i="${i}"><span class="pv"></span><b>${esc(x.name)}</b><span class="d">${esc((this._ar && AR_DESC[String(x.config.type).replace(/^custom:/, "")]) || x.desc)}</span></button>`).join("") || (this._cat.length ? '<span style="color:var(--muted)">No card with that name.</span>' : (this._ar ? '<span style="color:var(--muted)">يستخدم Roost Builder بطاقات <b>Roost Cards</b>، وهي غير مثبتة. ابحث في HACS عن Roost Cards ونزّلها، ثم افتح المصمم مرة أخرى.</span>' : '<span style="color:var(--muted)">Roost Builder uses <b>Roost Cards</b>, and they are not installed. In HACS search for Roost Cards, download it, then open the builder again.</span>')) : '<span style="color:var(--muted)">Finding your cards…</span>';
     // the little pictures are the real cards, made only when they scroll into view
     const io = new IntersectionObserver((es) => es.forEach(async (en) => { if (!en.isIntersecting) return; io.unobserve(en.target); const it = list[Number(en.target.dataset.i)]; if (!it) return;
       const pv = en.target.querySelector(".pv"); if (!pv) return;
+      // cards that show your home from Roost Atelier say so, unless Roost Atelier is installed
+      if (it.needs === "atelier" && !customElements.get("roost-atelier-card") && !window.RoostAtelier) {
+        pv.innerHTML = `<span class="nt"><ha-icon icon="mdi:floor-plan" style="--mdc-icon-size:28px"></ha-icon>${this._ar ? "يحتاج Roost Atelier" : "Needs Roost Atelier"}</span>`; return; }
       const el = await makeCard(it.demo || it.config, demoHass(this._hass), true);
       // drawn at the size it has on a dashboard, then shrunk to fit its picture whole, in the middle
       const box = document.createElement("div"); box.className = "nat"; pv.appendChild(box); box.appendChild(el);
@@ -964,7 +1039,7 @@ class RoostDashboardBuilder extends HTMLElement {
         ${sw(bg.kind === "image", bg.url ? `background:#000 url(&quot;${esc(bg.url)}&quot;) center/cover` : "background:repeating-linear-gradient(45deg,var(--chip) 0 8px,var(--panel) 8px 16px)", "A picture", 'data-k="image"')}</div>
       ${bg.kind === "color" ? `<label class="fl">Colour <input type="color" value="${esc(bg.color || "#14172B")}" data-f="color"></label>` : ""}
       ${bg.kind === "image" ? `<label class="fl">Picture address<input type="url" placeholder="/local/wall.jpg or https://…" value="${esc(bg.url || "")}" data-f="url"></label>
-        <span class="mu">Put a picture in Home Assistant's <b>www</b> folder and write <b>/local/</b> and its name, for example /local/wall.jpg.</span>
+        <span class="mu">${this._ar ? 'ضع صورة في مجلد <b>www</b> في Home Assistant واكتب <b>/local/</b> ثم اسمها، مثل ‎/local/wall.jpg.' : "Put a picture in Home Assistant's <b>www</b> folder and write <b>/local/</b> and its name, for example /local/wall.jpg."}</span>
         <label class="fl">Darker so cards stand out <input type="range" min="0" max="80" value="${Number(bg.dim) || 0}" data-f="dim"></label>
         <label class="fl">Softer (blur) <input type="range" min="0" max="20" value="${Number(bg.blur) || 0}" data-f="blur"></label>` : ""}`;
     tp.querySelectorAll("[data-k]").forEach((b) => b.addEventListener("click", () => set({ kind: b.dataset.k })));
@@ -980,9 +1055,9 @@ class RoostDashboardBuilder extends HTMLElement {
     const c = this._cfg, n = c.night || { on: false, from: "22:00", to: "06:00", level: 60 }, put = (fn) => { this._push(); fn(); this._bar(); this._stage(); this._screenTab(tp); };
     tp.innerHTML = `<div class="box"><b>Grid</b><span class="seg" role="group" aria-label="Grid"><button data-grid="simple" aria-pressed="${c.grid !== "fine"}">Simple · 12 × 8</button><button data-grid="fine" aria-pressed="${c.grid === "fine"}">Fine · 24 × 16</button></span>
         <span class="mu">The fine grid fits small strips and rows of buttons. Cards keep their places when you switch.</span></div>
-      <div class="box"><b>Pages</b><span class="mu">With two or more pages you swipe between them. The marker at the bottom shows which page is in view${c.__pages.length > 1 ? "" : " (add a page with + Page above the screen)"}.</span>
+      <div class="box"><b>Pages</b><span class="mu">${this._ar ? `مع صفحتين أو أكثر تسحب بينها. المؤشر في الأسفل يبيّن الصفحة الظاهرة${c.__pages.length > 1 ? "" : " (أضف صفحة بزر + فوق الشاشة)"}.` : `With two or more pages you swipe between them. The marker at the bottom shows which page is in view${c.__pages.length > 1 ? "" : " (add a page with the + button above the screen)"}.`}</span>
         <span class="seg" role="group" aria-label="Page marker">${Object.entries(MARKS).map(([k, t]) => `<button data-mk="${k}" aria-pressed="${(MARKS[c.pager] ? c.pager : "dots") === k}">${t}</button>`).join("")}</span>
-        <span class="mu">A button of the navigation bar can open a page too: give it the address <b>#page-2</b>.</span></div>
+        <span class="mu">${this._ar ? "يمكن لزر في شريط التنقل فتح صفحة أيضاً: أعطه العنوان <b>#page-2</b>." : "A button of the navigation bar can open a page too: give it the address <b>#page-2</b>."}</span></div>
       <div class="box"><button class="row" data-fit="1" aria-pressed="${!!c.fit}"><span>Fit to the screen: nothing scrolls, a card too tall for its space gets smaller</span><b>${c.fit ? "On" : "Off"}</b></button>
         <span class="mu">${c.fit ? "Every card is shown whole in its space." : "A card taller than its space scrolls inside it."}</span></div>
       <div class="box"><b>Space between cards</b><input type="range" min="0" max="28" value="${Number(c.gap) || 0}" data-g="1" aria-label="Space between cards"><span class="mu">${Number(c.gap) || 0} px</span></div>
@@ -1134,6 +1209,7 @@ class RoostBuilderPanel extends HTMLElement {
 
   _draw() {
     const r = this.shadowRoot, list = this._list, f = this._form, nar = this._narrow; tips(r);
+    const ar = isAr(this._hass); this.dir = ar ? "rtl" : "ltr"; this.lang = ar ? "ar" : "en"; localize(r, ar);
     r.innerHTML = `<style>
       :host{display:block;min-height:100vh;--tip-bg:var(--text);--tip-fg:var(--panel);--bg:#F3F4FB;--panel:#FFFFFF;--line:#E1E4F2;--text:#1A1F3D;--muted:#4A5178;--chip:#E8EAF7;--accent:#6D4BFF;--bad:#C4294A;background:var(--bg);color:var(--text);font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
       @media (prefers-color-scheme: dark){:host{--bg:#0B0D17;--panel:#141831;--line:#242A4D;--text:#EEF0FF;--muted:#A9B1E3;--chip:#232A5C;--accent:#8B6CFF;--bad:#FF7A93}}
@@ -1144,7 +1220,7 @@ class RoostBuilderPanel extends HTMLElement {
       .menu{all:unset;cursor:pointer;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:22px}
       .btn{min-height:44px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--chip);font-weight:600;display:inline-flex;align-items:center;gap:8px}
       .btn.main{background:var(--accent);color:#fff;border-color:transparent}
-      .btn.bad{color:var(--bad)}.btn.ic{width:44px;padding:0;justify-content:center;--mdc-icon-size:22px}
+      .btn.bad{color:var(--bad)}.btn.ib{width:44px;padding:0;justify-content:center;--mdc-icon-size:22px}
       .wrap{max-width:1100px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:18px}
       .lead{color:var(--muted);margin:0}
       .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
@@ -1152,7 +1228,7 @@ class RoostBuilderPanel extends HTMLElement {
       .dh{display:flex;align-items:center;gap:12px;min-width:0}
       .ic{width:48px;height:48px;border-radius:15px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#8B6CFF,#6D4BFF);--mdc-icon-size:26px}
       .dt{min-width:0;flex:1}.dt b{display:block;font-size:17px;overflow-wrap:anywhere}.dt span{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
-      .acts{display:flex;gap:8px;flex-wrap:wrap}.acts .btn{flex:1 1 auto;justify-content:center}
+      .acts{display:flex;gap:8px;flex-wrap:wrap}.acts .btn{flex:1 1 auto;justify-content:center}.acts .btn.bad{border-color:color-mix(in srgb,var(--bad) 35%,transparent);background:color-mix(in srgb,var(--bad) 10%,var(--panel))}
       .empty{background:var(--panel);border:1px dashed var(--line);border-radius:22px;padding:28px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:14px;align-items:center}
       .form{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:14px}
       .form h2{margin:0;font-size:18px}
