@@ -1,5 +1,5 @@
 /* Roost Builder: build a wall screen by dragging cards onto it. GPL-3.0 licence. */
-const RD_VERSION = "0.5.0";
+const RD_VERSION = "0.5.1";
 // two grids: simple (12 × 8) and fine (24 × 16, for small strips and rows of buttons)
 const GRIDS = { simple: { land: { cols: 12, rows: 8 }, port: { cols: 8, rows: 12 } }, fine: { land: { cols: 24, rows: 16 }, port: { cols: 16, rows: 24 } } };
 const gridOf = (cfg) => GRIDS[cfg?.grid === "fine" ? "fine" : "simple"];
@@ -89,7 +89,14 @@ const minutesOfDay = (t) => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || ""
 const isNight = (n) => { if (!n?.on) return false; const a = minutesOfDay(n.from), b = minutesOfDay(n.to); if (a == null || b == null) return false;
   const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return a <= b ? m >= a && m < b : m >= a || m < b; };
 // the wall screen: Home Assistant's top bar and side bar hidden while this screen is open (never while editing)
-const wallMode = (on) => {
+let wallWait = 0, wallTimer = 0;
+const EXITS = { "bottom-right": "Bottom right", "bottom-left": "Bottom left", "top-left": "Top left", "top-right": "Top right" };
+// does the screen already have a full screen button of its own (navigation bar, chips, a button card)?
+const hasFullButton = (c) => /"(action|does|special|tap_action_type)":"fullscreen"|"show_fullscreen":true|"custom:roost-fullscreen"|roost-full/.test(JSON.stringify(c || {}));
+const wallMode = (on, cfg) => {
+  // Roost Cards may load a moment after this file: wait for it, so its full screen (which every exit button
+  // switches) is the one used. Only if it never comes does this screen hide the bars itself.
+  if (on && !window.RoostFull && wallWait < 40) { clearTimeout(wallTimer); wallWait++; wallTimer = setTimeout(() => wallMode(on, cfg), 250); }
   const ha = document.querySelector("home-assistant"), mainRoot = ha?.shadowRoot?.querySelector("home-assistant-main")?.shadowRoot;
   const drawerRoot = mainRoot?.querySelector("ha-drawer")?.shadowRoot, panel = mainRoot?.querySelector("partial-panel-resolver ha-panel-lovelace, ha-panel-lovelace");
   const root = panel?.shadowRoot?.querySelector("hui-root"), rootShadow = root?.shadowRoot;
@@ -99,10 +106,16 @@ const wallMode = (on) => {
   // With Roost Cards installed, its own full screen hides the top bar and side menu, so the full screen buttons
   // (in the navigation bar, chips and buttons) can switch it off and on again; once switched off it stays off here.
   const RF = window.RoostFull;
-  if (RF && show) { try { const d = RF.dash(); if (RF.remembered(d) !== "0" && !RF.exitedThisVisit(d) && !RF.isOn()) RF.set(true, { hide_header: true, hide_sidebar: true }, "auto"); } catch (e) { /* older Roost Cards */ } }
-  const own = !RF;
+  if (RF && show) { try { const d = RF.dash();
+    // a screen with no full screen button of its own gets Roost Cards' small floating one, so there is always a way out
+    if (cfg && !hasFullButton(cfg)) RF.fab = { dash: d, position: cfg.exit_button || "bottom-right", allowed: true, fromScreen: true };
+    else if (RF.fab?.fromScreen) RF.fab = null;
+    if (RF.remembered(d) !== "0" && !RF.exitedThisVisit(d) && !RF.isOn()) RF.set(true, { hide_header: true, hide_sidebar: true }, "auto");
+    else RF.apply(); } catch (e) { /* older Roost Cards */ } }
+  if (RF && !show) { try { if (RF.fab?.fromScreen) { RF.fab = null; RF.apply(); } } catch (e) { /* older Roost Cards */ } }
+  const own = !RF && wallWait >= 40, full = own || !!RF?.isOn?.();
   // the wall screen is exactly one screen tall: no page scroll bar beside it
-  put(rootShadow, `${own ? ".header{display:none!important}:host{--header-height:0px!important}" : ""}#view,hui-view-container{${own ? "padding-top:0!important;" : ""}min-height:100vh!important;max-height:100vh!important;overflow:hidden!important}`);
+  put(rootShadow, !full ? "" : `${own ? ".header{display:none!important}:host{--header-height:0px!important}" : ""}#view,hui-view-container{${own ? "padding-top:0!important;" : ""}min-height:100vh!important;max-height:100vh!important;overflow:hidden!important}`);
   put(mainRoot, own ? ":host{--ha-sidebar-width:0px!important}ha-drawer{--mdc-drawer-width:0px!important;--ha-sidebar-width:0px!important}ha-sidebar{display:none!important}" : "");
   put(drawerRoot, own ? ".mdc-drawer{display:none!important}.mdc-drawer-app-content{margin-left:0!important;margin-inline-start:0!important;padding-inline-start:0!important}" : "");
 };
@@ -211,7 +224,7 @@ class RoostDashboard extends HTMLElement {
   connectedCallback() {
     this.dataset.roostScreen = ""; // Roost Cards keep to their own space inside it
     this._ro = new ResizeObserver(() => this._draw()); this._ro.observe(this); window.addEventListener("resize", this._rs = () => this._draw());
-    window.addEventListener("location-changed", this._lc = () => { setTimeout(() => wallMode(!!this._config?.wall && this.isConnected), 80); this._hash(); });
+    window.addEventListener("location-changed", this._lc = () => { setTimeout(() => wallMode(!!this._config?.wall && this.isConnected, this._config), 80); this._hash(); });
     // #page-2 in an address (for example a button of the navigation bar) opens that page
     window.addEventListener("hashchange", this._hc = () => this._hash());
     window.addEventListener("roost-full-changed", this._fc = () => setTimeout(() => { this._key = ""; this._draw(); }, 120)); // the top bar came or went: the screen fits again
@@ -243,7 +256,7 @@ class RoostDashboard extends HTMLElement {
     const pages = pagesOf(c).map((cards) => cards.filter((x) => x[dir] && x.card && !(x.all_pages && x.float))).filter((p, i) => i === 0 || p.length);
     const many = pages.length > 1, mark = many ? MARKS[c.pager] ? c.pager : "dots" : "none", H = this._height(), h = H - (mark === "none" ? 0 : 30);
     const any = shared.length > 0 || pages.some((p) => p.length), root = this.shadowRoot;
-    wallMode(!!c.wall);
+    wallMode(!!c.wall, c);
     root.innerHTML = `<style>:host{display:block;position:relative}.wrap{position:relative;overflow:hidden;height:${H}px}
       .bg,.sh,.nt{position:absolute;inset:0;pointer-events:none}.sh{background:#000;opacity:${bgShade(c.background)}}.nt{background:#000;opacity:0;transition:opacity .6s}
       .pgs{position:relative;display:flex;height:${h}px;overflow-x:${many ? "auto" : "hidden"};overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}.pgs::-webkit-scrollbar{display:none}
@@ -798,7 +811,9 @@ class RoostDashboardBuilder extends HTMLElement {
         <span class="mu">${c.fit ? "Every card is shown whole in its space." : "A card taller than its space scrolls inside it."}</span></div>
       <div class="box"><b>Space between cards</b><input type="range" min="0" max="28" value="${Number(c.gap) || 0}" data-g="1" aria-label="Space between cards"><span class="mu">${Number(c.gap) || 0} px</span></div>
       <div class="box"><button class="row" data-w="1" aria-pressed="${!!c.wall}"><span>Wall screen: hide Home Assistant's top bar and side bar on this page</span><b>${c.wall ? "On" : "Off"}</b></button>
-        <span class="mu">They come back while you edit the dashboard.</span></div>
+        <span class="mu">They come back while you edit the dashboard.</span>
+        ${c.wall ? hasFullButton(c) ? `<span class="mu">To get them back, tap the full screen button on this screen.</span>` : `<span class="mu">A small button lets you get them back. Where should it sit?</span>
+        <span class="seg" role="group" aria-label="Exit button">${Object.entries(EXITS).map(([k, t]) => `<button data-ex="${k}" aria-pressed="${(EXITS[c.exit_button] ? c.exit_button : "bottom-right") === k}">${t}</button>`).join("")}</span>` : ""}</div>
       <div class="box"><button class="row" data-n="1" aria-pressed="${!!n.on}"><span>Dim the screen at night</span><b>${n.on ? "On" : "Off"}</b></button>
         ${n.on ? `<div class="r3"><label class="fl">From<input type="time" value="${esc(n.from)}" data-t="from"></label><label class="fl">Until<input type="time" value="${esc(n.to)}" data-t="to"></label></div>
         <label class="fl">How dark <input type="range" min="10" max="95" value="${Number(n.level) || 60}" data-t="level"></label><span class="mu">A touch brightens it for half a minute.</span>` : ""}</div>`;
@@ -814,6 +829,7 @@ class RoostDashboardBuilder extends HTMLElement {
     gi.addEventListener("input", () => { c.gap = Number(gi.value); tp.querySelector(".box .mu").textContent = `${c.gap} px`; this._stage(); });
     gi.addEventListener("change", () => { this._undo.push(JSON.stringify({ ...c })); this._bar(); });
     tp.querySelector("[data-w]").addEventListener("click", () => put(() => { c.wall = !c.wall; }));
+    tp.querySelectorAll("[data-ex]").forEach((b) => b.addEventListener("click", () => put(() => { if (b.dataset.ex === "bottom-right") delete c.exit_button; else c.exit_button = b.dataset.ex; })));
     tp.querySelector("[data-n]").addEventListener("click", () => put(() => { c.night = { ...n, on: !n.on }; }));
     tp.querySelectorAll("[data-t]").forEach((i) => i.addEventListener("change", () => put(() => { c.night = { ...n, [i.dataset.t]: i.type === "range" ? Number(i.value) : i.value }; })));
   }

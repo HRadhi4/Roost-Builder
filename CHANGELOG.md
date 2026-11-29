@@ -1,5 +1,10 @@
 # Changes
 
+## 0.5.1
+
+- **There is always a way out of a wall screen.** A wall screen sometimes hid Home Assistant's side bar before Roost Cards had loaded, and then the full screen button could not bring it back. It now waits for Roost Cards, so the button always works.
+- A wall screen with no full screen button of its own gets a small floating button to bring the side bar and top bar back. Choose its corner under **Screen → Wall screen**.
+
 ## 0.5.0
 
 - **Keep cards together.** Hold **Ctrl** or **Shift** and tap cards to choose several, then:
