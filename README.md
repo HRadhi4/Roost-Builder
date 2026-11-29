@@ -79,6 +79,7 @@ On a keyboard:
 | **Delete** | Removes the chosen card |
 | **Esc** | Lets go of the chosen card and shows the Cards, Background and Screen tabs |
 | Arrows | Move the chosen card |
+| **Ctrl** or **Shift** + tap | Choose several cards, then keep them in one column, one row, a grid or one swipe card |
 | Ctrl+Z / Ctrl+Y | Undo / redo |
 
 To change a screen later, press **Edit** next to it in Roost Builder, or the faint pencil in the corner of the screen itself.

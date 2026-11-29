@@ -1,5 +1,17 @@
 # Changes
 
+## 0.5.0
+
+- **Keep cards together.** Hold **Ctrl** or **Shift** and tap cards to choose several, then:
+  - **Keep in one column** (cards above each other) or **keep in one row** (cards side by side). The one that fits how they sit is suggested. They move as one and share its space evenly; resize it and they follow.
+  - **Keep in a grid:** rows and columns.
+  - **Keep in one swipe card:** one at a time, swipe to the next (Roost Swipe).
+  - **Delete** removes all chosen cards; **Esc** or tapping an empty spot lets go of them.
+- **Navigation bar on every page:** one bar for all pages that stays still while you swipe between them (on for new bars and for copied dashboards; a switch in the bar's settings).
+- **Full screen button works on wall screens** (with Roost Cards 1.35.0): it switches Home Assistant's top bar and side menu back on and off again, as on a dashboard.
+- A card taller than its share of a row or grid scrolls inside it instead of being cut.
+- The hint under the screen is one slim line, with the keys as small chips.
+
 ## 0.4.0
 
 - **New name: Roost Builder** (it was Roost Dashboard), with a new logo.
