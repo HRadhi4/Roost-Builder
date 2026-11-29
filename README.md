@@ -20,7 +20,7 @@ It is made for [Roost Cards](https://github.com/HRadhi4/Roost-card): the builder
 - **Move or copy** a card to another page or another screen, **lock** a card so it cannot move by accident, and **show a card only sometimes** (some hours, some people, or while a device is in a state).
 - **Nothing lost:** your work is kept as you go, and a warning before saving lists cards that still need a device.
 - **Pages.** Add pages and swipe between them on the wall; a marker (dots, lines or numbers) shows where you are. A navigation bar can show on every page.
-- **A floating navigation bar.** Roost Nav floats over the screen: drag it to a corner, a side, the top, the bottom or the middle.
+- **A floating navigation bar.** Roost Nav floats over the screen: drag it to a corner, a side, the top, the bottom or the middle. At the bottom it can keep its own space (cards stop just above it) or float over the cards, which then scroll up past it.
 - **One menu.** With nothing selected you see all your cards. Tap a card on the screen and the same menu shows that card's settings. Tap outside and the cards come back.
 - **Turn the screen.** Landscape and portrait each keep their own cards, sizes and places. Hide a card in one direction and keep it in the other.
 - **One-tap arrangements** from the Arrange menu: ¾ + ¼, half + half, ⅔ + ⅓, or an even grid.

@@ -1,5 +1,9 @@
 # Changes
 
+## Next
+
+- **A bottom navigation bar can float over the cards.** Pick it in the bar's settings under "While the cards scroll": **Fixed, cards stop above it** (as before, with a little gap) or **Floats over the cards**, where the cards run on under the bar and can be scrolled up past it so nothing stays hidden, like the tab bar of a phone app.
+
 ## 0.6.0
 
 - **Ready-made screens:** Home overview, Kitchen, Entrance, Bedroom and Majlis, filled with your own devices (from the room with that name when you have one).
