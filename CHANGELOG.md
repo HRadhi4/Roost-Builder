@@ -7,7 +7,7 @@
 - **Keeping cards in one column now looks like the dashboard it came from.** Cards that kept their own height stay that tall instead of being stretched, and a row or column already kept together joins as its own cards (no unnamed group inside).
 - A group inside a group is named (a row of 4 cards) and can be opened to take its cards out.
 - New switch in a group's settings: **Stretch the cards to share the group's space** (on) or let each keep its own height (off).
-- Undo and Redo are icons.
+- **Icons instead of words** on the builder's buttons (direction, rotate, undo, redo, cancel, save, add or delete a page, size, duplicate, remove, delete, keep together, the group's list, and Edit, Open and Delete on the Roost Builder page). Rest the pointer on one to see what it does.
 
 ## 0.5.0
 

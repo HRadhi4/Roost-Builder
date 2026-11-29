@@ -166,6 +166,29 @@ const screenSize = (cfg) => {
 // ------------------------------------------------------------------ a stack: one column of a copied dashboard
 // Its cards sit under each other (side by side where they shared a row), with the spacing of Home Assistant's own
 // dashboards, so a copied column looks the same as on the dashboard it came from.
+// an icon button: its name shows in a small label when the pointer rests on it (and is read out by screen readers)
+const ib = (icon, tip, attrs = "", cls = "") => `<button class="btn ic${cls ? " " + cls : ""}" ${attrs} aria-label="${esc(tip)}" data-tip="${esc(tip)}"><ha-icon icon="${icon}"></ha-icon></button>`;
+const TIP_CSS = `.tipx{position:fixed;z-index:50;pointer-events:none;padding:6px 10px;border-radius:10px;font-size:12px;font-weight:600;line-height:1.3;max-width:240px;
+  background:var(--tip-bg,#1A1F3D);color:var(--tip-fg,#fff);box-shadow:0 8px 20px -8px rgba(0,0,0,.5);opacity:0;transition:opacity .1s}.tipx.on{opacity:1}`;
+// one label per page, placed under (or over) the button and kept inside the window
+const tips = (root, box = root) => {
+  root.__tipBox = box; if (root.__tips) return; root.__tips = true;
+  const t = document.createElement("div"); t.className = "tipx"; t.setAttribute("role", "tooltip");
+  const st = document.createElement("style"); st.textContent = TIP_CSS; root.appendChild(st);
+  let cur = null;
+  const hide = () => { cur = null; t.classList.remove("on"); };
+  root.addEventListener("pointerover", (e) => {
+    if (e.pointerType === "touch") return;
+    const b = e.composedPath().find((n) => n.dataset?.tip); if (!b) { hide(); return; } if (b === cur) return; cur = b;
+    const into = root.__tipBox?.isConnected ? root.__tipBox : root; if (t.parentNode !== into) into.appendChild(t);
+    if (!st.isConnected) root.appendChild(st);
+    t.textContent = b.dataset.tip; const r = b.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
+    const below = r.bottom + 8 + h < window.innerHeight; t.style.top = `${below ? r.bottom + 8 : r.top - 8 - h}px`;
+    t.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`; t.classList.add("on");
+  });
+  root.addEventListener("pointerout", (e) => { if (!e.relatedTarget || !e.composedPath().includes(cur) || !cur?.contains(e.relatedTarget)) hide(); });
+  root.addEventListener("pointerdown", hide);
+};
 const STACK = "custom:roost-builder-stack";
 // what a group of cards is called in the lists: a row, a column or a grid of so many cards
 const stackName = (card, lower) => { const l = card?.cards || [], k = l.length, parts = l.map((i) => Number(i.part) || 1);
@@ -387,7 +410,7 @@ class RoostDashboardBuilder extends HTMLElement {
 
   _frame() {
     this.shadowRoot.innerHTML = `<style>
-      :host{--bg:#F3F4FB;--panel:#FFFFFF;--line:#E1E4F2;--line2:#D5D9EC;--text:#1A1F3D;--muted:#4A5178;--soft:#F8F9FE;--chip:#E8EAF7;--okbg:#E6F6EE;--ok:#0B6B43;--okline:#9FDDBF;--tipbg:#FFF6DF;--tip:#5C4300;--badbg:#FFF1F3;--bad:#A3122F;--badline:#F3C2CC;--accent:#5B3FE0}
+      :host{--tip-bg:var(--text);--tip-fg:var(--panel);--bg:#F3F4FB;--panel:#FFFFFF;--line:#E1E4F2;--line2:#D5D9EC;--text:#1A1F3D;--muted:#4A5178;--soft:#F8F9FE;--chip:#E8EAF7;--okbg:#E6F6EE;--ok:#0B6B43;--okline:#9FDDBF;--tipbg:#FFF6DF;--tip:#5C4300;--badbg:#FFF1F3;--bad:#A3122F;--badline:#F3C2CC;--accent:#5B3FE0}
       @media (prefers-color-scheme: dark){:host{--bg:#0B0D17;--panel:#141831;--line:#242A4D;--line2:#2E3560;--text:#EEF0FF;--muted:#A9B1E3;--soft:#0F1228;--chip:#232A5C;--okbg:#123527;--ok:#7FE0B0;--okline:#1F6B4A;--tipbg:#3A2E0A;--tip:#FFD98A;--badbg:#2A1420;--bad:#FF8FA8;--badline:#5A2238}}
       dialog{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--bg);color:var(--text);font:14px/1.35 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column}
       dialog:not([open]){display:flex}
@@ -397,7 +420,9 @@ class RoostDashboardBuilder extends HTMLElement {
       .bar b.t{font-size:17px;margin-inline-end:6px}
       .btn,select,input{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);box-sizing:border-box}
       .btn:disabled{opacity:.4;cursor:default}
-      .btn.ic{width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;--mdc-icon-size:22px}:host(:dir(rtl)) .btn.ic ha-icon,[dir=rtl] .btn.ic ha-icon{transform:scaleX(-1)}
+      .btn.ic{width:44px;flex:0 0 44px;padding:0;display:inline-flex;align-items:center;justify-content:center;--mdc-icon-size:22px}:host(:dir(rtl)) .btn.ic.flip ha-icon{transform:scaleX(-1)}
+      .seg button ha-icon{--mdc-icon-size:22px}.icr{display:flex;flex-wrap:wrap;gap:8px}.hd{display:flex;align-items:center;gap:10px}.hd h2{margin:0}
+      .sb ha-icon{--mdc-icon-size:18px}.pgbar button ha-icon{--mdc-icon-size:18px;vertical-align:middle}
       .btn.go{border:0;background:var(--accent);color:#fff;font-weight:600}
       .seg{display:inline-flex;padding:4px;gap:4px;border-radius:14px;background:var(--chip)}
       .seg button{min-height:36px;padding:0 14px;border-radius:10px;border:0;background:transparent;color:var(--muted);font-weight:600}
@@ -448,7 +473,7 @@ class RoostDashboardBuilder extends HTMLElement {
       .tiles>*{min-width:0;overflow:hidden}
       @media (max-width:760px){.main{flex-direction:column}.stage{flex:1 0 42vh;min-height:42vh;padding:12px}.side{width:auto;flex:1 1 auto;max-height:none;min-height:0;border-inline-start:0;border-top:1px solid var(--line)}}
     </style><dialog><div class="bar"></div><div class="main"><div class="stage"></div><div class="side"></div></div></dialog>`;
-    this._dlg = this.$("dialog");
+    this._dlg = this.$("dialog"); tips(this.shadowRoot, this._dlg);
     // Esc never closes the builder (nothing is lost): it lets go of the card and shows the list of cards again
     this._dlg.addEventListener("cancel", (e) => { e.preventDefault(); this._home(); });
     // arrows nudge the selected card, Delete removes it, Ctrl+Z / Ctrl+Y undo and redo (not while typing)
@@ -476,12 +501,12 @@ class RoostDashboardBuilder extends HTMLElement {
     this.$(".bar").innerHTML = `<b class="t">Roost Builder</b>
       <select aria-label="Screen">${PRESETS.map((p) => `<option value="${p[0]}" ${p[0] === pre ? "selected" : ""}>${esc(p[1])}${p[2] ? ` · ${p[2]} × ${p[3]}` : ""}</option>`).join("")}</select>
       ${pre === "custom" ? `<input aria-label="Width" type="number" min="200" style="width:96px" value="${Number(c.screen.w) || 1024}" data-k="w"><input aria-label="Height" type="number" min="200" style="width:96px" value="${Number(c.screen.h) || 600}" data-k="h">` : ""}
-      <span class="seg" role="group" aria-label="Screen direction"><button data-dir="land" aria-pressed="${this._dir === "land"}">Landscape</button><button data-dir="port" aria-pressed="${this._dir === "port"}">Portrait</button></span>
-      <button class="btn" data-a="rotate">Rotate</button>
+      <span class="seg" role="group" aria-label="Screen direction"><button data-dir="land" aria-pressed="${this._dir === "land"}" aria-label="Landscape" data-tip="Landscape: the screen is wide"><ha-icon icon="mdi:crop-landscape"></ha-icon></button><button data-dir="port" aria-pressed="${this._dir === "port"}" aria-label="Portrait" data-tip="Portrait: the screen is tall"><ha-icon icon="mdi:crop-portrait"></ha-icon></button></span>
+      ${ib("mdi:screen-rotation", "Rotate: make the other direction from this one", 'data-a="rotate"')}
       <select aria-label="Arrange" data-arr="1"><option value="">Arrange…</option><option value="3-1">¾ + ¼</option><option value="1-1">Half + half</option><option value="2-1">⅔ + ⅓</option><option value="grid">Even grid</option></select>
       <span style="flex:1"></span>
-      <button class="btn ic" data-a="undo" aria-label="Undo" title="Undo" ${this._undo.length ? "" : "disabled"}><ha-icon icon="mdi:undo"></ha-icon></button><button class="btn ic" data-a="redo" aria-label="Redo" title="Redo" ${this._redo.length ? "" : "disabled"}><ha-icon icon="mdi:redo"></ha-icon></button>
-      <button class="btn" data-a="close">Cancel</button><button class="btn go" data-a="save">Save</button>`;
+      ${ib("mdi:undo", "Undo", `data-a="undo" ${this._undo.length ? "" : "disabled"}`, "flip")}${ib("mdi:redo", "Redo", `data-a="redo" ${this._redo.length ? "" : "disabled"}`, "flip")}
+      ${ib("mdi:close", "Cancel: leave without saving", 'data-a="close"')}${ib("mdi:content-save", "Save", 'data-a="save"', "go")}`;
     const bar = this.$(".bar");
     bar.querySelector("select").addEventListener("change", (e) => { this._push(); c.screen = { ...c.screen, preset: e.target.value }; this._bar(); this._stage(); });
     bar.querySelectorAll("input[data-k]").forEach((i) => i.addEventListener("change", () => { this._push(); c.screen[i.dataset.k] = Number(i.value) || 600; this._stage(); }));
@@ -532,7 +557,7 @@ class RoostDashboardBuilder extends HTMLElement {
     const other = c.cards.filter((x) => x[d === "land" ? "port" : "land"]).length;
     st.innerHTML = `<div class="hint">${esc(G.name)} · ${G.W} × ${G.H} · ${d === "land" ? "wide" : "tall"} screen: ${shown.length} card${shown.length === 1 ? "" : "s"}${other !== shown.length ? ` (${other} when turned)` : ""}. Each direction keeps its own cards, sizes and places.</div>
       <div class="pgbar" role="tablist" aria-label="Pages">${c.__pages.map((p, i) => `<button role="tab" data-pg="${i}" aria-pressed="${i === this._pg}">Page ${i + 1}</button>`).join("")}
-        <button data-pg="new" aria-label="Add a page">+ Page</button>${c.__pages.length > 1 ? `<button class="bad" data-pg="del">${this._askPg ? "Tap again to delete this page" : "Delete this page"}</button>` : ""}</div>
+        <button data-pg="new" aria-label="Add a page" data-tip="Add a page"><ha-icon icon="mdi:plus"></ha-icon></button>${c.__pages.length > 1 ? this._askPg ? `<button class="bad" data-pg="del">Tap again to delete this page</button>` : `<button class="bad" data-pg="del" aria-label="Delete this page" data-tip="Delete this page"><ha-icon icon="mdi:delete-outline"></ha-icon></button>` : ""}</div>
       <div class="dev" style="width:${G.W * G.k}px;height:${G.H * G.k}px"><div class="in" style="width:${G.W}px;height:${G.H}px;transform:scale(${G.k})"></div></div>
       <div class="tip"><span class="ti" aria-hidden="true">i</span><span>${this._multi?.size ? "Ctrl or Shift and tap to choose more cards." : this._sel && c.cards.find((x) => x.id === this._sel)?.float ? "Drag the bar to a corner, a side or the middle." : this._sel ? "Drag to move it · pull the yellow corner to resize it." : shown.length ? "Tap a card to change it, or drag one in from the list." : "Drag a card from the list onto the screen, or tap it."}</span>
         <span class="keys"><kbd>+</kbd> add <kbd>Del</kbd> remove <kbd>Esc</kbd> let go <kbd>Ctrl</kbd> choose several</span></div>`;
@@ -632,7 +657,7 @@ class RoostDashboardBuilder extends HTMLElement {
     side.dataset.pane = ""; if (this._openFor !== sel.id) { this._openFor = sel.id; this._open = null; }
     const d = this._dir, nm = sel.card.type === STACK ? stackName(sel.card) : (this._cat || []).find((x) => x.config.type === sel.card.type)?.name || String(sel.card.type).replace(/^custom:/, "");
     const cnt = (k) => this._cfg.cards.filter((c) => c[k]).length;
-    side.innerHTML = `<button class="btn" data-a="back" style="align-self:flex-start">‹ All cards</button><h2>${esc(nm)}</h2>
+    side.innerHTML = `<div class="hd">${ib("mdi:arrow-left", "Back to all cards", 'data-a="back"', "flip")}<h2>${esc(nm)}</h2></div>
       <div class="box"><b>Where should it show?</b>
         <button class="row" data-show="land" aria-pressed="${!!sel.land}"><span>When the screen is wide (landscape)</span><b>${sel.land ? "Shown" : "Hidden"}</b></button>
         <button class="row" data-show="port" aria-pressed="${!!sel.port}"><span>When the screen is tall (portrait)</span><b>${sel.port ? "Shown" : "Hidden"}</b></button>
@@ -643,11 +668,10 @@ class RoostDashboardBuilder extends HTMLElement {
       ${sel.float && sel[d] ? `<div class="box"><b>Where it floats</b><div class="spots">${SPOTS.map(([k, a]) => `<button class="sp" data-spot="${k}" aria-pressed="${sel[d].at === k}" aria-label="${SPOT_NAMES[k]}" title="${SPOT_NAMES[k]}">${a}</button>`).join("")}</div>
         <span class="mu">${SPOT_NAMES[sel[d].at] || "Bottom"}: ${sel[d].at === "left" || sel[d].at === "right" ? "a rail down the side" : "a bar across"}.</span></div>` : ""}
       ${!sel.float ? `<div class="box"><button class="row" data-oh="1" aria-pressed="${!!sel.own_height}"><span>Keeps its own height (does not stretch to fill its space)</span><b>${sel.own_height ? "On" : "Off"}</b></button></div>` : ""}
-      ${sel[d] && !sel.float ? `<div class="box"><b>Size</b><div class="r3"><button class="btn" data-sz="-1">Smaller</button><button class="btn" data-sz="1">Bigger</button><button class="btn" data-sz="fill">Fill</button></div>
+      ${sel[d] && !sel.float ? `<div class="box"><b>Size</b><div class="icr">${ib("mdi:arrow-collapse-all", "Smaller", 'data-sz="-1"')}${ib("mdi:arrow-expand-all", "Bigger", 'data-sz="1"')}${ib("mdi:fit-to-page-outline", "Fill the free space around it", 'data-sz="fill"')}</div>
         <span style="color:var(--muted);font-size:13px">${sel[d].w} wide · ${sel[d].h} tall, of ${GRID[d].cols} × ${GRID[d].rows}.</span></div>` : ""}
       <div class="box"><b>Settings of this card</b><div class="ed"></div></div>
-      <button class="btn" data-a="dup">Duplicate</button>
-      <button class="btn bad" data-a="hide">Remove from this direction</button><button class="btn bad" data-a="del">Delete the card</button>`;
+      <div class="icr">${ib("mdi:content-copy", "Duplicate", 'data-a="dup"')}${ib("mdi:eye-off-outline", `Remove from ${d === "land" ? "landscape" : "portrait"} only`, 'data-a="hide"', "bad")}${ib("mdi:delete-outline", "Delete the card", 'data-a="del"', "bad")}</div>`;
     const re = () => { this._bar(); this._stage(); this._panel(); };
     side.querySelector('[data-a="back"]').addEventListener("click", () => { this._sel = null; this._stage(); this._panel(); });
     const spot = (k) => (sel.float ? { at: "bottom" } : freeSpot(this._cfg.cards, k, 4 * unit(), 3 * unit(), sel.id));
@@ -676,11 +700,11 @@ class RoostDashboardBuilder extends HTMLElement {
   _stackEditor(box, sel) {
     const items = sel.card.cards || [], name = (t, c) => (t === STACK ? stackName(c) : (this._cat || []).find((x) => x.config.type === t)?.name || String(t || "").replace(/^custom:/, ""));
     box.innerHTML = `<div class="stk">${items.map((it, i) => `<div class="si${this._open === i ? " op" : ""}"><button class="sn" data-i="${i}">${(it.card?.title || it.card?.name) ? `${esc(it.card.title || it.card.name)}<span class="mu"> · ${esc(name(it.card?.type, it.card))}</span>` : esc(name(it.card?.type, it.card))}</button>
-        <button class="sb" data-up="${i}" aria-label="Move up" ${i ? "" : "disabled"}>↑</button><button class="sb" data-dn="${i}" aria-label="Move down" ${i < items.length - 1 ? "" : "disabled"}>↓</button><button class="sb bad" data-rm="${i}" aria-label="Take it out">✕</button></div>
+        <button class="sb" data-up="${i}" aria-label="Move up" data-tip="Move up" ${i ? "" : "disabled"}><ha-icon icon="mdi:arrow-up"></ha-icon></button><button class="sb" data-dn="${i}" aria-label="Move down" data-tip="Move down" ${i < items.length - 1 ? "" : "disabled"}><ha-icon icon="mdi:arrow-down"></ha-icon></button><button class="sb bad" data-rm="${i}" aria-label="Take it out" data-tip="Take it out of the group"><ha-icon icon="mdi:close"></ha-icon></button></div>
         ${this._open === i ? '<div class="ed2"></div>' : ""}`).join("")}</div>
       <button class="row" data-fill="1" aria-pressed="${!!sel.card.fill}" style="margin-top:8px"><span>Stretch the cards to share the group's space</span><b>${sel.card.fill ? "On" : "Off"}</b></button>
       <span class="mu" style="display:block">${sel.card.fill ? "Each card is stretched to an even share." : "Each card keeps its own height, as on a dashboard."}</span>
-      <button class="btn" data-split="1" style="margin-top:8px">Split into separate cards</button>`;
+      <div class="icr" style="margin-top:8px">${ib("mdi:call-split", "Split into separate cards", 'data-split="1"')}</div>`;
     const put = (fn) => { this._push(); const list = clone(items); fn(list); sel.card = { ...sel.card, cards: list }; this._live.delete(sel.id); this._bar(); this._stage(); this._panel(); };
     box.querySelectorAll("[data-i]").forEach((b) => b.addEventListener("click", () => { this._open = this._open === +b.dataset.i ? null : +b.dataset.i; this._stackEditor(box, sel); }));
     box.querySelectorAll("[data-up]").forEach((b) => b.addEventListener("click", () => { const i = +b.dataset.up; put((l) => l.splice(i - 1, 0, l.splice(i, 1)[0])); }));
@@ -706,13 +730,12 @@ class RoostDashboardBuilder extends HTMLElement {
     const d = this._dir, on = picked.filter((c) => c[d]), n = picked.length;
     // side by side when they share some height, otherwise one above the other
     const across = on.length > 1 && on.every((a) => on.every((b) => a === b || (a[d].y < b[d].y + b[d].h && b[d].y < a[d].y + a[d].h)));
-    const btn = (k, t) => `<button class="btn${(k === "row") === across ? " go" : ""}" data-keep="${k}">${t}</button>`;
+    const KI = { col: "mdi:view-agenda-outline", row: "mdi:view-column-outline" }, btn = (k, t) => ib(KI[k], t, `data-keep="${k}"`, (k === "row") === across ? "go" : "");
     side.innerHTML = `<h2>${n} card${n === 1 ? "" : "s"} chosen</h2>
       <div class="box"><span class="mu">${n < 2 ? "Hold Ctrl or Shift and tap another card to choose it too." : "Keep them together: they move as one and share its space evenly, and their sizes follow when you resize it."}</span>
-        ${n >= 2 ? `<div class="r3">${across ? btn("row", "Keep in one row") + btn("col", "Keep in one column") : btn("col", "Keep in one column") + btn("row", "Keep in one row")}</div>
-        <div class="r3"><button class="btn" data-keep="grid">Keep in a grid</button><button class="btn" data-keep="swipe">Keep in one swipe card</button></div>
+        ${n >= 2 ? `<div class="icr">${across ? btn("row", "Keep in one row") + btn("col", "Keep in one column") : btn("col", "Keep in one column") + btn("row", "Keep in one row")}${ib("mdi:view-grid-outline", "Keep in a grid", 'data-keep="grid"')}${ib("mdi:gesture-swipe-horizontal", "Keep in one swipe card", 'data-keep="swipe"')}</div>
         <span class="mu">A grid puts them in rows and columns. A swipe card shows one at a time: swipe to the next.</span>` : ""}</div>
-      <button class="btn" data-a="letgo">Let go of them</button><button class="btn bad" data-a="delall">Delete ${n === 1 ? "this card" : `these ${n} cards`}</button>`;
+      <div class="icr">${ib("mdi:selection-off", "Let go of them", 'data-a="letgo"')}${ib("mdi:delete-outline", `Delete ${n === 1 ? "this card" : `these ${n} cards`}`, 'data-a="delall"', "bad")}</div>`;
     side.querySelectorAll("[data-keep]").forEach((b) => b.addEventListener("click", () => this._keep(picked, b.dataset.keep)));
     side.querySelector('[data-a="letgo"]').addEventListener("click", () => { this._multi.clear(); this._stage(); this._panel(); });
     side.querySelector('[data-a="delall"]').addEventListener("click", () => { this._push(); const gone = new Set(picked); this._cfg.cards = this._cfg.cards.filter((c) => !gone.has(c)); this._multi.clear(); this._bar(); this._stage(); this._panel(); });
@@ -975,9 +998,9 @@ class RoostBuilderPanel extends HTMLElement {
   }
 
   _draw() {
-    const r = this.shadowRoot, list = this._list, f = this._form, nar = this._narrow;
+    const r = this.shadowRoot, list = this._list, f = this._form, nar = this._narrow; tips(r);
     r.innerHTML = `<style>
-      :host{display:block;min-height:100vh;--bg:#F3F4FB;--panel:#FFFFFF;--line:#E1E4F2;--text:#1A1F3D;--muted:#4A5178;--chip:#E8EAF7;--accent:#6D4BFF;--bad:#C4294A;background:var(--bg);color:var(--text);font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+      :host{display:block;min-height:100vh;--tip-bg:var(--text);--tip-fg:var(--panel);--bg:#F3F4FB;--panel:#FFFFFF;--line:#E1E4F2;--text:#1A1F3D;--muted:#4A5178;--chip:#E8EAF7;--accent:#6D4BFF;--bad:#C4294A;background:var(--bg);color:var(--text);font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
       @media (prefers-color-scheme: dark){:host{--bg:#0B0D17;--panel:#141831;--line:#242A4D;--text:#EEF0FF;--muted:#A9B1E3;--chip:#232A5C;--accent:#8B6CFF;--bad:#FF7A93}}
       *{box-sizing:border-box}
       .top{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:2}
@@ -986,7 +1009,7 @@ class RoostBuilderPanel extends HTMLElement {
       .menu{all:unset;cursor:pointer;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:22px}
       .btn{min-height:44px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--chip);font-weight:600;display:inline-flex;align-items:center;gap:8px}
       .btn.main{background:var(--accent);color:#fff;border-color:transparent}
-      .btn.bad{color:var(--bad)}
+      .btn.bad{color:var(--bad)}.btn.ic{width:44px;padding:0;justify-content:center;--mdc-icon-size:22px}
       .wrap{max-width:1100px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:18px}
       .lead{color:var(--muted);margin:0}
       .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
@@ -1024,8 +1047,8 @@ class RoostBuilderPanel extends HTMLElement {
       ${list == null ? '<p class="lead">Loading your dashboards…</p>' : !list.length && !f ? `<div class="empty"><ha-icon icon="mdi:monitor-dashboard" style="--mdc-icon-size:40px"></ha-icon><div>No Roost dashboards yet.</div><button class="btn main" data-new><ha-icon icon="mdi:plus"></ha-icon>New dashboard</button></div>`
         : `<div class="grid">${list.map((d, i) => { const sz = screenSize(d.card), n = (d.card.cards || []).length;
           return `<div class="d"><div class="dh"><span class="ic"><ha-icon icon="${esc(d.icon || "mdi:monitor-dashboard")}"></ha-icon></span><div class="dt"><b>${esc(d.title)}</b><span>${esc(sz.name)} · ${n} card${n === 1 ? "" : "s"}</span></div></div>
-            <div class="acts"><button class="btn main" data-edit="${i}"><ha-icon icon="mdi:pencil"></ha-icon>Edit</button><button class="btn" data-open="${i}"><ha-icon icon="mdi:open-in-app"></ha-icon>Open</button>
-            <button class="btn bad" data-del="${i}"><ha-icon icon="mdi:delete-outline"></ha-icon>${this._ask === i ? "Tap again to delete" : "Delete"}</button></div></div>`; }).join("")}</div>`}
+            <div class="acts">${ib("mdi:pencil", "Edit in Roost Builder", `data-edit="${i}"`, "main")}${ib("mdi:open-in-app", "Open the dashboard", `data-open="${i}"`)}
+            ${this._ask === i ? `<button class="btn bad" data-del="${i}"><ha-icon icon="mdi:delete-outline"></ha-icon>Tap again to delete</button>` : ib("mdi:delete-outline", "Delete the dashboard", `data-del="${i}"`, "bad")}</div></div>`; }).join("")}</div>`}
     </div>`;
     const q = (sel, fn) => r.querySelectorAll(sel).forEach((b) => b.addEventListener("click", fn));
     q("[data-menu]", () => this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })));
