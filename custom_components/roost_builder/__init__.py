@@ -1,4 +1,4 @@
-"""Roost Dashboard: build wall screens for Home Assistant in the Roost Builder page.
+"""Roost Builder: build wall screens for Home Assistant in the Roost Builder page.
 
 The integration adds the Roost Builder page to the sidebar (for admins) and loads the screen card on every
 dashboard. Each screen made in Roost Builder is saved as its own dashboard.

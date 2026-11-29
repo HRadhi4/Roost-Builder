@@ -2,12 +2,12 @@
   "config": {
     "step": {
       "user": {
-        "title": "Roost Dashboard",
+        "title": "Roost Builder",
         "description": "Adds **Roost Builder** to the sidebar. There you make wall screens by dragging cards onto them; each screen is saved as its own dashboard."
       }
     },
     "abort": {
-      "single_instance_allowed": "Roost Dashboard is already added. Open Roost Builder in the sidebar."
+      "single_instance_allowed": "Roost Builder is already added. Open Roost Builder in the sidebar."
     }
   }
 }

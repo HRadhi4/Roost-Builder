@@ -1,0 +1,21 @@
+{
+  "domain": "roost_builder",
+  "name": "Roost Builder",
+  "codeowners": [
+    "@HRadhi4"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom",
+    "lovelace"
+  ],
+  "documentation": "https://github.com/HRadhi4/Roost-Builder",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/HRadhi4/Roost-Builder/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.4.0"
+}

@@ -1,12 +1,12 @@
-<p align="center"><img src="docs/images/logo.png" width="160" alt="Roost Dashboard logo: the Roost rooster in front of a screen of cards"></p>
+<p align="center"><img src="docs/images/logo.png" width="160" alt="Roost Builder logo: the Roost rooster in a hard hat with a hammer, in front of a screen of cards"></p>
 
-# Roost Dashboard
+# Roost Builder
 
 Build a wall screen for Home Assistant by dragging cards onto it. Pick your screen, drop cards where you want them, pull a corner to resize, and save.
 
 It works with [Roost Cards](https://github.com/HRadhi4/Roost-card), with Home Assistant's own cards, and with any other custom card.
 
-![A screen built with Roost Dashboard](docs/images/screen-landscape.png)
+![A screen built with Roost Builder](docs/images/screen-landscape.png)
 
 ## What it does
 
@@ -37,21 +37,21 @@ It follows your device's dark mode:
 
 ## Install
 
-Roost Dashboard is an integration: it adds **Roost Builder** to the sidebar.
+Roost Builder is an integration: it adds the **Roost Builder** page to the sidebar.
 
 ### With HACS
 
 1. Open HACS in Home Assistant.
 2. Open the menu (three dots) and choose **Custom repositories**.
-3. Paste `https://github.com/HRadhi4/Roost-Dashboard`, choose **Integration** as the type, and press **Add**.
-4. Find **Roost Dashboard** in the list and press **Download**.
+3. Paste `https://github.com/HRadhi4/Roost-Builder`, choose **Integration** as the type, and press **Add**.
+4. Find **Roost Builder** in the list and press **Download**.
 5. Restart Home Assistant.
-6. **Settings → Devices & services → Add integration →** search **Roost Dashboard** → **Submit**.
+6. **Settings → Devices & services → Add integration →** search **Roost Builder** → **Submit**.
 7. **Roost Builder** appears in the sidebar (for admins).
 
 ### By hand
 
-1. Copy the `custom_components/roost_dashboard` folder into your Home Assistant `config/custom_components` folder.
+1. Copy the `custom_components/roost_builder` folder into your Home Assistant `config/custom_components` folder.
 2. Restart Home Assistant, then add the integration as in steps 6 and 7 above.
 
 ## Use it
@@ -66,6 +66,16 @@ Roost Dashboard is an integration: it adds **Roost Builder** to the sidebar.
 4. Press **Rotate** to arrange the tall (portrait) version.
 5. With no card tapped, the menu on the right has three tabs: **Cards**, **Background** and **Screen** (space between cards, wall screen, night dimming).
 6. Press **Save**. The screen is now its own dashboard in the sidebar: open it on the device it is for.
+
+On a keyboard:
+
+| Key | What it does |
+| --- | --- |
+| **+** | Opens the list of cards, ready to search |
+| **Delete** | Removes the chosen card |
+| **Esc** | Lets go of the chosen card and shows the Cards, Background and Screen tabs |
+| Arrows | Move the chosen card |
+| Ctrl+Z / Ctrl+Y | Undo / redo |
 
 To change a screen later, press **Edit** next to it in Roost Builder, or the faint pencil in the corner of the screen itself.
 

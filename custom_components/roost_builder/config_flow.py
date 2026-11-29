@@ -1,4 +1,4 @@
-"""Adding Roost Dashboard: one step, nothing to fill in."""
+"""Adding Roost Builder: one step, nothing to fill in."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from .const import DOMAIN
 
 
-class RoostDashboardFlow(ConfigFlow, domain=DOMAIN):
-    """One Roost Dashboard per home."""
+class RoostBuilderFlow(ConfigFlow, domain=DOMAIN):
+    """One Roost Builder per home."""
 
     VERSION = 1
 
@@ -18,5 +18,5 @@ class RoostDashboardFlow(ConfigFlow, domain=DOMAIN):
         if self._async_current_entries():
             return self.async_abort(reason="single_instance_allowed")
         if user_input is not None:
-            return self.async_create_entry(title="Roost Dashboard", data={})
+            return self.async_create_entry(title="Roost Builder", data={})
         return self.async_show_form(step_id="user")
