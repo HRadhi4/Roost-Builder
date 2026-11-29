@@ -3,7 +3,8 @@
 ## 0.7.2
 
 - Passes Home Assistant's own checks again (the ESP32 panel part now says it works together with ESPHome and the add-on system).
-- The install guide says plainly to install Roost Cards first.
+- The install guide says plainly to install Roost Cards first, and leads with searching for Roost Builder in HACS.
+- A Wi-Fi name or password with a line break in it is refused, so it cannot change other lines of ESPHome's secrets file.
 
 ## 0.7.1
 

@@ -220,8 +220,8 @@ class FirmwareView(HomeAssistantView):
         vol.Required("name"): str,
         vol.Required("yaml"): vol.All(str, vol.Length(max=600_000)),
         vol.Optional("replace", default=False): bool,
-        vol.Optional("wifi_ssid"): vol.All(str, vol.Length(min=1, max=64)),
-        vol.Optional("wifi_password"): vol.All(str, vol.Length(max=64)),
+        vol.Optional("wifi_ssid"): vol.All(str, vol.Length(min=1, max=64), vol.Match(r"^[^\x00-\x1f\x7f]*$")),
+        vol.Optional("wifi_password"): vol.All(str, vol.Length(max=64), vol.Match(r"^[^\x00-\x1f\x7f]*$")),
     }
 )
 @websocket_api.require_admin
