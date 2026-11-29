@@ -200,7 +200,7 @@ class RoostDashboard extends HTMLElement {
   async _draw() {
     const c = this._config; if (!c || !this.isConnected) return;
     const dir = this._dir(), g = gridOf(c)[dir], W = this.clientWidth || window.innerWidth, key = `${dir}|${Math.round(this._height())}|${Math.round(W)}|${JSON.stringify(c)}`;
-    if (key === this._key) return; this._key = key;
+    if (key === this._key) return; this._key = key; const gen = this._gen = (this._gen || 0) + 1; // a newer drawing replaces this one
     const admin = !!this._hass?.user?.is_admin, gap = Number(c.gap) || 0;
     const pages = pagesOf(c).map((cards) => cards.filter((x) => x[dir] && x.card)).filter((p, i) => i === 0 || p.length);
     const many = pages.length > 1, mark = many ? MARKS[c.pager] ? c.pager : "dots" : "none", H = this._height(), h = H - (mark === "none" ? 0 : 30);
@@ -244,7 +244,7 @@ class RoostDashboard extends HTMLElement {
         if (x.float) { const r = floatBox(x.card, p.at, W, h, c.gap); cell.className = "f"; cell.style.cssText = `left:${r.l}px;top:${r.t}px;width:${r.w}px;height:${r.h}px`; }
         else { cell.className = "c"; cell.style.gridArea = `${p.y + 1} / ${p.x + 1} / span ${p.h} / span ${p.w}`; cells.push(cell); }
         const j = JSON.stringify(x.card); let rec = this._els.get(x.id);
-        if (!rec || rec.j !== j) rec = { j, el: await makeCard(x.card, this._hass) };
+        if (!rec || rec.j !== j) { rec = { j, el: await makeCard(x.card, this._hass) }; if (gen !== this._gen) return; this._els.set(x.id, rec); }
         keep.set(x.id, rec); cell.appendChild(rec.el); (x.float ? pg : grid).appendChild(cell);
       }
     }
@@ -331,7 +331,8 @@ class RoostDashboardBuilder extends HTMLElement {
       .seg button[aria-pressed=true]{background:var(--panel);color:var(--text);box-shadow:0 1px 3px rgba(26,31,61,.2)}
       .main{flex:1;min-height:0;display:flex}
       .stage{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px;overflow:auto}
-      .hint{color:var(--muted);text-align:center}.pgbar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.pgbar button{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);font-weight:600}.pgbar button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}.pgbar .bad{border-color:var(--badline);background:var(--badbg);color:var(--bad)}
+      .hint{color:var(--muted);text-align:center}.pmk{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:none;color:var(--muted)}.pmk span{width:8px;height:8px;border-radius:4px;background:currentColor;opacity:.45}.pmk.lines span{width:16px;height:4px;border-radius:2px}.pmk span.on{opacity:1;color:var(--accent);width:18px}.pmk.lines span.on{width:28px}.pmk.numbers span{width:auto;height:22px;min-width:26px;border-radius:11px;background:none;opacity:1;font:600 12px sans-serif;display:flex;align-items:center;justify-content:center}.pmk.numbers span.on{background:var(--accent);color:#fff}
+      .pgbar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.pgbar button{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);font-weight:600}.pgbar button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}.pgbar .bad{border-color:var(--badline);background:var(--badbg);color:var(--bad)}
       .tip{padding:10px 14px;border-radius:14px;background:var(--tipbg);color:var(--tip);max-width:640px}.tip kbd{display:inline-block;min-width:20px;padding:0 6px;border-radius:6px;border:1px solid currentColor;font:inherit;font-size:12px;text-align:center}@media (hover:none){.tip .keys{display:none}}
       .dev{flex:none;border-radius:22px;border:10px solid #14172B;background:var(--ha-bg,#0E1226);box-shadow:0 24px 50px -22px rgba(26,31,61,.55);overflow:hidden;position:relative}
       .dev{background:var(--primary-background-color,#111)}
@@ -443,12 +444,14 @@ class RoostDashboardBuilder extends HTMLElement {
     const s = screenSize(this._cfg), W = this._dir === "land" ? s.w : s.h, H = this._dir === "land" ? s.h : s.w, st = this.$(".stage");
     // the screen fits the space it has: never wider than the window, and on a phone at least a usable height
     const aw = Math.max(120, (st.clientWidth || this.clientWidth || window.innerWidth) - 56), ah = Math.max(160, (st.clientHeight || window.innerHeight * 0.4) - 110);
-    const k = Math.min(aw / W, ah / H, 1.2), g = GRID[this._dir], gap = Number(this._cfg.gap) || 0, pad = roomFor(this._cfg.cards, this._dir, W, H, gap);
-    const cw = (W - pad.l - pad.r - gap * (g.cols + 1)) / g.cols, ch = (H - pad.t - pad.b - gap * (g.rows + 1)) / g.rows;
-    return { W, H, k: Math.max(0.05, k), g, gap, cw, ch, pad, name: s.name, px: (p) => ({ l: pad.l + gap + p.x * (cw + gap), t: pad.t + gap + p.y * (ch + gap), w: p.w * cw + (p.w - 1) * gap, h: p.h * ch + (p.h - 1) * gap }) };
+    const mk = (this._cfg.__pages?.length || 1) > 1 && this._cfg.pager !== "none" ? 30 : 0, GH = H - mk; // the page marker takes the bottom
+    const k = Math.min(aw / W, ah / H, 1.2), g = GRID[this._dir], gap = Number(this._cfg.gap) || 0, pad = roomFor(this._cfg.cards, this._dir, W, GH, gap);
+    const cw = (W - pad.l - pad.r - gap * (g.cols + 1)) / g.cols, ch = (GH - pad.t - pad.b - gap * (g.rows + 1)) / g.rows;
+    return { W, H, GH, mk, k: Math.max(0.05, k), g, gap, cw, ch, pad, name: s.name, px: (p) => ({ l: pad.l + gap + p.x * (cw + gap), t: pad.t + gap + p.y * (ch + gap), w: p.w * cw + (p.w - 1) * gap, h: p.h * ch + (p.h - 1) * gap }) };
   }
 
   async _stage() {
+    const sg = this._sg = (this._sg || 0) + 1; // a newer drawing of the screen replaces this one
     const st = this.$(".stage"), G = this._G = this._geo(), d = this._dir, c = this._cfg, shown = c.cards.filter((x) => x[d]);
     const other = c.cards.filter((x) => x[d === "land" ? "port" : "land"]).length;
     st.innerHTML = `<div class="hint">${esc(G.name)} · ${G.W} × ${G.H} · ${d === "land" ? "wide" : "tall"} screen: ${shown.length} card${shown.length === 1 ? "" : "s"}${other !== shown.length ? ` (${other} when turned)` : ""}. Each direction keeps its own cards, sizes and places.</div>
@@ -464,13 +467,16 @@ class RoostDashboardBuilder extends HTMLElement {
         this._askPg = false; this._push(); this._cfg.__pages.splice(this._pg, 1); this._pg = Math.max(0, this._pg - 1); this._cfg.cards = this._cfg.__pages[this._pg].cards; this._sel = null; this._bar(); this._stage(); this._panel(); return; }
       this._goPg(Number(v)); }));
     const inn = st.querySelector(".in"); this._paintBg();
+    if (G.mk) { const m = document.createElement("div"), kind = MARKS[c.pager] ? c.pager : "dots"; m.className = `pmk ${kind}`; m.style.cssText = `top:${G.GH}px;height:${G.mk}px`;
+      m.innerHTML = c.__pages.map((p, i) => `<span class="${i === this._pg ? "on" : ""}">${kind === "numbers" ? i + 1 : ""}</span>`).join(""); inn.appendChild(m); }
     for (const x of shown) {
-      const r = x.float ? floatBox(x.card, x[d].at, G.W, G.H, G.gap) : G.px(x[d]), w = document.createElement("div");
+      const r = x.float ? floatBox(x.card, x[d].at, G.W, G.GH, G.gap) : G.px(x[d]), w = document.createElement("div");
       w.className = `w${x.float ? " fl" : ""}${x.id === this._sel ? " sel" : ""}${!x.float && shown.some((o) => o !== x && !o.float && overlap(o[d], x[d])) ? " clash" : ""}`; w.dataset.id = x.id;
       w.style.cssText = `left:${r.l}px;top:${r.t}px;width:${r.w}px;height:${r.h}px`;
       w.innerHTML = `<div class="cd"></div><button class="ov" aria-label="Select card"></button><span class="rz" role="img" aria-label="Resize"></span>`;
       const j = JSON.stringify(x.card); let rec = this._live.get(x.id);
       if (!rec || rec.j !== j) { rec = { j, el: await makeCard(x.card, this._hass, true) }; this._live.set(x.id, rec); }
+      if (sg !== this._sg) return;
       w.querySelector(".cd").appendChild(rec.el); inn.appendChild(w); noteIfEmpty(rec.el, w.querySelector(".cd"));
       this._drag(w, x, false); if (!x.float) this._drag(w, x, true);
     }
@@ -485,8 +491,8 @@ class RoostDashboardBuilder extends HTMLElement {
       if (x.float) { // a floating bar jumps between nine spots: corners, sides and the middle
         if (this._sel !== x.id) { this._sel = x.id; this.shadowRoot.querySelectorAll(".w").forEach((n) => n.classList.toggle("sel", n === w)); this._panel(); }
         const box = this.$(".in").getBoundingClientRect();
-        const fm = (ev) => { const at = spotAt((ev.clientX - box.left) / G.k, (ev.clientY - box.top) / G.k, G.W, G.H); if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
-          moved = true; p = { at }; const r = floatBox(x.card, at, G.W, G.H, G.gap); w.style.left = `${r.l}px`; w.style.top = `${r.t}px`; w.style.width = `${r.w}px`; w.style.height = `${r.h}px`; };
+        const fm = (ev) => { const at = spotAt((ev.clientX - box.left) / G.k, (ev.clientY - box.top) / G.k, G.W, G.GH); if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
+          moved = true; p = { at }; const r = floatBox(x.card, at, G.W, G.GH, G.gap); w.style.left = `${r.l}px`; w.style.top = `${r.t}px`; w.style.width = `${r.w}px`; w.style.height = `${r.h}px`; };
         const fu = () => { h.removeEventListener("pointermove", fm); h.removeEventListener("pointerup", fu); h.removeEventListener("pointercancel", fu);
           if (moved && p.at !== p0.at) { this._push(); x[d] = p; this._bar(); } this._stage(); this._panel(); };
         h.addEventListener("pointermove", fm); h.addEventListener("pointerup", fu); h.addEventListener("pointercancel", fu); return;

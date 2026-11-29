@@ -7,6 +7,9 @@
 - The little pictures fit their tiles. A card that only appears when needed (a pop-up, an alert) says so instead of showing an empty box.
 - **Pages to swipe between.** Add pages with **+ Page** above the screen; a new page keeps the floating navigation bar. On the wall screen you swipe between them, and a marker at the bottom shows which page is in view: dots, lines, numbers or none (Screen tab). A navigation bar button with the address **#page-2** opens that page.
 - **Fit to the screen** (Screen tab): nothing scrolls; a card too tall for its space gets smaller until it fits.
+- **Pages to swipe between.** A screen can have several pages: **+ Page** above the screen adds one (it keeps the floating navigation bar), and you swipe between them on the wall screen. The marker at the bottom shows the page in view and takes you to a page when tapped: **dots**, **lines**, **numbers** or none (Screen tab). A navigation bar button with the address **#page-2** opens that page.
+- **Fit to the screen** (Screen tab): nothing scrolls; a card too tall for its space gets smaller until it fits whole.
+- A screen drawn again while it was still drawing (the window settling) could show some cards twice. Fixed, in the builder too.
 - **Start from one of your dashboards.** In **New dashboard**, choose **Start from → A copy of …**: its columns keep their share of the screen, each card gets the height it needs on the new fine grid, the navigation bar floats where it was, and a full-screen card turns on the wall screen. Your dashboard stays as it is.
 - **Roost Cards only.** The builder lists and uses the Roost Cards installed in Home Assistant, never Home Assistant's own cards. Without Roost Cards it says how to install them.
 - **Fine grid** (24 × 16) next to the simple one (12 × 8), in the **Screen** tab, for small strips and rows of buttons. Cards keep their places when you switch.
