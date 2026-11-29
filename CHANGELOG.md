@@ -5,6 +5,7 @@
 - **New name: Roost Builder** (it was Roost Dashboard), with a new logo.
 - **Every card works inside the builder.** The Roost Builder page now loads Home Assistant's card tools and all your installed cards (Roost Cards too) by itself, so the card list, the little pictures, the cards on the screen and their settings all show, with their labels.
 - The little pictures fit their tiles. A card that only appears when needed (a pop-up, an alert) says so instead of showing an empty box.
+- **The navigation bar floats.** It keeps its own pill shape and sits on top of the screen instead of taking a space like a card. Drag it, or pick one of nine spots: the corners, the sides, the top, the bottom or the middle. On the left or right it becomes a rail down the side. Arrow keys move it between spots, and it can still be put in a space of its own if you prefer. A bar already placed on a screen floats at the spot nearest where it was.
 - Keys: **+** opens the list of cards ready to search, **Delete** removes the chosen card, **Esc** lets go of it and shows the Cards, Background and Screen tabs. Esc no longer closes the builder.
 - The builder keeps up with your devices while it is open.
 - **Moving from Roost Dashboard:** in HACS remove Roost Dashboard (and remove the integration in Settings → Devices & services), then add Roost Builder as an **Integration**, download it, restart and add it. Screens you already made keep working.
