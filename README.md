@@ -67,7 +67,8 @@ Roost Builder uses **[Roost Cards](https://github.com/HRadhi4/Roost-card)**, so 
 3. Drag cards from the right onto the screen. Tap a card to change it; pull its yellow corner to resize.
 4. The **Roost Nav** navigation bar floats over the screen: drag it to a corner, a side, the top, the bottom or the middle (on the sides it becomes a rail).
 5. Press **Rotate** to arrange the tall (portrait) version.
-6. With no card tapped, the menu on the right has three tabs: **Cards**, **Background** and **Screen** (space between cards, wall screen, night dimming).
+6. With no card tapped, the menu on the right has three tabs: **Cards**, **Background** and **Screen** (grid, page marker, fit to the screen, space between cards, wall screen, night dimming).
+   For more than one page, press **+ Page** above the screen; on the wall screen you swipe between pages.
 7. Press **Save**. The screen is now its own dashboard in the sidebar: open it on the device it is for.
 
 On a keyboard:
