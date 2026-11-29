@@ -4,6 +4,10 @@
 
 - **There is always a way out of a wall screen.** A wall screen sometimes hid Home Assistant's side bar before Roost Cards had loaded, and then the full screen button could not bring it back. It now waits for Roost Cards, so the button always works.
 - A wall screen with no full screen button of its own gets a small floating button to bring the side bar and top bar back. Choose its corner under **Screen → Wall screen**.
+- **Keeping cards in one column now looks like the dashboard it came from.** Cards that kept their own height stay that tall instead of being stretched, and a row or column already kept together joins as its own cards (no unnamed group inside).
+- A group inside a group is named (a row of 4 cards) and can be opened to take its cards out.
+- New switch in a group's settings: **Stretch the cards to share the group's space** (on) or let each keep its own height (off).
+- Undo and Redo are icons.
 
 ## 0.5.0
 

@@ -167,6 +167,11 @@ const screenSize = (cfg) => {
 // Its cards sit under each other (side by side where they shared a row), with the spacing of Home Assistant's own
 // dashboards, so a copied column looks the same as on the dashboard it came from.
 const STACK = "custom:roost-builder-stack";
+// what a group of cards is called in the lists: a row, a column or a grid of so many cards
+const stackName = (card, lower) => { const l = card?.cards || [], k = l.length, parts = l.map((i) => Number(i.part) || 1);
+  const t = `${k > 1 && parts.every((v) => Math.abs(v - 1 / k) < 0.001) ? "A row" : parts.every((v) => v < 1) ? "A grid" : "A column"} of ${k} cards`; return lower ? t[0].toLowerCase() + t.slice(1) : t; };
+// a card's items when it joins a column: a group gives its own cards (a row inside stays a row), any other card is itself
+const itemsOf = (c) => (c.card?.type === STACK ? (c.card.cards || []).map(clone) : [{ card: clone(c.card) }]);
 class RoostBuilderStack extends HTMLElement {
   constructor() { super(); this.attachShadow({ mode: "open" }); this._els = []; }
   setConfig(c) { if (!c || !Array.isArray(c.cards)) throw new Error("No cards"); const j = JSON.stringify(c); if (j === this._j) return; this._j = j; this._c = c; this._build(); }
@@ -392,6 +397,7 @@ class RoostDashboardBuilder extends HTMLElement {
       .bar b.t{font-size:17px;margin-inline-end:6px}
       .btn,select,input{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);box-sizing:border-box}
       .btn:disabled{opacity:.4;cursor:default}
+      .btn.ic{width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;--mdc-icon-size:22px}:host(:dir(rtl)) .btn.ic ha-icon,[dir=rtl] .btn.ic ha-icon{transform:scaleX(-1)}
       .btn.go{border:0;background:var(--accent);color:#fff;font-weight:600}
       .seg{display:inline-flex;padding:4px;gap:4px;border-radius:14px;background:var(--chip)}
       .seg button{min-height:36px;padding:0 14px;border-radius:10px;border:0;background:transparent;color:var(--muted);font-weight:600}
@@ -474,7 +480,7 @@ class RoostDashboardBuilder extends HTMLElement {
       <button class="btn" data-a="rotate">Rotate</button>
       <select aria-label="Arrange" data-arr="1"><option value="">Arrange…</option><option value="3-1">¾ + ¼</option><option value="1-1">Half + half</option><option value="2-1">⅔ + ⅓</option><option value="grid">Even grid</option></select>
       <span style="flex:1"></span>
-      <button class="btn" data-a="undo" ${this._undo.length ? "" : "disabled"}>Undo</button><button class="btn" data-a="redo" ${this._redo.length ? "" : "disabled"}>Redo</button>
+      <button class="btn ic" data-a="undo" aria-label="Undo" title="Undo" ${this._undo.length ? "" : "disabled"}><ha-icon icon="mdi:undo"></ha-icon></button><button class="btn ic" data-a="redo" aria-label="Redo" title="Redo" ${this._redo.length ? "" : "disabled"}><ha-icon icon="mdi:redo"></ha-icon></button>
       <button class="btn" data-a="close">Cancel</button><button class="btn go" data-a="save">Save</button>`;
     const bar = this.$(".bar");
     bar.querySelector("select").addEventListener("change", (e) => { this._push(); c.screen = { ...c.screen, preset: e.target.value }; this._bar(); this._stage(); });
@@ -624,7 +630,7 @@ class RoostDashboardBuilder extends HTMLElement {
       return this._tab === "bg" ? this._bgTab(tp) : this._tab === "screen" ? this._screenTab(tp) : this._gallery(tp);
     }
     side.dataset.pane = ""; if (this._openFor !== sel.id) { this._openFor = sel.id; this._open = null; }
-    const d = this._dir, nm = sel.card.type === STACK ? (() => { const l = sel.card.cards || [], k = l.length, parts = l.map((i) => Number(i.part) || 1); return `${k > 1 && parts.every((v) => Math.abs(v - 1 / k) < 0.001) ? "A row" : parts.some((v) => v < 1) ? "A grid" : "A column"} of ${k} cards`; })() : (this._cat || []).find((x) => x.config.type === sel.card.type)?.name || String(sel.card.type).replace(/^custom:/, "");
+    const d = this._dir, nm = sel.card.type === STACK ? stackName(sel.card) : (this._cat || []).find((x) => x.config.type === sel.card.type)?.name || String(sel.card.type).replace(/^custom:/, "");
     const cnt = (k) => this._cfg.cards.filter((c) => c[k]).length;
     side.innerHTML = `<button class="btn" data-a="back" style="align-self:flex-start">‹ All cards</button><h2>${esc(nm)}</h2>
       <div class="box"><b>Where should it show?</b>
@@ -668,10 +674,12 @@ class RoostDashboardBuilder extends HTMLElement {
   // the card's own settings, exactly as it offers them in Home Assistant
   // a stack lists its cards: open one to change its settings, move it, take it out, or split the stack into separate cards
   _stackEditor(box, sel) {
-    const items = sel.card.cards || [], name = (t) => (this._cat || []).find((x) => x.config.type === t)?.name || String(t || "").replace(/^custom:/, "");
-    box.innerHTML = `<div class="stk">${items.map((it, i) => `<div class="si${this._open === i ? " op" : ""}"><button class="sn" data-i="${i}">${(it.card?.title || it.card?.name) ? `${esc(it.card.title || it.card.name)}<span class="mu"> · ${esc(name(it.card?.type))}</span>` : esc(name(it.card?.type))}</button>
+    const items = sel.card.cards || [], name = (t, c) => (t === STACK ? stackName(c) : (this._cat || []).find((x) => x.config.type === t)?.name || String(t || "").replace(/^custom:/, ""));
+    box.innerHTML = `<div class="stk">${items.map((it, i) => `<div class="si${this._open === i ? " op" : ""}"><button class="sn" data-i="${i}">${(it.card?.title || it.card?.name) ? `${esc(it.card.title || it.card.name)}<span class="mu"> · ${esc(name(it.card?.type, it.card))}</span>` : esc(name(it.card?.type, it.card))}</button>
         <button class="sb" data-up="${i}" aria-label="Move up" ${i ? "" : "disabled"}>↑</button><button class="sb" data-dn="${i}" aria-label="Move down" ${i < items.length - 1 ? "" : "disabled"}>↓</button><button class="sb bad" data-rm="${i}" aria-label="Take it out">✕</button></div>
         ${this._open === i ? '<div class="ed2"></div>' : ""}`).join("")}</div>
+      <button class="row" data-fill="1" aria-pressed="${!!sel.card.fill}" style="margin-top:8px"><span>Stretch the cards to share the group's space</span><b>${sel.card.fill ? "On" : "Off"}</b></button>
+      <span class="mu" style="display:block">${sel.card.fill ? "Each card is stretched to an even share." : "Each card keeps its own height, as on a dashboard."}</span>
       <button class="btn" data-split="1" style="margin-top:8px">Split into separate cards</button>`;
     const put = (fn) => { this._push(); const list = clone(items); fn(list); sel.card = { ...sel.card, cards: list }; this._live.delete(sel.id); this._bar(); this._stage(); this._panel(); };
     box.querySelectorAll("[data-i]").forEach((b) => b.addEventListener("click", () => { this._open = this._open === +b.dataset.i ? null : +b.dataset.i; this._stackEditor(box, sel); }));
@@ -679,7 +687,14 @@ class RoostDashboardBuilder extends HTMLElement {
     box.querySelectorAll("[data-dn]").forEach((b) => b.addEventListener("click", () => { const i = +b.dataset.dn; put((l) => l.splice(i + 1, 0, l.splice(i, 1)[0])); }));
     box.querySelectorAll("[data-rm]").forEach((b) => b.addEventListener("click", () => { const i = +b.dataset.rm; this._open = null; put((l) => l.splice(i, 1)); }));
     box.querySelector("[data-split]").addEventListener("click", () => this._split(sel));
+    box.querySelector("[data-fill]").addEventListener("click", () => { this._push(); const c = { ...sel.card }; if (c.fill) { delete c.fill; sel.own_height = true; } else { c.fill = true; delete sel.own_height; } sel.card = c; this._live.delete(sel.id); this._bar(); this._stage(); this._panel(); });
     const ed2 = box.querySelector(".ed2"), i = this._open;
+    // a group inside the group: its cards can be taken out into this one
+    if (ed2 && items[i]?.card?.type === STACK) {
+      ed2.innerHTML = `<span class="mu">${esc(stackName(items[i].card))} inside this one.</span><button class="btn" data-flat="1" style="margin-top:6px">Take its cards out into this group</button>`;
+      ed2.querySelector("[data-flat]").addEventListener("click", () => { this._open = null; put((l) => { const inner = (l[i].card.cards || []).map(clone); l.splice(i, 1, ...inner); }); });
+      return;
+    }
     if (ed2 && items[i]) this._cardEditor(ed2, { id: `${sel.id}:${i}`, card: items[i].card }, (cfg) => {
       this._push(); const list = clone(sel.card.cards); list[i] = { ...list[i], card: cfg }; sel.card = { ...sel.card, cards: list }; this._bar();
       const rec = this._live.get(sel.id); try { rec.el.setConfig(sel.card); rec.j = JSON.stringify(sel.card); } catch (e) { this._stage(); } });
@@ -711,12 +726,15 @@ class RoostDashboardBuilder extends HTMLElement {
     const n = order.length, at = box(d) || freeSpot(this._cfg.cards, d, 4 * unit(), 3 * unit());
     // a grid: as many across as fit evenly (2 for 4 cards, 3 for 6 or 9), the cards read in order, row by row
     const across = Math.max(1, Math.ceil(Math.sqrt(n))), gap = Number(this._cfg.gap) || 0;
+    // cards that kept their own height stay that tall in the group (as on the dashboard they came from); others share its space
+    const own = order.every((c) => c.own_height || c.card?.type === STACK && !c.card.fill);
     const card = how === "swipe" ? { type: "custom:roost-swipe", cards: order.map((c) => clone(c.card)) }
-      : { type: STACK, fill: true, gap, cards: order.map((c) => ({ card: clone(c.card), ...(row ? { part: 1 / n } : how === "grid" ? { part: 1 / across } : {}) })) };
-    const g = { id: uid(), card, [d]: at, [o]: box(o) };
+      : how === "col" ? { type: STACK, ...(own ? {} : { fill: true }), gap, cards: order.flatMap(itemsOf) }
+      : { type: STACK, ...(own && how !== "grid" ? {} : { fill: true }), gap, cards: order.map((c) => ({ card: clone(c.card), ...(row ? { part: 1 / n } : how === "grid" ? { part: 1 / across } : {}) })) };
+    const g = { id: uid(), card, [d]: at, [o]: box(o), ...(own && how !== "swipe" && how !== "grid" ? { own_height: true } : {}) };
     const gone = new Set(picked); this._cfg.cards = this._cfg.cards.filter((c) => !gone.has(c)).concat(g);
     if (!g[o]) g[o] = freeSpot(this._cfg.cards, o, 4 * unit(), 3 * unit(), g.id);
-    this._multi.clear(); this._sel = g.id; this._bar(); this._stage(); this._panel();
+    this._multi?.clear(); this._sel = g.id; this._bar(); this._stage(); this._panel();
   }
 
   // a stack becomes separate cards, one under the other in the same space
