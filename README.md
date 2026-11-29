@@ -108,9 +108,37 @@ To change a screen later, press **Edit** next to it in Roost Builder, or the fai
 | Shelly Wall Display | Yes, with Shelly firmware that can open Home Assistant. Its hardware is modest, so keep the screen simple. |
 | Sonoff NSPanel Pro | Yes. It is an Android device and shows the dashboard in a browser app. |
 | Sonoff NSPanel (not Pro) | No. It has no browser. |
-| ESP32 screens | Not by themselves: they have no browser. The size presets are there for setups that send a picture of the dashboard to the ESP32. Treat this as experimental. |
+| ESP32 touch panels | Yes, through ESPHome: Roost Builder turns the screen into the panel's own ESPHome file (see below). |
 
 The preset sizes are starting points. If your screen is different, choose **My own size** and type its width and height.
+
+## A card's own pop-up
+
+Select a card and press **Design its pop-up**. Drag blocks from the list onto the picture of the pop-up: a title, text, an icon, a button, a switch, a slider, a value, a picture, some space, or a whole Roost card (with its own settings). Drag a block to move it, and tap it to change its words, icon, device, colour and width (a quarter, half, three quarters or full). A button can do anything a card tap can: switch a device, run a scene or a script, call any action, or open a page or a link, and it can close the pop-up after. **Try it** opens the real pop-up; **Done** keeps it. On the dashboard the pop-up opens when the card is held. Its colours, font and roundness are in the card's own settings, under Pop-up.
+
+## ESP32 panels
+
+An ESP32 touch panel has no browser, so it cannot open a dashboard. Roost Builder can instead turn a screen into an ESPHome file, and the panel then runs the screen on its own.
+
+1. In the builder, open **Screen** and go to **ESP32 panel**. Pick your panel, and press **Use the panel's size** to arrange the cards for it.
+2. Press **Put it on my panel**. If ESPHome is not there yet, the builder sends you to add the ESPHome app first.
+3. The first time it asks for your Wi-Fi name and password, then the ESPHome app makes the panel's software (5 to 20 minutes the first time; you can close the page meanwhile).
+4. Plug the panel into the computer with a USB cable and press **Connect**. This step needs Chrome or Edge on a computer, with Home Assistant opened at its https address (for example your Home Assistant Cloud link).
+5. The panel starts, joins your Wi-Fi, and Roost Builder adds it to Home Assistant and lets its buttons work. Next time, **Update my panel** sends changes over Wi-Fi, with no cable.
+
+You can also press **Download the file instead** and install it yourself from ESPHome.
+
+The Sonoff NSPanel (the square one) cannot show a Roost screen: its screen has its own separate chip (a Nextion), which ESPHome cannot draw on. The NSPanel Pro runs Android, so open the screen in its browser like on a tablet.
+
+| Panel | Size |
+| --- | --- |
+| Guition ESP32-S3-4848S040 (4 inch, square) | 480 × 480 |
+| Sunton ESP32-8048S050 (5 inch, wide) | 800 × 480 |
+| ESP32-2424S012 (1.28 inch, round) | 240 × 240 |
+| Lanbon L8 wall switch (an NSPanel-style wall panel, 2.8 inch) | 240 × 320 |
+| My own board: paste the esp32, display and touchscreen part from its page on devices.esphome.io | Any |
+
+On the panel each card becomes a simple tile for its device: tap to switch a light or a fan (lights also get a brightness slider), plus and minus for an AC, buttons for curtains and music, and the value of a sensor. Photos, cameras and maps stay on bigger screens. A lock or an alarm only shows how it is: it is not opened from the panel. The panel's letters are Latin, so a name in Arabic shows as the device's own name.
 
 ## Good to know
 

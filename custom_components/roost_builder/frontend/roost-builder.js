@@ -1,5 +1,5 @@
 /* Roost Builder: build a wall screen by dragging cards onto it. GPL-3.0 licence. */
-const RD_VERSION = "0.6.0";
+const RD_VERSION = "0.7.0";
 // two grids: simple (12 × 8) and fine (24 × 16, for small strips and rows of buttons)
 const GRIDS = { simple: { land: { cols: 12, rows: 8 }, port: { cols: 8, rows: 12 } }, fine: { land: { cols: 24, rows: 16 }, port: { cols: 16, rows: 24 } } };
 const gridOf = (cfg) => GRIDS[cfg?.grid === "fine" ? "fine" : "simple"];
@@ -482,8 +482,8 @@ DEFS.push(["roost-builder-screen-editor", RoostDashboardEditor]);
 // ------------------------------------------------------------------ Arabic
 // When Home Assistant (or this screen's Roost language button) is set to Arabic, the builder speaks Arabic and runs
 // right to left. The cards keep the places you gave them on the screen; each card's own words follow Roost Cards.
-const AR = {"Round screen (a round TFT): cards and bars stay inside the circle":"شاشة دائرية (TFT دائرية): تبقى البطاقات والأشرطة داخل الدائرة","This screen is round.":"هذه الشاشة دائرية.","Pick a round screen at the top, or turn this on for your own size.":"اختر شاشة دائرية في الأعلى، أو شغّل هذا لمقاسك الخاص.","Round ESP32 screen 240 × 240":"شاشة ESP32 دائرية 240 × 240","Round screen 360 × 360":"شاشة دائرية 360 × 360","Round screen 466 × 466":"شاشة دائرية 466 × 466","Round ESP32 screen 480 × 480":"شاشة ESP32 دائرية 480 × 480","A card taller than its place":"بطاقة أطول من مكانها","Automatic":"تلقائي","Gets smaller":"تصغر","Scrolls inside":"تتمرر داخله","Every card is shown whole in its place, made smaller when needed.":"كل بطاقة تظهر كاملة في مكانها، وتصغر عند الحاجة.","A card taller than its place scrolls inside it.":"البطاقة الأطول من مكانها تتمرر داخله.","On small screens (under 700 px, like an ESP32 panel or a phone) cards get smaller to fit whole; on bigger ones a tall card scrolls inside its place.":"في الشاشات الصغيرة (أقل من 700 بكسل، مثل لوحة ESP32 أو الهاتف) تصغر البطاقات لتظهر كاملة؛ وفي الأكبر تتمرر البطاقة الطويلة داخل مكانها.","While the cards scroll":"أثناء تمرير البطاقات","Fixed, cards stop above it":"ثابت، والبطاقات تنتهي فوقه","Floats over the cards":"عائم فوق البطاقات","The cards run on under the bar, and scroll up past it so nothing stays hidden.":"تمتد البطاقات تحت الشريط، وتتمرر للأعلى فوقه فلا يبقى شيء مخفياً.","The cards end a little above the bar, so it never covers them.":"تنتهي البطاقات فوق الشريط بقليل، فلا يغطيها أبداً.","Make the panel bigger or smaller":"تكبير اللوحة أو تصغيرها","Screen saver":"شاشة التوقف","When nobody touches the screen for a while, it shows a big clock. A touch brings the cards back.":"عندما لا يلمس أحد الشاشة لفترة، تظهر ساعة كبيرة. لمسة تعيد البطاقات.","2 min":"دقيقتان","5 min":"5 دقائق","10 min":"10 دقائق","30 min":"30 دقيقة","Look":"الشكل","Clock":"ساعة","Clock on photos":"ساعة على صور","Photos, one address a line":"الصور، عنوان في كل سطر","They change every 30 seconds.":"تتغير كل 30 ثانية.","When it shows":"متى تظهر","Always":"دائماً","At some hours":"في ساعات معيّنة","For some people":"لأشخاص معيّنين","When a device is…":"عندما يكون جهاز…","Across midnight works too.":"تعمل عبر منتصف الليل أيضاً.","No people with a sign-in yet.":"لا يوجد أشخاص لهم حساب دخول بعد.","It shows when one of them is signed in on the screen.":"تظهر عندما يكون أحدهم مسجلاً الدخول على الشاشة.","Device":"الجهاز","Is":"يكون","Is not":"لا يكون","In the builder it is always shown, with a small clock badge.":"في المصمم تظهر دائماً، مع شارة ساعة صغيرة.","Ready-made":"جاهزة","Made for you":"مصممة لك","From my rooms":"من غرفي","From a file":"من ملف","Copy a dashboard":"نسخ لوحة","Home overview":"نظرة على المنزل","Kitchen":"المطبخ","Entrance":"المدخل","Bedroom":"غرفة النوم","Majlis":"المجلس","Its cards use your own devices, from the room with that name when you have one. You can change anything in the builder.":"تستخدم بطاقاتها أجهزتك، من الغرفة التي تحمل هذا الاسم إن وجدت. يمكنك تغيير أي شيء في المصمم.","Pick the rooms. Each gets half the screen: the room, its switches, and its AC, curtain or TV. Two rooms a page.":"اختر الغرف. لكل غرفة نصف الشاشة: الغرفة، ومفاتيحها، ومكيفها أو ستارتها أو تلفازها. غرفتان في كل صفحة.","No rooms (areas) in Home Assistant yet.":"لا توجد غرف (مناطق) في Home Assistant بعد.","The file":"الملف","Making your screen…":"جارٍ إنشاء شاشتك…","Save it as a file, to keep or share":"احفظها كملف، للاحتفاظ بها أو مشاركتها","Pick at least one room.":"اختر غرفة واحدة على الأقل.","Choose a Roost Builder screen file.":"اختر ملف شاشة Roost Builder.","This is not a Roost Builder screen file.":"هذا ليس ملف شاشة Roost Builder.","Move or copy":"نقل أو نسخ","Move it to":"انقلها إلى","Choose a page":"اختر صفحة","A new page":"صفحة جديدة","Copy it to another screen":"انسخها إلى شاشة أخرى","Choose a screen":"اختر شاشة","No other screens yet":"لا توجد شاشات أخرى بعد","Finding your screens…":"جارٍ البحث عن شاشاتك…","Make it from portrait":"اصنعها من الوضع العمودي","Make it from landscape":"اصنعها من الوضع الأفقي","This tall screen is empty":"هذه الشاشة الطويلة فارغة","This wide screen is empty":"هذه الشاشة العريضة فارغة","Your cards are laid out for you. You can change anything after.":"تُرتّب بطاقاتك لك. يمكنك تغيير أي شيء بعدها.","Go back":"رجوع","Save anyway":"حفظ على أي حال","On the wall they would ask you to choose one. Tap a card to fix it, or save anyway.":"على الحائط ستطلب منك اختيار جهاز. اضغط على بطاقة لإصلاحها، أو احفظ على أي حال.","1 card still needs a device":"بطاقة واحدة ما زالت تحتاج جهازاً","Locked: it cannot be moved or resized by accident":"مقفلة: لا يمكن تحريكها أو تغيير حجمها بالخطأ","Arrange the cards":"ترتيب البطاقات","Colour of the chosen button": "لون الزر المختار", "Selected purple": "بنفسجي للمختار", "My own colours": "ألواني الخاصة", "Light or dark": "فاتح أو داكن", "The light's own colour": "لون الضوء نفسه", "Amber": "كهرماني", "Blue": "أزرق", "Coral": "مرجاني", "Green": "أخضر", "Pink": "وردي", "Purple": "بنفسجي", "Slate": "رمادي", "Teal": "فيروزي", "Real copy": "نسخة حقيقية", "Tablet copy": "نسخة الجهاز اللوحي","Roost Builder": "Roost Builder", "Undo": "تراجع", "Redo": "إعادة", "Cancel": "إلغاء", "Save": "حفظ", "Cancel: leave without saving": "إلغاء: الخروج دون حفظ", "Landscape": "أفقي", "Portrait": "عمودي", "Landscape: the screen is wide": "أفقي: الشاشة عريضة", "Portrait: the screen is tall": "عمودي: الشاشة طويلة", "Rotate: make the other direction from this one": "تدوير: اصنع الاتجاه الآخر من هذا", "Screen direction": "اتجاه الشاشة", "Arrange": "ترتيب", "Arrange…": "ترتيب…", "Half + half": "نصف + نصف", "Add a page": "إضافة صفحة", "Delete this page": "حذف هذه الصفحة", "Tap again to delete this page": "اضغط مرة أخرى لحذف هذه الصفحة", "Pages": "الصفحات", "Tap a card to change it, or drag one in from the list.": "اضغط على بطاقة لتغييرها، أو اسحب واحدة من القائمة.", "Drag to move it · pull the yellow corner to resize it.": "اسحب لتحريكها · اسحب الزاوية الصفراء لتغيير حجمها.", "Drag the bar to a corner, a side or the middle.": "اسحب الشريط إلى زاوية أو جانب أو الوسط.", "Ctrl or Shift and tap to choose more cards.": "Ctrl أو Shift مع الضغط لاختيار بطاقات أكثر.", "add": "إضافة", "remove": "إزالة", "let go": "إلغاء التحديد", "choose several": "اختيار عدة بطاقات", "Select card": "اختيار البطاقة", "Resize": "تغيير الحجم", "Cards": "البطاقات", "Background": "الخلفية", "Screen": "الشاشة", "Search cards": "ابحث عن بطاقة", "No card with that name.": "لا توجد بطاقة بهذا الاسم.", "Finding your cards…": "جارٍ البحث عن بطاقاتك…", "Drag a card onto the screen, or tap it to place it in the first free space.": "اسحب بطاقة إلى الشاشة، أو اضغط عليها لوضعها في أول مكان فارغ.", "Drag a card from the list onto the screen, or tap it.": "اسحب بطاقة من القائمة إلى الشاشة، أو اضغط عليها.", "This card shows only when it is needed": "تظهر هذه البطاقة فقط عند الحاجة", "This card could not be shown": "تعذر عرض هذه البطاقة", "Back to all cards": "العودة إلى كل البطاقات", "Where should it show?": "أين تظهر؟", "When the screen is wide (landscape)": "عندما تكون الشاشة عريضة (أفقي)", "When the screen is tall (portrait)": "عندما تكون الشاشة طويلة (عمودي)", "Shown": "ظاهرة", "Hidden": "مخفية", "On": "تشغيل", "Off": "إيقاف", "Keeps its own height (does not stretch to fill its space)": "تحتفظ بارتفاعها (لا تتمدد لتملأ مكانها)", "Size": "الحجم", "Smaller": "أصغر", "Bigger": "أكبر", "Fill the free space around it": "املأ المساحة الفارغة حولها", "Settings of this card": "إعدادات هذه البطاقة", "Duplicate": "نسخ", "Remove from landscape only": "إزالة من الوضع الأفقي فقط", "Remove from portrait only": "إزالة من الوضع العمودي فقط", "Delete the card": "حذف البطاقة", "No settings": "لا توجد إعدادات", "This card has no settings form. You can still change it later from Home Assistant's own editor.": "ليس لهذه البطاقة نموذج إعدادات. يمكنك تغييرها لاحقاً من محرر Home Assistant.", "Floating over the screen": "عائم فوق الشاشة", "It keeps its own shape and sits on top of the cards. Drag it, or pick a spot below.": "يحتفظ بشكله ويبقى فوق البطاقات. اسحبه أو اختر مكاناً بالأسفل.", "It takes a space on the screen like a card.": "يأخذ مكاناً على الشاشة مثل البطاقة.", "Where it floats": "مكانه", "Show it on every page (it stays still while you swipe)": "أظهره في كل الصفحات (يبقى ثابتاً أثناء التمرير)", "Top left": "أعلى اليسار", "Top": "أعلى", "Top right": "أعلى اليمين", "Left": "يسار", "Middle": "الوسط", "Right": "يمين", "Bottom left": "أسفل اليسار", "Bottom": "أسفل", "Bottom right": "أسفل اليمين", "Left: a rail down the side.": "يسار: شريط على طول الجانب.", "Right: a rail down the side.": "يمين: شريط على طول الجانب.", "Move up": "تحريك للأعلى", "Move down": "تحريك للأسفل", "Take it out": "إخراجها", "Take it out of the group": "إخراجها من المجموعة", "Split into separate cards": "فصلها إلى بطاقات منفصلة", "Stretch the cards to share the group's space": "مدّ البطاقات لتتقاسم مساحة المجموعة", "Each card is stretched to an even share.": "كل بطاقة ممدودة بحصة متساوية.", "Each card keeps its own height, as on a dashboard.": "كل بطاقة تحتفظ بارتفاعها، كما في لوحة التحكم.", "Take its cards out into the group around it": "أخرج بطاقاتها إلى المجموعة المحيطة بها", "Keep them together: they move as one and share its space evenly, and their sizes follow when you resize it.": "اجمعها معاً: تتحرك كقطعة واحدة وتتقاسم مساحتها بالتساوي، وتتبع أحجامها عند تغيير الحجم.", "Hold Ctrl or Shift and tap another card to choose it too.": "اضغط Ctrl أو Shift مع الضغط على بطاقة أخرى لاختيارها أيضاً.", "Keep in one row": "اجمعها في صف واحد", "Keep in one column": "اجمعها في عمود واحد", "Keep in a grid": "اجمعها في شبكة", "Keep in one swipe card": "اجمعها في بطاقة سحب واحدة", "A grid puts them in rows and columns. A swipe card shows one at a time: swipe to the next.": "الشبكة تضعها في صفوف وأعمدة. بطاقة السحب تعرض واحدة في كل مرة: اسحب للتالية.", "Let go of them": "إلغاء تحديدها", "Delete this card": "حذف هذه البطاقة", "What is behind the cards.": "ما يظهر خلف البطاقات.", "Home Assistant's": "خلفية Home Assistant", "One colour": "لون واحد", "A picture": "صورة", "Night sky": "سماء الليل", "Dusk": "الغروب", "Ocean": "المحيط", "Forest": "الغابة", "Sand": "الرمل", "Cloud": "الغيم", "Darker so cards stand out": "أغمق لتبرز البطاقات", "How dark": "درجة التعتيم", "Softer (blur)": "أنعم (ضبابية)", "Colour": "اللون", "Picture address": "عنوان الصورة", "/local/wall.jpg or https://…": "‎/local/wall.jpg أو https://…", "Grid": "الشبكة", "Simple · 12 × 8": "بسيطة · 12 × 8", "Fine · 24 × 16": "دقيقة · 24 × 16", "The fine grid fits small strips and rows of buttons. Cards keep their places when you switch.": "الشبكة الدقيقة تناسب الأشرطة الصغيرة وصفوف الأزرار. البطاقات تبقى في أماكنها عند التبديل.", "Page marker": "مؤشر الصفحات", "Dots": "نقاط", "Lines": "خطوط", "Numbers": "أرقام", "None": "بدون", "Fit to the screen: nothing scrolls, a card too tall for its space gets smaller": "ملاءمة الشاشة: لا شيء يتمرر، والبطاقة الأطول من مكانها تصغر", "Every card is shown whole in its space.": "كل بطاقة تظهر كاملة في مكانها.", "A card taller than its space scrolls inside it.": "البطاقة الأطول من مكانها تتمرر داخله.", "Space between cards": "المسافة بين البطاقات", "Wall screen: hide Home Assistant's top bar and side bar on this page": "شاشة حائط: إخفاء الشريط العلوي والجانبي لـ Home Assistant في هذه الصفحة", "They come back while you edit the dashboard.": "يعودان أثناء تعديل اللوحة.", "To get them back, tap the full screen button on this screen.": "لإعادتهما، اضغط زر ملء الشاشة في هذه الشاشة.", "A small button lets you get them back. Where should it sit?": "زر صغير يعيدهما. أين يكون؟", "Exit button": "زر الخروج", "Dim the screen at night": "تعتيم الشاشة ليلاً", "From": "من", "Until": "حتى", "A touch brightens it for half a minute.": "لمسة تضيئها لنصف دقيقة.", "Even grid": "شبكة متساوية", "Tablet": "جهاز لوحي", "Phone": "هاتف", "My own size": "مقاس خاص", "Width": "العرض", "Height": "الارتفاع", "Make a wall screen by dragging cards onto it. Each screen is its own dashboard in the sidebar: open it on the tablet, Echo Show or wall panel it is for.": "اصنع شاشة حائط بسحب البطاقات إليها. كل شاشة لوحة مستقلة في الشريط الجانبي: افتحها على الجهاز اللوحي أو Echo Show أو لوحة الحائط المخصصة لها.", "New dashboard": "لوحة جديدة", "Edit in Roost Builder": "تعديل في Roost Builder", "Open the dashboard": "فتح اللوحة", "Delete the dashboard": "حذف اللوحة", "Tap again to delete": "اضغط مرة أخرى للحذف", "Loading your dashboards…": "جارٍ تحميل لوحاتك…", "No Roost dashboards yet.": "لا توجد لوحات Roost بعد.", "Could not delete it.": "تعذر الحذف.", "Could not read your dashboards. Roost Builder needs an admin user.": "تعذرت قراءة لوحاتك. يحتاج Roost Builder إلى مستخدم مسؤول.", "Name": "الاسم", "Icon": "الأيقونة", "Start from": "البدء من", "An empty screen": "شاشة فارغة", "Show it in the sidebar": "إظهارها في الشريط الجانبي", "Create and open the builder": "إنشاء وفتح المصمم", "Give it a name, like Kitchen screen.": "أعطها اسماً، مثل شاشة المطبخ.", "Kitchen screen": "شاشة المطبخ", "Menu": "القائمة", "This screen is empty.": "هذه الشاشة فارغة.", "Open Roost Builder": "فتح Roost Builder", "Ask the person who looks after Home Assistant to set it up.": "اطلب من المسؤول عن Home Assistant إعدادها.", "Could not save here. Open this card's settings with the pencil at the top and press “Open the builder”.": "تعذر الحفظ هنا. افتح إعدادات هذه البطاقة بالقلم في الأعلى واضغط «فتح المصمم».", "Open the builder": "فتح المصمم", "Roost Builder screen": "شاشة Roost Builder"};
-const AR_RX = [[/^Now: (.+)$/, "الآن: $1"],[/^(\d+) cards still need a device$/, "$1 بطاقات ما زالت تحتاج أجهزة"],[/^(\d+) cards? chosen$/, "تم اختيار $1 بطاقة"],[/^Delete these (\d+) cards$/, "حذف هذه البطاقات ($1)"],[/^A column of (\d+) cards$/, "عمود من $1 بطاقات"],[/^A row of (\d+) cards$/, "صف من $1 بطاقات"],[/^A grid of (\d+) cards$/, "شبكة من $1 بطاقات"],[/^(.+) inside this one\.$/, "$1 داخل هذه المجموعة."],[/^Page (\d+)$/, "الصفحة $1"],[/^(\d+) wide · (\d+) tall, of (\d+) × (\d+)\.$/, "العرض $1 · الارتفاع $2، من $3 × $4."],[/^Landscape shows (\d+) · portrait shows (\d+)\.$/, "الأفقي يعرض $1 · العمودي يعرض $2."],[/^A copy of (.+)$/, "نسخة من $1"],[/^This screen \(found by itself\)$/, "هذه الشاشة (تم التعرف عليها تلقائياً)"],[/^This screen \(found by itself\) · (\d+) cards?$/, "هذه الشاشة (تم التعرف عليها تلقائياً) · $1 بطاقة"],[/^Tablet · (\d+) cards?$/, "جهاز لوحي · $1 بطاقة"],[/^Phone · (\d+) cards?$/, "هاتف · $1 بطاقة"],[/^Tablet · (\d+ × \d+)$/, "جهاز لوحي · $1"],[/^Phone · (\d+ × \d+)$/, "هاتف · $1"],[/^My own size · (\d+ × \d+)$/, "مقاس خاص · $1"],[/^(\d+) px$/, "$1 بكسل"],[/^Could not create it: (.+)$/, "تعذر الإنشاء: $1"]];
+const AR = {"Lanbon L8 wall switch":"مفتاح الحائط Lanbon L8","NSPanel-style wall panel, 2.8 inch":"لوحة حائط مثل NSPanel، ‏2.8 إنش","Sonoff NSPanel: its screen has its own separate chip (Nextion), so it cannot show a Roost screen. The NSPanel Pro runs Android: open the screen in its browser instead.":"Sonoff NSPanel: لشاشتها شريحة منفصلة خاصة بها (Nextion)، لذا لا تستطيع عرض شاشة Roost. أما NSPanel Pro فتعمل بنظام Android: افتح الشاشة في متصفحها بدلاً من ذلك.","Roost card":"بطاقة Roost","Which card":"أي بطاقة","Choose a card":"اختر بطاقة","This card has no settings here.":"لا توجد إعدادات لهذه البطاقة هنا.","Pop-up":"النافذة المنبثقة","Make the window that opens when the card is held: text, icons, buttons that do anything, switches, sliders and other Roost cards.":"اصنع النافذة التي تفتح عند الضغط المطوّل على البطاقة: نصوص، وأيقونات، وأزرار تفعل أي شيء، ومفاتيح ومنزلقات وبطاقات Roost أخرى.","Design its pop-up":"صمّم نافذتها المنبثقة","Change its pop-up":"غيّر نافذتها المنبثقة","Design the pop-up":"تصميم النافذة المنبثقة","Try it":"جرّبها","Done":"تم","Close":"إغلاق","Roost Cards needs an update":"تحتاج Roost Cards إلى تحديث","Update Roost Cards to make your own pop-ups.":"حدّث Roost Cards لتصنع نوافذك المنبثقة.","Blocks":"الكتل","Drag one onto the pop-up, or tap it to add it at the end.":"اسحب واحدة إلى النافذة، أو اضغطها لإضافتها في الآخر.","Title":"عنوان","Text":"نص","Button":"زر","Switch":"مفتاح","Slider":"منزلق","Value":"قيمة","Picture":"صورة","Space":"مسافة","Where it opens":"أين تفتح","Side":"الجانب","How wide":"العرض","Small":"صغيرة","Medium":"متوسطة","Large":"كبيرة","Show the card's name and icon at the top":"أظهر اسم البطاقة وأيقونتها في الأعلى","Colours, font and roundness of the pop-up are in Card settings, under Pop-up.":"ألوان النافذة وخطها واستدارتها في إعدادات البطاقة، تحت النافذة المنبثقة.","Tap a block to change it. Drag it to move it.":"اضغط كتلة لتغييرها. اسحبها لتحريكها.","Tap a block to change it":"اضغط كتلة لتغييرها","Its words, icon, device, what it does, and how wide it is.":"كلماتها، وأيقونتها، وجهازها، وما تفعله، وعرضها.","Full":"كامل","Full width":"كامل العرض","Move earlier":"تحريك للأمام","Move later":"تحريك للخلف","Delete this block":"حذف هذه الكتلة","Words":"الكلمات","Normal":"عادي","Big":"كبير","Line up":"المحاذاة","Start":"البداية","End":"النهاية","Words on it":"الكلمات عليه","Its device (for Switch on or off)":"جهازه (للتشغيل والإيقاف)","What it does when tapped":"ماذا يفعل عند الضغط","Close the pop-up after":"أغلق النافذة بعدها","Name (empty: the device's name)":"الاسم (فارغ: اسم الجهاز)","Device (light, curtain, fan, speaker, AC or a number)":"الجهاز (ضوء، ستارة، مروحة، سماعة، مكيف أو رقم)","Picture address, like /local/photo.jpg":"عنوان الصورة، مثل ‎/local/photo.jpg","What it shows (for screen readers)":"ما تُظهره (لقارئ الشاشة)","Put this screen on a small ESP32 touch panel. It then works on its own, over Wi-Fi.":"ضع هذه الشاشة على لوحة لمس ESP32 صغيرة. ستعمل بعدها وحدها عبر Wi-Fi.","Which panel?":"أي لوحة؟","Round panel":"لوحة دائرية","Your panel's settings (esp32, display, touchscreen)":"إعدادات لوحتك (esp32 والشاشة واللمس)","Copy them from your panel's page on devices.esphome.io.":"انسخها من صفحة لوحتك في devices.esphome.io.","Then move the cards so they fit.":"ثم حرّك البطاقات لتناسبها.","Small letters, numbers and dashes, like kitchen-panel.":"أحرف إنجليزية صغيرة وأرقام وشرطات، مثل ⁨kitchen-panel⁩.","Put it on my panel":"ضعها على لوحتي","Update my panel":"حدّث لوحتي","Download the file instead":"نزّل الملف بدلاً من ذلك","On the panel each card becomes a simple button or value. Photos and cameras stay on big screens. Arabic names show in English.":"على اللوحة تصبح كل بطاقة زراً أو قيمة بسيطة. الصور والكاميرات تبقى للشاشات الكبيرة. الأسماء العربية تظهر بالإنجليزية.","Getting ready…":"جارٍ التجهيز…","ESPHome is needed":"يلزم ESPHome","This Home Assistant cannot add apps. Download the file and put it on the panel with ESPHome on your computer.":"لا يمكن إضافة تطبيقات إلى Home Assistant هذا. نزّل الملف وضعه على اللوحة باستخدام ESPHome على حاسوبك.","Start the ESPHome app":"شغّل تطبيق ESPHome","First, add the ESPHome app":"أولاً، أضف تطبيق ESPHome","It makes the panel's software. Open it and press Start.":"هو من يصنع برنامج اللوحة. افتحه واضغط Start.","It makes the panel's software. Open the app store, install ESPHome and press Start.":"هو من يصنع برنامج اللوحة. افتح متجر التطبيقات، وثبّت ESPHome واضغط Start.","Open ESPHome":"افتح ESPHome","Get ESPHome":"احصل على ESPHome","Done, go on":"تم، تابع","Your Wi-Fi":"شبكة Wi-Fi لديك","The panel uses it to talk to Home Assistant.":"تستخدمها اللوحة للتواصل مع Home Assistant.","Wi-Fi name":"اسم شبكة Wi-Fi","Wi-Fi password":"كلمة مرور Wi-Fi","Next":"التالي","Type your Wi-Fi name.":"اكتب اسم شبكة Wi-Fi.","A Wi-Fi password has at least 8 letters.":"كلمة مرور Wi-Fi من 8 أحرف على الأقل.","Sending it to the panel over Wi-Fi…":"جارٍ إرسالها إلى اللوحة عبر Wi-Fi…","Getting the tools ready (only the first time)…":"جارٍ تجهيز الأدوات (في المرة الأولى فقط)…","Making the panel's software…":"جارٍ صنع برنامج اللوحة…","Plug the panel into this computer":"صِل اللوحة بهذا الحاسوب","Use a USB cable. Then press Connect and pick the panel in the list.":"استخدم كابل USB. ثم اضغط اتصال واختر اللوحة من القائمة.","Connect":"اتصال","Use a computer for this step":"استخدم حاسوباً لهذه الخطوة","The first time, the panel needs a USB cable to a computer. Open Home Assistant there in Chrome or Edge, using its https address (like your Home Assistant Cloud link), and press Put it on my panel again.":"في المرة الأولى تحتاج اللوحة إلى كابل USB موصول بحاسوب. افتح Home Assistant هناك في Chrome أو Edge بعنوانه الذي يبدأ بـ https (مثل رابط Home Assistant Cloud)، واضغط «ضعها على لوحتي» مرة أخرى.","Download the software":"نزّل البرنامج","Putting the software on the panel…":"جارٍ وضع البرنامج على اللوحة…","Keep the cable in.":"أبقِ الكابل موصولاً.","The panel is starting…":"اللوحة تبدأ التشغيل…","It joins your Wi-Fi and Home Assistant. This takes about a minute.":"تتصل بشبكة Wi-Fi وبـ Home Assistant. يستغرق هذا نحو دقيقة.","Your panel is up to date":"لوحتك محدّثة","Your panel is ready":"لوحتك جاهزة","It restarts with the new screen.":"تعيد التشغيل بالشاشة الجديدة.","It is in Home Assistant, and its buttons work. You can unplug it from the computer and plug it into any USB charger.":"أصبحت في Home Assistant وأزرارها تعمل. يمكنك فصلها عن الحاسوب ووصلها بأي شاحن USB.","That did not work":"لم ينجح ذلك","Change the Wi-Fi":"غيّر شبكة Wi-Fi","Try again":"حاول مرة أخرى","Your panel's settings are missing":"إعدادات لوحتك ناقصة","Paste them in the box above first. They need at least the display.":"الصقها في المربع أعلاه أولاً. تحتاج على الأقل إلى الشاشة.","Home Assistant needs a restart first":"يحتاج Home Assistant إلى إعادة تشغيل أولاً","Restart it (Settings › System › Restart), then try again.":"أعد تشغيله (الإعدادات › النظام › إعادة التشغيل)، ثم حاول مرة أخرى.","The panel could not be reached":"تعذر الوصول إلى اللوحة","ESPHome stopped":"توقف ESPHome","The panel's software could not be made":"تعذر صنع برنامج اللوحة","Check that it is switched on and on your Wi-Fi.":"تأكد أنها مشغّلة ومتصلة بشبكة Wi-Fi.","Start the ESPHome app again, then try again.":"شغّل تطبيق ESPHome مرة أخرى، ثم حاول مجدداً.","Could not talk to the panel. Unplug it, hold its BOOT button while you plug it back in, then press Connect again.":"تعذر التواصل مع اللوحة. افصلها، واضغط زر BOOT فيها مع إعادة وصلها، ثم اضغط اتصال مرة أخرى.","The panel did not show up":"لم تظهر اللوحة","Check the Wi-Fi name and password, and that the panel is near the router.":"تأكد من اسم شبكة Wi-Fi وكلمة مرورها، ومن أن اللوحة قريبة من الراوتر.","The first time takes 5 to 20 minutes. You can close this page: it keeps going.":"المرة الأولى تستغرق من 5 إلى 20 دقيقة. يمكنك إغلاق هذه الصفحة: سيستمر العمل.","This takes a few minutes. You can close this page: it keeps going.":"يستغرق هذا بضع دقائق. يمكنك إغلاق هذه الصفحة: سيستمر العمل.","ESP32 panel":"لوحة ESP32","Run this screen on its own on an ESP32 touch panel. Roost Builder makes the panel's ESPHome file, and the ESPHome add-on puts it on the panel.":"شغّل هذه الشاشة وحدها على لوحة لمس ESP32. يصنع Roost Builder ملف ESPHome للوحة، وتضعه إضافة ESPHome عليها.","The panel":"اللوحة","Guition 4 inch, square":"Guition ‏4 إنش، مربعة","Sunton 5 inch, wide":"Sunton ‏5 إنش، عريضة","Round 1.28 inch":"دائرية 1.28 إنش","Any ESP32 panel ESPHome knows":"أي لوحة ESP32 يعرفها ESPHome","My own board":"لوحتي الخاصة","The panel is round":"اللوحة دائرية","Your board's part: esp32, display and touchscreen":"جزء لوحتك: esp32 والشاشة واللمس","Copy it from your board's page on devices.esphome.io. Leave out its wifi, api and lvgl parts: Roost Builder adds those.":"انسخه من صفحة لوحتك في devices.esphome.io. اترك أجزاء wifi و api و lvgl: يضيفها Roost Builder.","The cards are placed the same way on the panel, so it looks best when the screen above is the panel's size.":"توضع البطاقات بالطريقة نفسها على اللوحة، لذا تبدو أفضل عندما تكون الشاشة في الأعلى بمقاس اللوحة.","Panel name":"اسم اللوحة","Small letters, numbers and dashes. ESPHome shows the panel with this name.":"أحرف إنجليزية صغيرة وأرقام وشرطات. يعرض ESPHome اللوحة بهذا الاسم.","Save to ESPHome":"حفظ في ESPHome","Download the file":"تنزيل الملف","Keep the old one":"إبقاء القديم","Replace it":"استبداله","Putting it on the panel":"وضعها على اللوحة","1. Open the ESPHome add-on. Your panel is in its list.":"1. افتح إضافة ESPHome. لوحتك في قائمتها.","2. The first time, plug the panel into your computer with a USB cable, press Install and choose \"Plug into this computer\". After that, changes go over Wi-Fi.":"2. في المرة الأولى، صِل اللوحة بحاسوبك بكابل USB، واضغط Install واختر ⁨\"Plug into this computer\"⁩. بعدها تصل التغييرات عبر Wi-Fi.","3. When Home Assistant finds the panel, add it. Then in its settings turn on \"Allow the device to perform Home Assistant actions\", so its buttons work.":"3. عندما يجد Home Assistant اللوحة، أضفها. ثم في إعداداتها شغّل ⁨\"Allow the device to perform Home Assistant actions\"⁩ لتعمل أزرارها.","On the panel each card becomes a simple tile for its device: tap to switch, + and − for the AC, buttons for curtains and music. Photos, cameras and maps stay on bigger screens. Names in Arabic show in English, from the device's own name.":"على اللوحة تصبح كل بطاقة مربعاً بسيطاً لجهازها: اضغط للتشغيل، و+ و− للمكيف، وأزرار للستائر والموسيقى. الصور والكاميرات والخرائط تبقى للشاشات الأكبر. الأسماء العربية تظهر بالإنجليزية، من اسم الجهاز نفسه.","Paste your board's part first: it needs at least its display.":"الصق جزء لوحتك أولاً: يحتاج على الأقل إلى شاشتها.","Home Assistant needs a restart first, then try again. Or download the file.":"يحتاج Home Assistant إلى إعادة تشغيل أولاً، ثم حاول مرة أخرى. أو نزّل الملف.","Round screen: keep everything inside the circle":"شاشة دائرية: أبقِ كل شيء داخل الدائرة","This screen is round.":"هذه الشاشة دائرية.","Pick a round screen at the top, or turn this on.":"اختر شاشة دائرية في الأعلى، أو شغّل هذا.","Round ESP32 screen 240 × 240":"شاشة ESP32 دائرية 240 × 240","Round screen 360 × 360":"شاشة دائرية 360 × 360","Round screen 466 × 466":"شاشة دائرية 466 × 466","Round ESP32 screen 480 × 480":"شاشة ESP32 دائرية 480 × 480","If a card is too tall":"إذا كانت البطاقة طويلة","Automatic":"تلقائي","Shrink it":"تصغر","Scroll inside":"تتمرر","Tall cards shrink to fit.":"البطاقات الطويلة تصغر لتناسب مكانها.","A tall card scrolls inside its box.":"البطاقة الطويلة تتمرر داخل مكانها.","Small screens: tall cards shrink to fit. Big screens: they scroll.":"الشاشات الصغيرة: البطاقات الطويلة تصغر. الشاشات الكبيرة: تتمرر.","When the cards scroll":"عند تمرير البطاقات","Fixed, cards stop above it":"ثابت، والبطاقات تنتهي فوقه","Floats over the cards":"عائم فوق البطاقات","Cards slide under the bar, like a phone app.":"تنزلق البطاقات تحت الشريط، مثل تطبيق الهاتف.","The bar never covers a card.":"الشريط لا يغطي أي بطاقة.","Make the panel bigger or smaller":"تكبير اللوحة أو تصغيرها","Screen saver":"شاشة التوقف","Shows a big clock when nobody touches the screen. A touch brings the cards back.":"تظهر ساعة كبيرة عندما لا يلمس أحد الشاشة. لمسة تعيد البطاقات.","2 min":"دقيقتان","5 min":"5 دقائق","10 min":"10 دقائق","30 min":"30 دقيقة","Look":"الشكل","Clock":"ساعة","Clock on photos":"ساعة على صور","Photos (one address per line)":"الصور (عنوان في كل سطر)","They change every 30 seconds.":"تتغير كل 30 ثانية.","When it shows":"متى تظهر","Always":"دائماً","At some hours":"في ساعات معيّنة","For some people":"لأشخاص معيّنين","When a device is…":"عندما يكون جهاز…","Across midnight works too.":"تعمل عبر منتصف الليل أيضاً.","No people with a sign-in yet.":"لا يوجد أشخاص لهم حساب دخول بعد.","It shows when one of them is signed in.":"تظهر عندما يكون أحدهم مسجلاً الدخول.","Device":"الجهاز","Is":"يكون","Is not":"لا يكون","Here in the builder it always shows, with a clock badge.":"هنا في المصمم تظهر دائماً، مع شارة ساعة.","Ready-made":"جاهزة","Made for you":"مصممة لك","From my rooms":"من غرفي","From a file":"من ملف","Copy a dashboard":"نسخ لوحة","Home overview":"نظرة على المنزل","Kitchen":"المطبخ","Entrance":"المدخل","Bedroom":"غرفة النوم","Majlis":"المجلس","Its cards use your own devices, from the room with that name when you have one. You can change anything in the builder.":"تستخدم بطاقاتها أجهزتك، من الغرفة التي تحمل هذا الاسم إن وجدت. يمكنك تغيير أي شيء في المصمم.","Pick the rooms. Each gets half the screen: the room, its switches, and its AC, curtain or TV. Two rooms a page.":"اختر الغرف. لكل غرفة نصف الشاشة: الغرفة، ومفاتيحها، ومكيفها أو ستارتها أو تلفازها. غرفتان في كل صفحة.","No rooms (areas) in Home Assistant yet.":"لا توجد غرف (مناطق) في Home Assistant بعد.","The file":"الملف","Making your screen…":"جارٍ إنشاء شاشتك…","Save it as a file, to keep or share":"احفظها كملف، للاحتفاظ بها أو مشاركتها","Pick at least one room.":"اختر غرفة واحدة على الأقل.","Choose a Roost Builder screen file.":"اختر ملف شاشة Roost Builder.","This is not a Roost Builder screen file.":"هذا ليس ملف شاشة Roost Builder.","Move or copy":"نقل أو نسخ","Move it to":"انقلها إلى","Choose a page":"اختر صفحة","A new page":"صفحة جديدة","Copy it to another screen":"انسخها إلى شاشة أخرى","Choose a screen":"اختر شاشة","No other screens yet":"لا توجد شاشات أخرى بعد","Finding your screens…":"جارٍ البحث عن شاشاتك…","Make it from portrait":"اصنعها من الوضع العمودي","Make it from landscape":"اصنعها من الوضع الأفقي","This tall screen is empty":"هذه الشاشة الطويلة فارغة","This wide screen is empty":"هذه الشاشة العريضة فارغة","Your cards are laid out for you. You can change anything after.":"تُرتّب بطاقاتك لك. يمكنك تغيير أي شيء بعدها.","Go back":"رجوع","Save anyway":"حفظ على أي حال","On the wall they would ask you to choose one. Tap a card to fix it, or save anyway.":"على الحائط ستطلب منك اختيار جهاز. اضغط على بطاقة لإصلاحها، أو احفظ على أي حال.","1 card still needs a device":"بطاقة واحدة ما زالت تحتاج جهازاً","Lock it in place":"قفلها في مكانها","Arrange the cards":"ترتيب البطاقات","Colour of the chosen button": "لون الزر المختار", "Selected purple": "بنفسجي للمختار", "My own colours": "ألواني الخاصة", "Light or dark": "فاتح أو داكن", "The light's own colour": "لون الضوء نفسه", "Amber": "كهرماني", "Blue": "أزرق", "Coral": "مرجاني", "Green": "أخضر", "Pink": "وردي", "Purple": "بنفسجي", "Slate": "رمادي", "Teal": "فيروزي", "Real copy": "نسخة حقيقية", "Tablet copy": "نسخة الجهاز اللوحي","Roost Builder": "Roost Builder", "Undo": "تراجع", "Redo": "إعادة", "Cancel": "إلغاء", "Save": "حفظ", "Cancel: leave without saving": "إلغاء: الخروج دون حفظ", "Landscape": "أفقي", "Portrait": "عمودي", "Landscape: the screen is wide": "أفقي: الشاشة عريضة", "Portrait: the screen is tall": "عمودي: الشاشة طويلة", "Rotate: make the other direction from this one": "تدوير: اصنع الاتجاه الآخر من هذا", "Screen direction": "اتجاه الشاشة", "Arrange": "ترتيب", "Arrange…": "ترتيب…", "Half + half": "نصف + نصف", "Add a page": "إضافة صفحة", "Delete this page": "حذف هذه الصفحة", "Tap again to delete this page": "اضغط مرة أخرى لحذف هذه الصفحة", "Pages": "الصفحات", "Tap a card to change it, or drag one in from the list.": "اضغط على بطاقة لتغييرها، أو اسحب واحدة من القائمة.", "Drag to move it · pull the yellow corner to resize it.": "اسحب لتحريكها · اسحب الزاوية الصفراء لتغيير حجمها.", "Drag the bar to a corner, a side or the middle.": "اسحب الشريط إلى زاوية أو جانب أو الوسط.", "Ctrl or Shift and tap to choose more cards.": "Ctrl أو Shift مع الضغط لاختيار بطاقات أكثر.", "add": "إضافة", "remove": "إزالة", "let go": "إلغاء التحديد", "choose several": "اختيار عدة بطاقات", "Select card": "اختيار البطاقة", "Resize": "تغيير الحجم", "Cards": "البطاقات", "Background": "الخلفية", "Screen": "الشاشة", "Search cards": "ابحث عن بطاقة", "No card with that name.": "لا توجد بطاقة بهذا الاسم.", "Finding your cards…": "جارٍ البحث عن بطاقاتك…", "Drag a card onto the screen, or tap it to add it.": "اسحب بطاقة إلى الشاشة، أو اضغطها لإضافتها.", "Drag a card from the list onto the screen, or tap it.": "اسحب بطاقة من القائمة إلى الشاشة، أو اضغط عليها.", "This card shows only when it is needed": "تظهر هذه البطاقة فقط عند الحاجة", "This card could not be shown": "تعذر عرض هذه البطاقة", "Back to all cards": "العودة إلى كل البطاقات", "Show it on": "أظهرها في", "Wide screen (landscape)": "الشاشة العريضة (أفقي)", "Tall screen (portrait)": "الشاشة الطويلة (عمودي)", "Shown": "ظاهرة", "Hidden": "مخفية", "On": "تشغيل", "Off": "إيقاف", "Keep its own height (don't stretch)": "تحتفظ بارتفاعها (لا تتمدد)", "Size": "الحجم", "Smaller": "أصغر", "Bigger": "أكبر", "Grow into the empty space": "تمدد في المساحة الفارغة", "Card settings": "إعدادات البطاقة", "Duplicate": "نسخ", "Remove from landscape only": "إزالة من الوضع الأفقي فقط", "Remove from portrait only": "إزالة من الوضع العمودي فقط", "Delete the card": "حذف البطاقة", "No settings": "لا توجد إعدادات", "This card has no settings form. You can still change it later from Home Assistant's own editor.": "ليس لهذه البطاقة نموذج إعدادات. يمكنك تغييرها لاحقاً من محرر Home Assistant.", "Float over the cards": "عائم فوق البطاقات", "It sits on top of the cards. Drag it, or pick a spot.": "يبقى فوق البطاقات. اسحبه أو اختر مكاناً.", "It takes a place like a card.": "يأخذ مكاناً مثل البطاقة.", "Where it floats": "مكانه", "Show it on every page": "أظهره في كل الصفحات", "Top left": "أعلى اليسار", "Top": "أعلى", "Top right": "أعلى اليمين", "Left": "يسار", "Middle": "الوسط", "Right": "يمين", "Bottom left": "أسفل اليسار", "Bottom": "أسفل", "Bottom right": "أسفل اليمين", "Left: a rail down the side.": "يسار: شريط على طول الجانب.", "Right: a rail down the side.": "يمين: شريط على طول الجانب.", "Move up": "تحريك للأعلى", "Move down": "تحريك للأسفل", "Take it out": "إخراجها", "Take it out of the group": "إخراجها من المجموعة", "Split into separate cards": "فصلها إلى بطاقات منفصلة", "Stretch the cards to fill the group": "مدّ البطاقات لتملأ المجموعة", "Cards share the space equally.": "البطاقات تتقاسم المساحة بالتساوي.", "Each card keeps its own height.": "كل بطاقة تحتفظ بارتفاعها.", "Move its cards out of it": "أخرج بطاقاتها منها", "Join them: they move and resize together.": "اجمعها: تتحرك ويتغير حجمها معاً.", "To pick more cards, hold Ctrl or Shift and tap them.": "لاختيار بطاقات أكثر، اضغط Ctrl أو Shift واضغط عليها.", "Keep in one row": "اجمعها في صف واحد", "Keep in one column": "اجمعها في عمود واحد", "Keep in a grid": "اجمعها في شبكة", "Keep in one swipe card": "اجمعها في بطاقة سحب واحدة", "Grid: rows and columns. Swipe card: one at a time, swipe for the next.": "الشبكة: صفوف وأعمدة. بطاقة السحب: واحدة في كل مرة، اسحب للتالية.", "Unselect": "إلغاء التحديد", "Delete this card": "حذف هذه البطاقة", "What is behind the cards.": "ما يظهر خلف البطاقات.", "Home Assistant's": "خلفية Home Assistant", "One colour": "لون واحد", "A picture": "صورة", "Night sky": "سماء الليل", "Dusk": "الغروب", "Ocean": "المحيط", "Forest": "الغابة", "Sand": "الرمل", "Cloud": "الغيم", "Darker": "أغمق", "How dark": "درجة التعتيم", "Blur": "ضبابية", "Colour": "اللون", "Picture address": "عنوان الصورة", "/local/wall.jpg or https://…": "‎/local/wall.jpg أو https://…", "Grid": "الشبكة", "Simple · 12 × 8": "بسيطة · 12 × 8", "Fine · 24 × 16": "دقيقة · 24 × 16", "Fine is for small strips and rows of buttons. Cards stay where they are.": "الدقيقة للأشرطة الصغيرة وصفوف الأزرار. البطاقات تبقى في أماكنها.", "Page marker": "مؤشر الصفحات", "Dots": "نقاط", "Lines": "خطوط", "Numbers": "أرقام", "None": "بدون", "Fit to the screen: nothing scrolls, a card too tall for its space gets smaller": "ملاءمة الشاشة: لا شيء يتمرر، والبطاقة الأطول من مكانها تصغر", "Every card is shown whole in its space.": "كل بطاقة تظهر كاملة في مكانها.", "A card taller than its space scrolls inside it.": "البطاقة الأطول من مكانها تتمرر داخله.", "Space between cards": "المسافة بين البطاقات", "Wall screen: hide Home Assistant's bars": "شاشة حائط: إخفاء أشرطة Home Assistant", "They come back when you edit.": "يعودان عند التعديل.", "To bring them back, tap the full screen button.": "لإعادتهما، اضغط زر ملء الشاشة.", "A small button brings them back. Where should it go?": "زر صغير يعيدهما. أين يكون؟", "Exit button": "زر الخروج", "Dim the screen at night": "تعتيم الشاشة ليلاً", "From": "من", "Until": "حتى", "Touch it to light it up for 30 seconds.": "المسها لتضيء 30 ثانية.", "Even grid": "شبكة متساوية", "Tablet": "جهاز لوحي", "Phone": "هاتف", "My own size": "مقاس خاص", "Width": "العرض", "Height": "الارتفاع", "Make a wall screen by dragging cards onto it. Each screen is its own dashboard in the sidebar: open it on the tablet, Echo Show or wall panel it is for.": "اصنع شاشة حائط بسحب البطاقات إليها. كل شاشة لوحة مستقلة في الشريط الجانبي: افتحها على الجهاز اللوحي أو Echo Show أو لوحة الحائط المخصصة لها.", "New dashboard": "لوحة جديدة", "Edit in Roost Builder": "تعديل في Roost Builder", "Open the dashboard": "فتح اللوحة", "Delete the dashboard": "حذف اللوحة", "Tap again to delete": "اضغط مرة أخرى للحذف", "Loading your dashboards…": "جارٍ تحميل لوحاتك…", "No Roost dashboards yet.": "لا توجد لوحات Roost بعد.", "Could not delete it.": "تعذر الحذف.", "Could not read your dashboards. Roost Builder needs an admin user.": "تعذرت قراءة لوحاتك. يحتاج Roost Builder إلى مستخدم مسؤول.", "Name": "الاسم", "Icon": "الأيقونة", "Start from": "البدء من", "An empty screen": "شاشة فارغة", "Show it in the sidebar": "إظهارها في الشريط الجانبي", "Create and open the builder": "إنشاء وفتح المصمم", "Give it a name, like Kitchen screen.": "أعطها اسماً، مثل شاشة المطبخ.", "Kitchen screen": "شاشة المطبخ", "Menu": "القائمة", "This screen is empty.": "هذه الشاشة فارغة.", "Open Roost Builder": "فتح Roost Builder", "Ask the person who looks after Home Assistant to set it up.": "اطلب من المسؤول عن Home Assistant إعدادها.", "Could not save here. Open this card's settings with the pencil at the top and press “Open the builder”.": "تعذر الحفظ هنا. افتح إعدادات هذه البطاقة بالقلم في الأعلى واضغط «فتح المصمم».", "Open the builder": "فتح المصمم", "Roost Builder screen": "شاشة Roost Builder"};
+const AR_RX = [[/^Its own pop-up, with (\d+) blocks?\. It opens when the card is held\.$/, "نافذة خاصة بها من $1 كتل. تفتح عند الضغط المطوّل على البطاقة."],[/^(\d) of 4$/, "$1 من 4"],[/^Use the panel's size, (\d+ × \d+)$/, "استخدم مقاس اللوحة، $1"],[/^(\d+) min so far\. (.+)$/, (m, a, b) => `مضى ${a} دقيقة. ${trS(b) || b}`],[/^ESPHome said: (.+)$/, "قال ESPHome: ⁨$1⁩"],[/^Could not save the panel's file: (.+)$/, "تعذر حفظ ملف اللوحة: ⁨$1⁩"],[/^Design at the panel's size, (\d+ × \d+)$/, "صمّم بمقاس اللوحة، $1"],[/^ESPHome already has a panel file called (.+)\.$/, "لدى ESPHome ملف لوحة باسم ⁨$1⁩ من قبل."],[/^Saved as (.+)\. Open the ESPHome add-on to put it on the panel\.$/, "حُفظت باسم ⁨$1⁩. افتح إضافة ESPHome لوضعها على اللوحة."],[/^Saved as (.+)\. In the ESPHome add-on, open Secrets \(top right\) and add wifi_ssid and wifi_password, the name and password of your Wi-Fi\.$/, "حُفظت باسم ⁨$1⁩. في إضافة ESPHome افتح Secrets (أعلى اليمين) وأضف wifi_ssid و wifi_password، اسم شبكة Wi-Fi وكلمة مرورها."],[/^Could not save it: (.+)$/, "تعذر الحفظ: ⁨$1⁩"],[/^Now: (.+)$/, "الآن: $1"],[/^(\d+) cards still need a device$/, "$1 بطاقات ما زالت تحتاج أجهزة"],[/^(\d+) cards? chosen$/, "تم اختيار $1 بطاقة"],[/^Delete these (\d+) cards$/, "حذف هذه البطاقات ($1)"],[/^A column of (\d+) cards$/, "عمود من $1 بطاقات"],[/^A row of (\d+) cards$/, "صف من $1 بطاقات"],[/^A grid of (\d+) cards$/, "شبكة من $1 بطاقات"],[/^(.+) inside this one\.$/, "$1 داخل هذه المجموعة."],[/^Page (\d+)$/, "الصفحة $1"],[/^(\d+) wide · (\d+) tall, of (\d+) × (\d+)\.$/, "العرض $1 · الارتفاع $2، من $3 × $4."],[/^Landscape shows (\d+) · portrait shows (\d+)\.$/, "الأفقي يعرض $1 · العمودي يعرض $2."],[/^A copy of (.+)$/, "نسخة من $1"],[/^This screen \(found by itself\)$/, "هذه الشاشة (تم التعرف عليها تلقائياً)"],[/^This screen \(found by itself\) · (\d+) cards?$/, "هذه الشاشة (تم التعرف عليها تلقائياً) · $1 بطاقة"],[/^Tablet · (\d+) cards?$/, "جهاز لوحي · $1 بطاقة"],[/^Phone · (\d+) cards?$/, "هاتف · $1 بطاقة"],[/^Tablet · (\d+ × \d+)$/, "جهاز لوحي · $1"],[/^Phone · (\d+ × \d+)$/, "هاتف · $1"],[/^My own size · (\d+ × \d+)$/, "مقاس خاص · $1"],[/^(\d+) px$/, "$1 بكسل"],[/^Could not create it: (.+)$/, "تعذر الإنشاء: $1"]];
 const AR_DESC = {"roost-tile": "مربع كبير فيه مفتاح ولون وأيقونة ومدة تشغيله.", "roost-chips": "شارات الحالة في صف واحد: الأبواب، الإنذار، الأضواء (مع العدد)، المكيف وصور الأشخاص.", "roost-thermostat": "مكيف بقرص تسحبه، وزر تشغيل، و− و+، وأزرار الأوضاع.", "roost-scene": "زر ملون يشغّل مشهداً أو سكربتاً أو إجراءً.", "roost-top-bar": "شريط مثبت أعلى الشاشة بزجاج الشريط السفلي: أزرار الرجوع والتقدم، اسم الصفحة، الوقت وأزرارك الخاصة.", "roost-scenes": "صف من أزرار المشاهد الدائرية، موزعة بالتساوي أو متراصة كالرصيف (الزر الملموس يرتفع ويظهر اسمه).", "roost-hero": "ترحيب مع الوقت والتاريخ والطقس.", "roost-nav": "تنقل بالأيقونات: شريط في الهواتف وشريط جانبي في الأجهزة اللوحية.", "roost-row": "صف طويل بحلقة (حرارة المكيف أو أي رقم)، واسم، وسطر للحالة، وسهم.", "roost-room-list": "غرفك في قائمة: اضغط على غرفة لتظهر أجهزتها بجانب القائمة، أو لتفتح صفحتها.", "roost-swipe": "ضع فيها أي بطاقات واسحب بينها، مع نقاط تحتها. يمكنها التنقل وحدها.", "roost-rooms": "مبدّل الغرف: اضغط على اسم الغرفة لتظهر بطاقاتها. التبديل فوري.", "roost-curtain": "نافذة بستائر تنفتح وتنغلق فعلاً، وخلفها السماء.", "roost-gauge": "حلقة كبيرة لقراءة واحدة، مثل الحرارة أو استهلاك مقبس. تصبح برتقالية عند الارتفاع.", "roost-automations": "قائمة الأتمتة مع مفتاح لكل واحدة ومتى عملت آخر مرة.", "roost-clock": "ساعة بأشكال كثيرة: رقمية، بعقارب، قلّابة، حلقة، كلمات، نيون وشاشة LCD، بأي منطقة زمنية وساعات العالم.", "roost-prayer": "مواقيت صلاة اليوم مع الصلاة القادمة، وعدّ تنازلي، والتاريخ الهجري، بأي طريقة حساب، من حساساتك أو من الإنترنت.", "roost-title": "عنوان قسم مع سطر اختياري تحته ورابط «عرض الكل».", "roost-theme": "زر شمس / قمر يبدّل هذه الشاشة بين الفاتح والداكن.", "roost-media": "التلفاز والصوت: التشغيل، ما يُعرض، مستوى الصوت، الكتم والمداخل.", "roost-room": "الغرفة في لمحة: شريط الحرارة، الرطوبة وما يعمل. اضغط لفتح الغرفة.", "roost-alarm": "الإنذار بأزرار التفعيل والإلغاء، ولوحة أرقام عند الحاجة، والأبواب.", "roost-light": "ضوء بسطوع تسحبه، وأزرار دافئ/بارد ونقاط ألوان.", "roost-graph": "خط ناعم لقراءة خلال الساعات الماضية، مع الأدنى والأعلى.", "roost-people": "من في المنزل، مع صورة وكم مضى على وجوده في المنزل أو خارجه.", "roost-alerts": "تظهر فقط عندما يحتاجك شيء: بطارية ضعيفة، جهاز غير متصل، باب مفتوح.", "roost-remote": "لوحة تحكم عن بُعد لريموت Athom Hub أو ريموت أو تلفاز: التشغيل، الأسهم، موافق، الصوت والقنوات.", "roost-presence": "الغرفة من الأعلى كما يراها رادار الحضور: الأشخاص كنقاط متحركة، ومناطقها.", "roost-weather": "الطقس الآن بسماء متحركة، والأيام أو الساعات القادمة.", "roost-energy": "الطاقة المستخدمة الآن، واليوم مقارنة بالأمس، والأجهزة الأكثر استهلاكاً.", "roost-timer": "حلقة عدّ تنازلي لمؤقت، مع بدء وإيقاف مؤقت وإلغاء وأوقات سريعة.", "roost-fan": "مروحة تدور بالسرعة المضبوطة، مع أزرار السرعة والتأرجح والأوضاع.", "roost-air": "منقّي هواء أو هواء الغرفة: حلقة لونها حسب نقاء الهواء، وهواء يُسحب أثناء العمل، والوضع والسرعة والفلتر.", "roost-water-heater": "خزان ماء يُظهر حرارته، وفقاعات أثناء التسخين، والحرارة المضبوطة و«تسخين لمدة 30 دقيقة».", "roost-doorbell": "كاميرا الباب، وتنبيه عندما يرن أحد، وآخر الرنات وقفل الباب.", "roost-laundry": "غسالة أو مجفف أو غسالة صحون: الحوض يدور، مراحل الدورة، الوقت المتبقي و«جاهز للتفريغ».", "roost-garage": "باب مرآب يلتف للأعلى (أو بوابة تنزلق أو تنفتح)، وكم بقي مفتوحاً، وتحذير إذا بقي مفتوحاً.", "roost-flow": "الشمس والمنزل والبطارية والشبكة مع تدفق الطاقة بينها.", "roost-irrigation": "مناطق الحديقة: اضغط للري، وشاهد ما يُروى الآن، وتخطَّ الري عند قدوم المطر.", "roost-ev": "سيارة كهربائية أو بنزين: البطارية أو الوقود، المدى، الشحن، المحرك والقفل، بأضواء تتوهج وتشحن وترحب بك.", "roost-plant": "نبتة في أصيص تذبل عندما تعطش وتقول ما تحتاجه: ماء، ضوء، دفء أو سماد.", "roost-printer": "مستويات الحبر أو التونر كقوارير صغيرة، أو طباعة ثلاثية الأبعاد تنمو طبقة بعد طبقة.", "roost-moments": "يومك في لحظات (الصباح، المساء، النوم) مع المشهد المناسب الآن.", "roost-family": "أين الجميع، مرسومين ببساطة حول المنزل: الأماكن كدوائر، والأشخاص كوجوه، وكم يبعدون.", "roost-tank": "خزان ماء أو أسطوانة غاز: كم هو ممتلئ، المستخدم اليوم، الأيام المتبقية، وتحذير التسرب.", "roost-pool": "المسبح من الأعلى: حرارة الماء، الكلور والحموضة مع المنطقة المناسبة، المضخة، السخان والإضاءة.", "roost-pet": "مُطعم ونافورة ماء للحيوان الأليف: الطعام والماء المتبقيان، ومتى أكل آخر مرة، و«أطعم الآن».", "roost-nursery": "غرفة الطفل: الكاميرا، الدفء، تنبيه عندما يبكي الطفل، ضوء الليل والتهويدة.", "roost-network": "الإنترنت (السرعة، الأجهزة المتصلة) أو خادم (المعالج، الذاكرة، القرص، الحرارة)، مع إعادة تشغيل آمنة.", "roost-wifi": "رمز QR يصوّره الضيوف للاتصال بشبكة الواي فاي، مع إظهار كلمة المرور ومشاركتها.", "roost-announce": "اكتب رسالة أو قلها فتُذاع في السماعات التي تختارها، مثل الإنتركوم.", "roost-kitchen": "الفرن، القلاية الهوائية، غسالة الصحون وآلة القهوة: ماذا يفعل كل منها، الوقت المتبقي ومتى يجهز.", "roost-kids": "إيقاف الإنترنت أو استئنافه على جهاز كل طفل، ومفتاح لوقت النوم.", "roost-notes": "ملاحظات قصيرة تراها العائلة كلها، محفوظة في قائمة مهام.", "roost-deliveries": "الطرود في الطريق، مع شريط المراحل ويوم الوصول.", "roost-sun": "اليوم من الشروق إلى الغروب: الشمس تتحرك في مسارها، وطول النهار وضوء النهار المتبقي.", "roost-fridge": "الثلاجة والفريزر: برودة كل منهما، − و+ لضبطهما، تحذير عند ترك باب مفتوحاً، وأوضاعها.", "roost-activity": "كل غرفة مع آخر ما حدث فيها (حركة، باب، ضوء)، الأحدث أولاً.", "roost-backup": "مزود الطاقة الاحتياطية: البطارية، وكم يعمل المنزل عند انقطاع الكهرباء، وما يبقيه يعمل.", "roost-batteries": "كل بطاريات المنزل، الأضعف أولاً، مع «كل شيء جيد» عندما لا توجد بطارية ضعيفة.", "roost-timeline": "ما حدث في المنزل، الأحدث أولاً: الأبواب، الأقفال، دخول الأشخاص وخروجهم، الإنذارات والتسربات.", "roost-values": "إعداداتك الخاصة في بطاقة واحدة: أرقام تسحبها، خيارات تضغطها، مفاتيح ونصوص قصيرة.", "roost-bins": "أي حاوية تخرج تالياً، مرسومة كحاويات ملونة؛ حاوية الليلة تقفز.", "roost-popup": "نافذة منبثقة لجرس الباب وكاميرته، والإنذارات، والتسربات، وباب مفتوح، وانتهاء الغسيل، أو أي بطاقات. تفتح وحدها أو من رابط أو من أتمتة.", "roost-grocy": "المطبخ من Grocy: الطعام الذي سينتهي قريباً، قائمة التسوق، الأعمال المنزلية، المهام وخطة الوجبات.", "roost-medicine": "جرعات اليوم لتأشيرها، والجرعة القادمة، وتحذير عند فوات جرعة.", "roost-modes": "أوضاع المنزل (في المنزل، خارجه، إجازة، ضيوف): يتحقق من الأبواب والنوافذ، ويعرض رمز واي فاي للضيوف.", "roost-sleep": "الليل من وقت النوم إلى المنبه، وزر تصبح على خير، وكيف كانت الليلة الماضية.", "roost-vacuum": "مكنسة روبوت على أرضيتها الصغيرة: تنظف في مسارات، وتمسح، وتدور، وتعود وتشحن. الغرف، قوة الشفط، إعدادات المسح، العناية بالفرش وخريطتها.", "roost-lock": "قفل أو باب مرآب: اسحب للفتح، واضغط للقفل.", "roost-agenda": "مواعيد التقويم لليوم والأيام القادمة. يوم الحاويات بارز.", "roost-todo": "قائمة مهام أو تسوق: أشّر، وأضف، وامسح.", "roost-camera": "صورة كاميرا أو بث مباشر، مع تنبيه عندما يرن أحد جرس الباب.", "roost-sensors": "قراءات صغيرة كثيرة في مربعات مرتبة، برتقالية عند الخروج عن الحد.", "roost-buttons": "عدة أزرار صغيرة في شريط مستدير واحد.", "roost-page": "صفحة هاتف مرتبة مثل اللوحة الأصلية: مسافات متساوية، خلفية سماء الليل، ومكان للشريط السفلي.", "roost-panel": "لوحة مستديرة بعنوان تحمل بطاقات أخرى، مثل قائمة الغرف.", "roost-now": "ما يهم الآن، الأهم أولاً: الإنذار، تسرب، جرس الباب، الصلاة القادمة أو الإفطار، باب مفتوح في الحر، أضواء متروكة. سطر هادئ واحد عندما يكون كل شيء بخير.", "roost-tour": "منزلك بصور واقعية من Roost Atelier: الطابق كله وكل غرفة بزاوية 360°. اضغط على غرفة لتدخلها؛ واضغط على ضوء أو مكيف أو ستارة أو تلفاز لتراه ثلاثي الأبعاد بجانب الصورة مع كل أدواته.", "roost-3d-home": "منزلك من Roost Atelier: ما يحدث الآن، والعرض الحي ثلاثي الأبعاد، وصور واقعية لكل غرفة.", "roost-fullscreen": "ملء الشاشة دون الشريط العلوي والجانبي لـ Home Assistant: وحدها، أو كزر للتكبير والتصغير."};
 const isAr = (hass) => { try { if (window.RoostLang) return window.RoostLang.pick(hass) === "ar";
   let v = null; try { v = localStorage.getItem("roost-language"); } catch (e) { v = null; } if (!v || v === "auto") v = hass?.locale?.language || hass?.language || "";
@@ -610,6 +610,7 @@ const demoHass = (real) => {
 const naturalSize = (el) => { let g = {}; try { g = el.getGridOptions?.() || {}; } catch (e) { g = {}; }
   const cols = g.columns === "full" ? 24 : Number(g.columns) || 12, rows = Number(g.rows);
   return { w: Math.max(150, Math.min(760, Math.round((cols / 12) * 480))), h: Number.isFinite(rows) && rows > 0 ? rows * 56 + (rows - 1) * 8 : 0 }; };
+const NO_POP = ["roost-nav", "roost-top-bar", "roost-page", "roost-fullscreen", "roost-title", "roost-theme", "roost-popup", "roost-swipe"];
 const isRoostCard = (type) => /^(custom:)?roost-/.test(type || "") && !/^(custom:)?roost-(dashboard|builder|atelier)/.test(type || "");
 class RoostDashboardBuilder extends HTMLElement {
   constructor() { super(); this.attachShadow({ mode: "open" }); this._dir = "land"; this._sel = null; this._tab = "cards"; this._undo = []; this._redo = []; this._live = new Map(); this._q = ""; }
@@ -644,7 +645,7 @@ class RoostDashboardBuilder extends HTMLElement {
     this._ro = new ResizeObserver(() => { const key = `${st.clientWidth}x${st.clientHeight}`; if (key === last) return; last = key; clearTimeout(this._roT); this._roT = setTimeout(() => this._stage(), 60); });
     if (st) this._ro.observe(st);
   }
-  disconnectedCallback() { window.removeEventListener("resize", this._rs); window.removeEventListener("keydown", this._keys, true); this._ro?.disconnect(); }
+  disconnectedCallback() { window.removeEventListener("resize", this._rs); window.removeEventListener("keydown", this._keys, true); this._ro?.disconnect(); this._espStop?.(); }
   $(q) { return this.shadowRoot.querySelector(q); }
   _push() { this._sync(); this._undo.push(JSON.stringify(this._cfg)); if (this._undo.length > 60) this._undo.shift(); this._redo = []; }
   _step(from, to) { if (!from.length) return; this._sync(); to.push(JSON.stringify(this._cfg)); this._cfg = JSON.parse(from.pop()); useGrid(this._cfg); this._allIds = null; this._pg = Math.min(this._pg, this._cfg.__pages.length - 1); this._cfg.cards = this._cfg.__pages[this._pg].cards; this._allIds = new Set(this._cfg.cards.filter((x) => x.all_pages).map((x) => x.id)); if (!this._cfg.cards.some((c) => c.id === this._sel)) this._sel = null; this._bar(); this._stage(); this._panel(); }
@@ -707,7 +708,11 @@ class RoostDashboardBuilder extends HTMLElement {
       .w.wh::before{content:"";position:absolute;top:6px;inset-inline-start:6px;width:22px;height:22px;border-radius:7px;z-index:2;pointer-events:none;
         background:rgba(20,23,43,.75) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 20a8 8 0 0 0 8-8 8 8 0 0 0-8-8 8 8 0 0 0-8 8 8 8 0 0 0 8 8m0-18a10 10 0 0 1 10 10 10 10 0 0 1-10 10C6.47 22 2 17.5 2 12A10 10 0 0 1 12 2m.5 5v5.25l4.5 2.67-.75 1.23L11 13V7z'/%3E%3C/svg%3E") center/14px no-repeat}
       .seg.seg4{display:grid;grid-template-columns:1fr 1fr;gap:4px}.seg.seg4 button{min-height:40px}
-      .ck{display:flex;align-items:center;gap:10px;min-height:40px}.ck input{width:20px;height:20px}.box input[type=time],.box input[list]{min-height:44px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--text);font:inherit;padding:0 10px}
+      .ck{display:flex;align-items:center;gap:10px;min-height:40px}.ck input{width:20px;height:20px}.box input[type=time],.box input[list]{min-height:44px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--text);font:inherit;padding:0 10px}.esp input[type=text],.esp input[type=number]{min-height:44px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--text);font:inherit;padding:0 10px;min-width:0}.esp textarea{border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--text);font:12px/1.4 ui-monospace,Menlo,monospace;padding:8px 10px;resize:vertical}.row.ic{justify-content:flex-start;width:100%;box-sizing:border-box}.row.ic span{flex:1;display:flex;flex-direction:column;gap:2px}.row.ic small{font-size:12px;opacity:.8}.row.ic ha-icon{--mdc-icon-size:22px;flex:0 0 auto}.esp .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}.esp .btn ha-icon{--mdc-icon-size:20px;flex:0 0 auto}.esp .btn.big{min-height:52px;font-size:15px}.ped{position:absolute;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}.pbar{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}.pbar .pgap{flex:1}.pbar .btn{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px}.pbar ha-icon{--mdc-icon-size:22px}
+.pcols{flex:1;min-height:0;display:grid;grid-template-columns:260px minmax(0,1fr) 340px}.ppal,.pprop{overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background:var(--panel)}.ppal{border-inline-end:1px solid var(--line)}.pprop{border-inline-start:1px solid var(--line)}
+.pbl{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pbl .row{min-height:52px;cursor:grab}.pprev{overflow:auto;padding:24px 16px;display:flex;flex-direction:column;align-items:stretch;gap:12px;background:repeating-linear-gradient(45deg,var(--soft) 0 12px,var(--bg) 12px 24px)}.pprev>.mu{text-align:center}
+.pempty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:40px 12px;color:var(--muted)}.pempty ha-icon{--mdc-icon-size:40px;color:var(--accent)}.pprop .seg button{min-height:40px}
+@media (max-width:900px){.pcols{grid-template-columns:1fr;overflow:auto}.ppal,.pprop{border:0;overflow:visible}.pprev{overflow:visible;min-height:320px}.pbl{grid-template-columns:repeat(3,1fr)}}.esp .lnk{all:unset;cursor:pointer;color:var(--accent);font-size:13px;text-decoration:underline;align-self:flex-start;padding:6px 0}.esp .lnk:focus-visible{outline:2px solid var(--accent)}.espf{display:flex;flex-direction:column;gap:8px}.espf:empty{display:none}.ef{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:12px;background:var(--soft);border:1px solid var(--line2)}.ef ha-icon{--mdc-icon-size:24px;color:var(--accent);flex:0 0 auto}.ef>div{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}.pb{height:8px;border-radius:4px;background:var(--chip);overflow:hidden}.pb i{display:block;height:100%;background:var(--accent);transition:width .12s}
       .gl{position:absolute;background:#38BDF8;pointer-events:none;z-index:5;border-radius:1px;box-shadow:0 0 6px rgba(56,189,248,.8)}
       .w.lk .rz{display:none!important}.w.lk .ov{cursor:default}.w.lk::after{content:"";position:absolute;top:6px;inset-inline-end:6px;width:22px;height:22px;border-radius:7px;z-index:2;pointer-events:none;
         background:rgba(20,23,43,.75) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 17a2 2 0 0 0 2-2 2 2 0 0 0-2-2 2 2 0 0 0-2 2 2 2 0 0 0 2 2m6-9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2h1V6a5 5 0 0 1 5-5 5 5 0 0 1 5 5v2zm-6-5a3 3 0 0 0-3 3v2h6V6a3 3 0 0 0-3-3'/%3E%3C/svg%3E") center/14px no-repeat}
@@ -749,7 +754,7 @@ class RoostDashboardBuilder extends HTMLElement {
     // Esc never closes the builder (nothing is lost): it lets go of the card and shows the list of cards again
     this._dlg.addEventListener("cancel", (e) => { e.preventDefault(); this._home(); });
     // arrows nudge the selected card, Delete removes it, Ctrl+Z / Ctrl+Y undo and redo (not while typing)
-    this._keys = (e) => {
+    this._keys = (e) => { if (this._ped) { if (window.RoostSheet?.el) return; if (e.key === "Escape") { e.preventDefault(); this._ped.host.remove(); this._ped = null; } return; }
       const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(e.composedPath()[0]?.tagName || "") || e.composedPath()[0]?.isContentEditable;
       if (e.key === "Escape") { e.preventDefault(); if (typing) e.composedPath()[0].blur?.(); else { this._multi?.clear(); this._home(); this._stage(); } return; }
       if (!typing && this._multi?.size && (e.key === "Delete" || e.key === "Backspace")) { e.preventDefault(); this._push(); const gone = this._multi; this._cfg.cards = this._cfg.cards.filter((c) => !gone.has(c.id)); this._multi = new Set(); this._bar(); this._stage(); this._panel(); return; }
@@ -1047,31 +1052,34 @@ class RoostDashboardBuilder extends HTMLElement {
     const d = this._dir, nm = sel.card.type === STACK ? stackName(sel.card) : (this._cat || []).find((x) => x.config.type === sel.card.type)?.name || String(sel.card.type).replace(/^custom:/, "");
     const cnt = (k) => this._cfg.cards.filter((c) => c[k]).length;
     side.innerHTML = `<div class="hd">${ib("mdi:arrow-left", "Back to all cards", 'data-a="back"', "flip")}<h2>${esc(nm)}</h2></div>
-      <div class="box"><b>Where should it show?</b>
-        <button class="row" data-show="land" aria-pressed="${!!sel.land}"><span>When the screen is wide (landscape)</span><b>${sel.land ? "Shown" : "Hidden"}</b></button>
-        <button class="row" data-show="port" aria-pressed="${!!sel.port}"><span>When the screen is tall (portrait)</span><b>${sel.port ? "Shown" : "Hidden"}</b></button>
+      <div class="box"><b>Show it on</b>
+        <button class="row" data-show="land" aria-pressed="${!!sel.land}"><span>Wide screen (landscape)</span><b>${sel.land ? "Shown" : "Hidden"}</b></button>
+        <button class="row" data-show="port" aria-pressed="${!!sel.port}"><span>Tall screen (portrait)</span><b>${sel.port ? "Shown" : "Hidden"}</b></button>
         <span style="color:var(--muted);font-size:13px">Landscape shows ${cnt("land")} · portrait shows ${cnt("port")}.</span></div>
-      ${FLOATS.test(sel.card.type || "") ? `<div class="box"><button class="row" data-float="1" aria-pressed="${!!sel.float}"><span>Floating over the screen</span><b>${sel.float ? "On" : "Off"}</b></button>
-        <span class="mu">${sel.float ? "It keeps its own shape and sits on top of the cards. Drag it, or pick a spot below." : "It takes a space on the screen like a card."}</span>
-        ${sel.float && sel[d]?.at === "bottom" ? `<span class="mu" style="margin-top:6px">While the cards scroll</span>
-          <span class="seg" role="group" aria-label="While the cards scroll"><button data-over="0" aria-pressed="${sel.card?.push_content !== false}">Fixed, cards stop above it</button><button data-over="1" aria-pressed="${sel.card?.push_content === false}">Floats over the cards</button></span>
-          <span class="mu">${sel.card?.push_content === false ? "The cards run on under the bar, and scroll up past it so nothing stays hidden." : "The cards end a little above the bar, so it never covers them."}</span>` : ""}
-        ${sel.float ? `<button class="row" data-every="1" aria-pressed="${!!sel.all_pages}"><span>Show it on every page (it stays still while you swipe)</span><b>${sel.all_pages ? "On" : "Off"}</b></button>` : ""}</div>` : ""}
+      ${FLOATS.test(sel.card.type || "") ? `<div class="box"><button class="row" data-float="1" aria-pressed="${!!sel.float}"><span>Float over the cards</span><b>${sel.float ? "On" : "Off"}</b></button>
+        <span class="mu">${sel.float ? "It sits on top of the cards. Drag it, or pick a spot." : "It takes a place like a card."}</span>
+        ${sel.float && sel[d]?.at === "bottom" ? `<span class="mu" style="margin-top:6px">When the cards scroll</span>
+          <span class="seg" role="group" aria-label="When the cards scroll"><button data-over="0" aria-pressed="${sel.card?.push_content !== false}">Fixed, cards stop above it</button><button data-over="1" aria-pressed="${sel.card?.push_content === false}">Floats over the cards</button></span>
+          <span class="mu">${sel.card?.push_content === false ? "Cards slide under the bar, like a phone app." : "The bar never covers a card."}</span>` : ""}
+        ${sel.float ? `<button class="row" data-every="1" aria-pressed="${!!sel.all_pages}"><span>Show it on every page</span><b>${sel.all_pages ? "On" : "Off"}</b></button>` : ""}</div>` : ""}
       ${sel.float && sel[d] ? `<div class="box"><b>Where it floats</b><div class="spots">${SPOTS.map(([k, a]) => `<button class="sp" data-spot="${k}" aria-pressed="${sel[d].at === k}" aria-label="${SPOT_NAMES[k]}" title="${SPOT_NAMES[k]}">${a}</button>`).join("")}</div>
         <span class="mu">${SPOT_NAMES[sel[d].at] || "Bottom"}: ${sel[d].at === "left" || sel[d].at === "right" ? "a rail down the side" : "a bar across"}.</span></div>` : ""}
-      ${!sel.float ? `<div class="box"><button class="row" data-oh="1" aria-pressed="${!!sel.own_height}"><span>Keeps its own height (does not stretch to fill its space)</span><b>${sel.own_height ? "On" : "Off"}</b></button>
-        <button class="row" data-lock="1" aria-pressed="${!!sel.locked}"><span>Locked: it cannot be moved or resized by accident</span><b>${sel.locked ? "On" : "Off"}</b></button></div>` : ""}
-      ${sel[d] && !sel.float ? `<div class="box"><b>Size</b><div class="icr">${ib("mdi:arrow-collapse-all", "Smaller", 'data-sz="-1"')}${ib("mdi:arrow-expand-all", "Bigger", 'data-sz="1"')}${ib("mdi:fit-to-page-outline", "Fill the free space around it", 'data-sz="fill"')}</div>
+      ${!sel.float ? `<div class="box"><button class="row" data-oh="1" aria-pressed="${!!sel.own_height}"><span>Keep its own height (don't stretch)</span><b>${sel.own_height ? "On" : "Off"}</b></button>
+        <button class="row" data-lock="1" aria-pressed="${!!sel.locked}"><span>Lock it in place</span><b>${sel.locked ? "On" : "Off"}</b></button></div>` : ""}
+      ${sel[d] && !sel.float ? `<div class="box"><b>Size</b><div class="icr">${ib("mdi:arrow-collapse-all", "Smaller", 'data-sz="-1"')}${ib("mdi:arrow-expand-all", "Bigger", 'data-sz="1"')}${ib("mdi:fit-to-page-outline", "Grow into the empty space", 'data-sz="fill"')}</div>
         <span style="color:var(--muted);font-size:13px">${sel[d].w} wide · ${sel[d].h} tall, of ${GRID[d].cols} × ${GRID[d].rows}.</span></div>` : ""}
-      <div class="box"><b>Settings of this card</b><div class="ed"></div></div>
+      <div class="box"><b>Card settings</b><div class="ed"></div></div>
+      ${!sel.float && isRoostCard(sel.card?.type) && !NO_POP.includes(String(sel.card?.type).replace(/^custom:/, "")) ? `<div class="box"><b>Pop-up</b>
+        <span class="mu">${(sel.card.popup_items || []).length ? `Its own pop-up, with ${sel.card.popup_items.length} block${sel.card.popup_items.length === 1 ? "" : "s"}. It opens when the card is held.` : "Make the window that opens when the card is held: text, icons, buttons that do anything, switches, sliders and other Roost cards."}</span>
+        <button class="btn go" data-popd="1"><ha-icon icon="mdi:card-bulleted-settings-outline"></ha-icon> ${(sel.card.popup_items || []).length ? "Change its pop-up" : "Design its pop-up"}</button></div>` : ""}
       <div class="box"><b>When it shows</b><span class="seg seg4" role="group" aria-label="When it shows">${[["", "Always"], ["hours", "At some hours"], ["people", "For some people"], ["state", "When a device is…"]].map(([k, t]) => `<button data-wk="${k}" aria-pressed="${(sel.when?.kind || "") === k}">${t}</button>`).join("")}</span>
         ${sel.when?.kind === "hours" ? `<div class="r3"><label class="mu">From<input type="time" data-wf="from" value="${esc(sel.when.from || "18:00")}"></label><label class="mu">Until<input type="time" data-wf="to" value="${esc(sel.when.to || "06:00")}"></label></div><span class="mu">Across midnight works too.</span>` : ""}
-        ${sel.when?.kind === "people" ? `<div class="stk">${Object.values(this._hass?.states || {}).filter((st) => st.entity_id.startsWith("person.") && st.attributes.user_id).map((st) => `<label class="ck"><input type="checkbox" data-wu="${esc(st.attributes.user_id)}" ${(sel.when.users || []).includes(st.attributes.user_id) ? "checked" : ""}>${esc(st.attributes.friendly_name || st.entity_id)}</label>`).join("") || '<span class="mu">No people with a sign-in yet.</span>'}</div><span class="mu">It shows when one of them is signed in on the screen.</span>` : ""}
+        ${sel.when?.kind === "people" ? `<div class="stk">${Object.values(this._hass?.states || {}).filter((st) => st.entity_id.startsWith("person.") && st.attributes.user_id).map((st) => `<label class="ck"><input type="checkbox" data-wu="${esc(st.attributes.user_id)}" ${(sel.when.users || []).includes(st.attributes.user_id) ? "checked" : ""}>${esc(st.attributes.friendly_name || st.entity_id)}</label>`).join("") || '<span class="mu">No people with a sign-in yet.</span>'}</div><span class="mu">It shows when one of them is signed in.</span>` : ""}
         ${sel.when?.kind === "state" ? `<label class="mu">Device<input list="rb-ents" data-wf="entity" value="${esc(sel.when.entity || "")}" placeholder="light.kitchen"></label><datalist id="rb-ents">${Object.keys(this._hass?.states || {}).sort().map((id) => `<option value="${esc(id)}">${esc(this._hass.states[id].attributes.friendly_name || "")}</option>`).join("")}</datalist>
           <div class="r3"><label class="mu"><span>${sel.when.not ? "Is not" : "Is"}</span><input data-wf="state" value="${esc(sel.when.state ?? "on")}" list="rb-sts"></label><button class="btn" data-wnot="1" style="align-self:flex-end">${sel.when.not ? "Is" : "Is not"}</button></div>
           <datalist id="rb-sts">${["on", "off", "home", "not_home", "open", "closed", "playing", "locked", "unlocked"].concat(this._hass?.states?.[sel.when.entity]?.state ? [this._hass.states[sel.when.entity].state] : []).map((v) => `<option value="${esc(v)}">`).join("")}</datalist>
           <span class="mu">Now: ${esc(this._hass?.states?.[sel.when.entity]?.state ?? "—")}</span>` : ""}
-        ${sel.when?.kind ? '<span class="mu">In the builder it is always shown, with a small clock badge.</span>' : ""}</div>
+        ${sel.when?.kind ? '<span class="mu">Here in the builder it always shows, with a clock badge.</span>' : ""}</div>
       ${!sel.float ? `<div class="box"><b>Move or copy</b>
         <label class="mu">Move it to<select data-mvpg="1"><option value="">Choose a page</option>${this._cfg.__pages.map((_, i) => i === this._pg ? "" : `<option value="${i}">Page ${i + 1}</option>`).join("")}<option value="new">A new page</option></select></label>
         <label class="mu">Copy it to another screen<select data-cps="1"><option value="">${this._scr ? (this._scr.length ? "Choose a screen" : "No other screens yet") : "Finding your screens…"}</option>${(this._scr || []).map((x, i) => `<option value="${i}">${esc(x.title)}</option>`).join("")}</select></label>
@@ -1115,6 +1123,7 @@ class RoostDashboardBuilder extends HTMLElement {
     side.querySelector("[data-cps]")?.addEventListener("change", async (e) => { const t = this._scr?.[Number(e.target.value)]; if (!t || e.target.value === "") return;
       try { const pg = await copyToScreen(this._hass, t.url, sel, { land: { ...GRID.land }, port: { ...GRID.port } }); this._copied = this._ar ? `نُسخت إلى ${t.title}، الصفحة ${pg}.` : `Copied to ${t.title}, page ${pg}.`; } catch (err) { this._copied = this._ar ? "تعذر النسخ." : "Could not copy it."; }
       clearTimeout(this._cpT); this._cpT = setTimeout(() => { this._copied = ""; if (this._sel) this._panel(); }, 4000); this._panel(); });
+    side.querySelector("[data-popd]")?.addEventListener("click", () => this._popDesign(sel));
     side.querySelector('[data-a="dup"]').addEventListener("click", () => { this._push(); const n = clone(sel); n.id = uid(); ["land", "port"].forEach((k) => { if (n[k] && !n.float) n[k] = freeSpot(this._cfg.cards, k, n[k].w, n[k].h); }); this._cfg.cards.push(n); this._sel = n.id; re(); });
     side.querySelector('[data-a="hide"]').addEventListener("click", () => { this._push(); sel[d] = null; if (!sel.land && !sel.port) this._cfg.cards = this._cfg.cards.filter((c) => c !== sel); this._sel = null; re(); });
     side.querySelector('[data-a="del"]').addEventListener("click", () => { this._push(); this._cfg.cards = this._cfg.cards.filter((c) => c !== sel); this._sel = null; re(); });
@@ -1134,9 +1143,9 @@ class RoostDashboardBuilder extends HTMLElement {
     box.innerHTML = `<div class="stk">${items.map((it, i) => `<div class="si${open === i ? " op" : ""}"><button class="sn" data-i="${i}">${(it.card?.title || it.card?.name) ? `${esc(it.card.title || it.card.name)}<span class="mu"> · ${esc(name(it.card?.type, it.card))}</span>` : esc(name(it.card?.type, it.card))}</button>
         <button class="sb" data-up="${i}" aria-label="Move up" data-tip="Move up" ${i ? "" : "disabled"}><ha-icon icon="mdi:arrow-up"></ha-icon></button><button class="sb" data-dn="${i}" aria-label="Move down" data-tip="Move down" ${i < items.length - 1 ? "" : "disabled"}><ha-icon icon="mdi:arrow-down"></ha-icon></button><button class="sb bad" data-rm="${i}" aria-label="Take it out" data-tip="Take it out of the group"><ha-icon icon="mdi:close"></ha-icon></button></div>
         ${open === i ? '<div class="ed2"></div>' : ""}`).join("")}</div>
-      <button class="row" data-fill="1" aria-pressed="${!!sel.card.fill}" style="margin-top:8px"><span>Stretch the cards to share the group's space</span><b>${sel.card.fill ? "On" : "Off"}</b></button>
-      <span class="mu" style="display:block">${sel.card.fill ? "Each card is stretched to an even share." : "Each card keeps its own height, as on a dashboard."}</span>
-      <div class="icr" style="margin-top:8px">${nested ? ib("mdi:arrow-collapse-up", "Take its cards out into the group around it", 'data-flat="1"') : ib("mdi:call-split", "Split into separate cards", 'data-split="1"')}</div>`;
+      <button class="row" data-fill="1" aria-pressed="${!!sel.card.fill}" style="margin-top:8px"><span>Stretch the cards to fill the group</span><b>${sel.card.fill ? "On" : "Off"}</b></button>
+      <span class="mu" style="display:block">${sel.card.fill ? "Cards share the space equally." : "Each card keeps its own height."}</span>
+      <div class="icr" style="margin-top:8px">${nested ? ib("mdi:arrow-collapse-up", "Move its cards out of it", 'data-flat="1"') : ib("mdi:call-split", "Split into separate cards", 'data-split="1"')}</div>`;
     const put = (fn) => { this._push(); const list = clone(items); fn(list); commit({ ...sel.card, cards: list }); };
     box.querySelectorAll(":scope > .stk > .si > [data-i]").forEach((b) => b.addEventListener("click", () => { this._opens[key] = open === +b.dataset.i ? null : +b.dataset.i; this._stackEditor(box, sel); }));
     box.querySelectorAll(":scope > .stk > .si > [data-up]").forEach((b) => b.addEventListener("click", () => { const i = +b.dataset.up; put((l) => l.splice(i - 1, 0, l.splice(i, 1)[0])); }));
@@ -1165,10 +1174,10 @@ class RoostDashboardBuilder extends HTMLElement {
     const across = on.length > 1 && on.every((a) => on.every((b) => a === b || (a[d].y < b[d].y + b[d].h && b[d].y < a[d].y + a[d].h)));
     const KI = { col: "mdi:view-agenda-outline", row: "mdi:view-column-outline" }, btn = (k, t) => ib(KI[k], t, `data-keep="${k}"`, (k === "row") === across ? "go" : "");
     side.innerHTML = `<h2>${n} card${n === 1 ? "" : "s"} chosen</h2>
-      <div class="box"><span class="mu">${n < 2 ? "Hold Ctrl or Shift and tap another card to choose it too." : "Keep them together: they move as one and share its space evenly, and their sizes follow when you resize it."}</span>
+      <div class="box"><span class="mu">${n < 2 ? "To pick more cards, hold Ctrl or Shift and tap them." : "Join them: they move and resize together."}</span>
         ${n >= 2 ? `<div class="icr">${across ? btn("row", "Keep in one row") + btn("col", "Keep in one column") : btn("col", "Keep in one column") + btn("row", "Keep in one row")}${ib("mdi:view-grid-outline", "Keep in a grid", 'data-keep="grid"')}${ib("mdi:gesture-swipe-horizontal", "Keep in one swipe card", 'data-keep="swipe"')}</div>
-        <span class="mu">A grid puts them in rows and columns. A swipe card shows one at a time: swipe to the next.</span>` : ""}</div>
-      <div class="icr">${ib("mdi:selection-off", "Let go of them", 'data-a="letgo"')}${ib("mdi:delete-outline", `Delete ${n === 1 ? "this card" : `these ${n} cards`}`, 'data-a="delall"', "bad")}</div>`;
+        <span class="mu">Grid: rows and columns. Swipe card: one at a time, swipe for the next.</span>` : ""}</div>
+      <div class="icr">${ib("mdi:selection-off", "Unselect", 'data-a="letgo"')}${ib("mdi:delete-outline", `Delete ${n === 1 ? "this card" : `these ${n} cards`}`, 'data-a="delall"', "bad")}</div>`;
     side.querySelectorAll("[data-keep]").forEach((b) => b.addEventListener("click", () => this._keep(picked, b.dataset.keep)));
     side.querySelector('[data-a="letgo"]').addEventListener("click", () => { this._multi.clear(); this._stage(); this._panel(); });
     side.querySelector('[data-a="delall"]').addEventListener("click", () => { this._push(); const gone = new Set(picked); this._cfg.cards = this._cfg.cards.filter((c) => !gone.has(c)); this._multi.clear(); this._bar(); this._stage(); this._panel(); });
@@ -1239,7 +1248,7 @@ class RoostDashboardBuilder extends HTMLElement {
   _gallery(side) {
     const list = (this._cat || []).filter((x) => !this._q || `${x.name} ${x.desc} ${AR_DESC[String(x.config.type).replace(/^custom:/, "")] || ""}`.toLowerCase().includes(this._q));
     if (!side.querySelector(".tiles")) {
-      side.innerHTML = `<span style="color:var(--muted)">Drag a card onto the screen, or tap it to place it in the first free space.</span>
+      side.innerHTML = `<span style="color:var(--muted)">Drag a card onto the screen, or tap it to add it.</span>
         <input aria-label="Search cards" placeholder="Search cards" value="${esc(this._q)}"><div class="tiles"></div>`;
       side.querySelector("input").addEventListener("input", (e) => { this._q = e.target.value.trim().toLowerCase(); this._gallery(side); });
     }
@@ -1274,8 +1283,8 @@ class RoostDashboardBuilder extends HTMLElement {
       ${bg.kind === "color" ? `<label class="fl">Colour <input type="color" value="${esc(bg.color || "#14172B")}" data-f="color"></label>` : ""}
       ${bg.kind === "image" ? `<label class="fl">Picture address<input type="url" placeholder="/local/wall.jpg or https://…" value="${esc(bg.url || "")}" data-f="url"></label>
         <span class="mu">${this._ar ? 'ضع صورة في مجلد <b>www</b> في Home Assistant واكتب <b>/local/</b> ثم اسمها، مثل ‎/local/wall.jpg.' : "Put a picture in Home Assistant's <b>www</b> folder and write <b>/local/</b> and its name, for example /local/wall.jpg."}</span>
-        <label class="fl">Darker so cards stand out <input type="range" min="0" max="80" value="${Number(bg.dim) || 0}" data-f="dim"></label>
-        <label class="fl">Softer (blur) <input type="range" min="0" max="20" value="${Number(bg.blur) || 0}" data-f="blur"></label>` : ""}`;
+        <label class="fl">Darker <input type="range" min="0" max="80" value="${Number(bg.dim) || 0}" data-f="dim"></label>
+        <label class="fl">Blur <input type="range" min="0" max="20" value="${Number(bg.blur) || 0}" data-f="blur"></label>` : ""}`;
     tp.querySelectorAll("[data-k]").forEach((b) => b.addEventListener("click", () => set({ kind: b.dataset.k })));
     tp.querySelectorAll("[data-p]").forEach((b) => b.addEventListener("click", () => set({ kind: "preset", preset: b.dataset.p })));
     tp.querySelectorAll("[data-f]").forEach((i) => {
@@ -1288,27 +1297,28 @@ class RoostDashboardBuilder extends HTMLElement {
   _screenTab(tp) {
     const c = this._cfg, n = c.night || { on: false, from: "22:00", to: "06:00", level: 60 }, put = (fn) => { this._push(); fn(); this._bar(); this._stage(); this._screenTab(tp); };
     const roundPreset = !!PRESETS.find((x) => x[0] === c.screen?.preset)?.[4];
-    tp.innerHTML = `<div class="box"><button class="row" data-round="1" aria-pressed="${isRound(c)}" ${roundPreset ? "disabled" : ""}><span>Round screen (a round TFT): cards and bars stay inside the circle</span><b>${isRound(c) ? "On" : "Off"}</b></button>
-        <span class="mu">${roundPreset ? "This screen is round." : "Pick a round screen at the top, or turn this on for your own size."}</span></div>
+    tp.innerHTML = `<div class="box"><button class="row" data-round="1" aria-pressed="${isRound(c)}" ${roundPreset ? "disabled" : ""}><span>Round screen: keep everything inside the circle</span><b>${isRound(c) ? "On" : "Off"}</b></button>
+        <span class="mu">${roundPreset ? "This screen is round." : "Pick a round screen at the top, or turn this on."}</span></div>
       <div class="box"><b>Grid</b><span class="seg" role="group" aria-label="Grid"><button data-grid="simple" aria-pressed="${c.grid !== "fine"}">Simple · 12 × 8</button><button data-grid="fine" aria-pressed="${c.grid === "fine"}">Fine · 24 × 16</button></span>
-        <span class="mu">The fine grid fits small strips and rows of buttons. Cards keep their places when you switch.</span></div>
+        <span class="mu">Fine is for small strips and rows of buttons. Cards stay where they are.</span></div>
       <div class="box"><b>Pages</b><span class="mu">${this._ar ? `مع صفحتين أو أكثر تسحب بينها. المؤشر في الأسفل يبيّن الصفحة الظاهرة${c.__pages.length > 1 ? "" : " (أضف صفحة بزر + فوق الشاشة)"}.` : `With two or more pages you swipe between them. The marker at the bottom shows which page is in view${c.__pages.length > 1 ? "" : " (add a page with the + button above the screen)"}.`}</span>
         <span class="seg" role="group" aria-label="Page marker">${Object.entries(MARKS).map(([k, t]) => `<button data-mk="${k}" aria-pressed="${(MARKS[c.pager] ? c.pager : "dots") === k}">${t}</button>`).join("")}</span>
         <span class="mu">${this._ar ? "يمكن لزر في شريط التنقل فتح صفحة أيضاً: أعطه العنوان <b>#page-2</b>." : "A button of the navigation bar can open a page too: give it the address <b>#page-2</b>."}</span></div>
-      <div class="box"><b>A card taller than its place</b><span class="seg" role="group" aria-label="A card taller than its place">${[["auto", "Automatic"], ["fit", "Gets smaller"], ["scroll", "Scrolls inside"]].map(([k, t]) => `<button data-fitm="${k}" aria-pressed="${(c.fit === true ? "fit" : c.fit === false ? "scroll" : "auto") === k}">${t}</button>`).join("")}</span>
-        <span class="mu">${c.fit === true ? "Every card is shown whole in its place, made smaller when needed." : c.fit === false ? "A card taller than its place scrolls inside it." : "On small screens (under 700 px, like an ESP32 panel or a phone) cards get smaller to fit whole; on bigger ones a tall card scrolls inside its place."}</span></div>
+      <div class="box"><b>If a card is too tall</b><span class="seg" role="group" aria-label="If a card is too tall">${[["auto", "Automatic"], ["fit", "Shrink it"], ["scroll", "Scroll inside"]].map(([k, t]) => `<button data-fitm="${k}" aria-pressed="${(c.fit === true ? "fit" : c.fit === false ? "scroll" : "auto") === k}">${t}</button>`).join("")}</span>
+        <span class="mu">${c.fit === true ? "Tall cards shrink to fit." : c.fit === false ? "A tall card scrolls inside its box." : "Small screens: tall cards shrink to fit. Big screens: they scroll."}</span></div>
       <div class="box"><b>Space between cards</b><input type="range" min="0" max="28" value="${Number(c.gap) || 0}" data-g="1" aria-label="Space between cards"><span class="mu">${Number(c.gap) || 0} px</span></div>
-      <div class="box"><button class="row" data-w="1" aria-pressed="${!!c.wall}"><span>Wall screen: hide Home Assistant's top bar and side bar on this page</span><b>${c.wall ? "On" : "Off"}</b></button>
-        <span class="mu">They come back while you edit the dashboard.</span>
-        ${c.wall ? hasFullButton(c) ? `<span class="mu">To get them back, tap the full screen button on this screen.</span>` : `<span class="mu">A small button lets you get them back. Where should it sit?</span>
+      <div class="box"><button class="row" data-w="1" aria-pressed="${!!c.wall}"><span>Wall screen: hide Home Assistant's bars</span><b>${c.wall ? "On" : "Off"}</b></button>
+        <span class="mu">They come back when you edit.</span>
+        ${c.wall ? hasFullButton(c) ? `<span class="mu">To bring them back, tap the full screen button.</span>` : `<span class="mu">A small button brings them back. Where should it go?</span>
         <span class="seg" role="group" aria-label="Exit button">${Object.entries(EXITS).map(([k, t]) => `<button data-ex="${k}" aria-pressed="${(EXITS[c.exit_button] ? c.exit_button : "bottom-right") === k}">${t}</button>`).join("")}</span>` : ""}</div>
       <div class="box"><button class="row" data-n="1" aria-pressed="${!!n.on}"><span>Dim the screen at night</span><b>${n.on ? "On" : "Off"}</b></button>
         ${n.on ? `<div class="r3"><label class="fl">From<input type="time" value="${esc(n.from)}" data-t="from"></label><label class="fl">Until<input type="time" value="${esc(n.to)}" data-t="to"></label></div>
-        <label class="fl">How dark <input type="range" min="10" max="95" value="${Number(n.level) || 60}" data-t="level"></label><span class="mu">A touch brightens it for half a minute.</span>` : ""}</div>
-      <div class="box"><b>Screen saver</b><span class="mu">When nobody touches the screen for a while, it shows a big clock. A touch brings the cards back.</span>
+        <label class="fl">How dark <input type="range" min="10" max="95" value="${Number(n.level) || 60}" data-t="level"></label><span class="mu">Touch it to light it up for 30 seconds.</span>` : ""}</div>
+      <div class="box"><b>Screen saver</b><span class="mu">Shows a big clock when nobody touches the screen. A touch brings the cards back.</span>
         <span class="seg" role="group" aria-label="Screen saver">${[[0, "Off"], [2, "2 min"], [5, "5 min"], [10, "10 min"], [30, "30 min"]].map(([v, t]) => `<button data-sv="${v}" aria-pressed="${(Number(c.saver?.after) || 0) === v}">${t}</button>`).join("")}</span>
         ${c.saver?.after ? `<span class="seg" role="group" aria-label="Look">${[["clock", "Clock"], ["photos", "Clock on photos"]].map(([v, t]) => `<button data-sl="${v}" aria-pressed="${(c.saver.look || "clock") === v}">${t}</button>`).join("")}</span>
-          ${c.saver.look === "photos" ? `<label class="fl">Photos, one address a line<textarea data-sp="1" rows="3" placeholder="/local/photos/1.jpg">${esc(c.saver.photos || "")}</textarea></label><span class="mu">They change every 30 seconds.</span>` : ""}` : ""}</div>`;
+          ${c.saver.look === "photos" ? `<label class="fl">Photos (one address per line)<textarea data-sp="1" rows="3" placeholder="/local/photos/1.jpg">${esc(c.saver.photos || "")}</textarea></label><span class="mu">They change every 30 seconds.</span>` : ""}` : ""}</div>
+      ${this._espBox(c)}`;
     tp.querySelectorAll("[data-grid]").forEach((b) => b.addEventListener("click", () => { const to = b.dataset.grid; if ((c.grid === "fine" ? "fine" : "simple") === to) return;
       put(() => { const f = to === "fine" ? 2 : 0.5; c.grid = to; if (to === "simple") delete c.grid;
         this._sync(); c.__pages.flatMap((pp) => pp.cards).forEach((x) => ["land", "port"].forEach((k) => { const p = x[k]; if (!p || x.float) return; const g = GRIDS[to][k];
@@ -1328,6 +1338,270 @@ class RoostDashboardBuilder extends HTMLElement {
     tp.querySelectorAll("[data-sl]").forEach((b) => b.addEventListener("click", () => put(() => { c.saver = { ...c.saver, look: b.dataset.sl }; })));
     tp.querySelector("[data-sp]")?.addEventListener("change", (e) => put(() => { c.saver = { ...c.saver, photos: e.target.value }; }));
     tp.querySelectorAll("[data-t]").forEach((i) => i.addEventListener("change", () => put(() => { c.night = { ...n, [i.dataset.t]: i.type === "range" ? Number(i.value) : i.value }; })));
+    this._espWire(tp, put);
+  }
+
+  // ------------------------------------------------------------------ the pop-up designer
+  // The window a card opens when it is held, made of blocks dragged onto a live picture of it (drawn by Roost Cards).
+  _popDesign(sel) {
+    const PB = window.RoostPopBlocks, dlg = this._dlg; if (!dlg) return;
+    const st = { items: clone(sel.card.popup_items || []), i: -1, place: sel.card.popup_place || "bottom", size: sel.card.popup_size || "medium", header: sel.card.popup_header !== false };
+    const host = document.createElement("div"); host.className = "ped"; host.setAttribute("role", "dialog"); host.setAttribute("aria-label", "Design the pop-up");
+    dlg.appendChild(host); this._ped = { host, st, sel };
+    const nm = (this._cat || []).find((x) => x.config.type === sel.card.type)?.name || String(sel.card.type).replace(/^custom:roost-/, "");
+    if (!PB) { host.innerHTML = `<div class="pbar"><b>Design the pop-up</b><span class="pgap"></span><button class="btn" data-pc="cancel">Close</button></div><div class="pempty"><b>Roost Cards needs an update</b><span class="mu">Update Roost Cards to make your own pop-ups.</span></div>`;
+      host.querySelector("[data-pc]").addEventListener("click", () => host.remove()); localize(host, this._ar); return; }
+    const BL = [["title", "Title", "mdi:format-title"], ["text", "Text", "mdi:text"], ["icon", "Icon", "mdi:emoticon-outline"], ["button", "Button", "mdi:gesture-tap-button"], ["switch", "Switch", "mdi:toggle-switch-outline"],
+      ["slider", "Slider", "mdi:tune-variant"], ["value", "Value", "mdi:numeric"], ["picture", "Picture", "mdi:image-outline"], ["space", "Space", "mdi:arrow-expand-vertical"], ["card", "Roost card", "mdi:card-outline"]];
+    host.innerHTML = `<div class="pbar"><ha-icon icon="mdi:card-bulleted-settings-outline"></ha-icon><b>Design the pop-up</b><span class="mu">· ${esc(nm)}</span><span class="pgap"></span>
+        <button class="btn" data-pc="try"><ha-icon icon="mdi:play-outline"></ha-icon> Try it</button><button class="btn" data-pc="cancel">Cancel</button><button class="btn go" data-pc="done">Done</button></div>
+      <div class="pcols"><div class="ppal"><b>Blocks</b><span class="mu">Drag one onto the pop-up, or tap it to add it at the end.</span>
+          <div class="pbl">${BL.map(([k, t, ic]) => `<button class="row ic" draggable="true" data-blk="${k}"><ha-icon icon="${ic}"></ha-icon><span>${t}</span></button>`).join("")}</div>
+          <b>Where it opens</b><span class="seg" role="group" aria-label="Where it opens">${[["bottom", "Bottom"], ["center", "Middle"], ["side", "Side"]].map(([k, t]) => `<button data-pp="${k}" aria-pressed="${st.place === k}">${t}</button>`).join("")}</span>
+          <b>How wide</b><span class="seg" role="group" aria-label="How wide">${[["small", "Small"], ["medium", "Medium"], ["large", "Large"]].map(([k, t]) => `<button data-ps="${k}" aria-pressed="${st.size === k}">${t}</button>`).join("")}</span>
+          <button class="row" data-ph="1" aria-pressed="${st.header}"><span>Show the card's name and icon at the top</span><b>${st.header ? "On" : "Off"}</b></button>
+          <span class="mu">Colours, font and roundness of the pop-up are in Card settings, under Pop-up.</span></div>
+        <div class="pprev"><div class="pph"></div><span class="mu">Tap a block to change it. Drag it to move it.</span></div>
+        <div class="pprop"></div></div>`;
+    const prev = host.querySelector(".pph"), root = prev.attachShadow({ mode: "open" }), dark = !!this._hass?.themes?.darkMode;
+    const name = sel.card.popup_title || sel.card.name || this._hass?.states?.[sel.card.entity]?.attributes?.friendly_name || "";
+    const draw = () => {
+      const keep = [...root.querySelectorAll(".pb-card>*")];
+      root.innerHTML = `<style>:host{display:block;font-family:Inter,system-ui,sans-serif;color:${dark ? "#EEF0FF" : "#161936"}}
+        .sh{box-sizing:border-box;width:${{ small: 380, medium: 520, large: 680 }[st.size] || 520}px;max-width:100%;margin:0 auto;border-radius:${st.place === "bottom" ? "28px 28px 0 0" : "28px"};background:${dark ? "#141831" : "#FFFFFF"};padding:16px 18px 22px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px -20px rgba(0,0,0,.5)}
+        .hdr{display:flex;align-items:center;gap:12px}.hdr .ic{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#6D4BFF,#B794FF);color:#fff}.hdr b{font-size:17px;flex:1;min-width:0}
+        .x{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${dark ? "#1D2244" : "#EEF0FA"};--mdc-icon-size:18px}
+        ${PB.css(dark)}
+        .pg{min-height:120px;border-radius:16px;outline:2px dashed transparent;outline-offset:6px}.pg.over{outline-color:#7C5CFF}
+        .pb{cursor:grab}.pb.sel{outline:3px solid #FFC83D;outline-offset:2px}.pb.tgt{box-shadow:0 0 0 3px #7C5CFF}
+        .none{grid-column:span 4;display:flex;align-items:center;justify-content:center;min-height:120px;border:2px dashed ${dark ? "#2E3560" : "#D5D9EC"};border-radius:16px;color:${dark ? "#A9B1E3" : "#4A5178"};font-size:15px;text-align:center;padding:12px}
+        button{font:inherit}input{pointer-events:none}</style>
+        <div class="sh">${st.header ? `<div class="hdr">${sel.card.icon || sel.card.entity ? `<div class="ic"><ha-icon icon="${esc(sel.card.icon || this._hass?.states?.[sel.card.entity]?.attributes?.icon || "mdi:card-bulleted-outline")}"></ha-icon></div>` : ""}<b>${esc(name)}</b><span class="x"><ha-icon icon="mdi:close"></ha-icon></span></div>` : ""}
+        ${st.items.length ? PB.html(st.items, this._hass, dark, true) : `<div class="pg"><div class="none">${this._ar ? "اسحب كتلة إلى هنا" : "Drag a block here"}</div></div>`}</div>`;
+      PB.cards?.(root, st.items, this._hass, true, keep);
+      const g = root.querySelector(".pg"), pbs = [...root.querySelectorAll(".pb")];
+      pbs.forEach((b) => { const i = +b.dataset.i; if (i === st.i) b.classList.add("sel");
+        b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); st.i = i; draw(); props(); });
+        b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); st.i = i; draw(); props(); } });
+        b.addEventListener("dragstart", (e) => { e.dataTransfer.setData("text/plain", `move:${i}`); e.dataTransfer.effectAllowed = "move"; }); });
+      const target = (e) => { const b = e.composedPath().find((x) => x.classList?.contains("pb")); if (!b) return st.items.length; const r = b.getBoundingClientRect(), i = +b.dataset.i;
+        const after = (r.width < (g.clientWidth * 0.6) ? (this._ar ? e.clientX < r.left + r.width / 2 : e.clientX > r.left + r.width / 2) : e.clientY > r.top + r.height / 2); return i + (after ? 1 : 0); };
+      g.addEventListener("dragover", (e) => { e.preventDefault(); g.classList.add("over"); pbs.forEach((b) => b.classList.remove("tgt")); const t = target(e); (pbs[t] || pbs[t - 1])?.classList.add("tgt"); });
+      g.addEventListener("dragleave", () => { g.classList.remove("over"); });
+      g.addEventListener("drop", (e) => { e.preventDefault(); g.classList.remove("over"); const d = e.dataTransfer.getData("text/plain") || ""; let t = target(e);
+        if (d.startsWith("new:")) add(d.slice(4), t);
+        else if (d.startsWith("move:")) { const f = +d.slice(5); if (f === t || f + 1 === t) return draw(); const [it] = st.items.splice(f, 1); if (f < t) t--; st.items.splice(t, 0, it); st.i = t; draw(); props(); } });
+      localize(root, this._ar);
+    };
+    const ents = (dom) => ({ entity: { ...(dom ? { domain: dom } : {}) } });
+    const COLS = [["none", "Normal"], ["purple", "Purple"], ["blue", "Blue"], ["teal", "Teal"], ["green", "Green"], ["amber", "Amber"], ["coral", "Coral"], ["pink", "Pink"], ["slate", "Slate"]].map(([value, label]) => ({ value, label }));
+    const SCHEMA = {
+      title: [{ name: "text", label: "Words", selector: { text: {} } }, { name: "size", label: "Size", selector: { select: { mode: "dropdown", options: [{ value: "s", label: "Small" }, { value: "normal", label: "Normal" }, { value: "l", label: "Big" }] } } }, { name: "align", label: "Line up", selector: { select: { mode: "dropdown", options: [{ value: "start", label: "Start" }, { value: "center", label: "Middle" }, { value: "end", label: "End" }] } } }],
+      icon: [{ name: "icon", label: "Icon", selector: { icon: {} } }, { name: "color", label: "Colour", selector: { select: { mode: "dropdown", options: COLS } } }, { name: "size", label: "Size", selector: { select: { mode: "dropdown", options: [{ value: "normal", label: "Normal" }, { value: "big", label: "Big" }] } } }],
+      button: [{ name: "text", label: "Words on it", selector: { text: {} } }, { name: "icon", label: "Icon", selector: { icon: {} } }, { name: "color", label: "Colour", selector: { select: { mode: "dropdown", options: COLS } } },
+        { name: "entity", label: "Its device (for Switch on or off)", selector: ents() }, { name: "tap_action", label: "What it does when tapped", selector: { ui_action: {} } }, { name: "close", label: "Close the pop-up after", selector: { boolean: {} } }],
+      switch: [{ name: "entity", label: "Device", selector: ents() }, { name: "text", label: "Name (empty: the device's name)", selector: { text: {} } }, { name: "icon", label: "Icon", selector: { icon: {} } }],
+      slider: [{ name: "entity", label: "Device (light, curtain, fan, speaker, AC or a number)", selector: { entity: { domain: ["light", "cover", "fan", "media_player", "climate", "input_number", "number"] } } }, { name: "text", label: "Name (empty: the device's name)", selector: { text: {} } }],
+      value: [{ name: "entity", label: "Device", selector: ents() }, { name: "text", label: "Name (empty: the device's name)", selector: { text: {} } }],
+      picture: [{ name: "image", label: "Picture address, like /local/photo.jpg", selector: { text: {} } }, { name: "text", label: "What it shows (for screen readers)", selector: { text: {} } }, { name: "height", label: "Height", selector: { number: { min: 60, max: 400, step: 10, mode: "slider", unit_of_measurement: "px" } } }],
+      space: [{ name: "height", label: "Height", selector: { number: { min: 4, max: 80, step: 4, mode: "slider", unit_of_measurement: "px" } } }],
+    };
+    SCHEMA.text = [{ name: "text", label: "Words", selector: { text: { multiline: true } } }, SCHEMA.title[1], SCHEMA.title[2]];
+    const pane = host.querySelector(".pprop");
+    const props = () => {
+      const it = st.items[st.i];
+      if (!it) { pane.innerHTML = `<div class="pempty"><ha-icon icon="mdi:gesture-tap"></ha-icon><b>Tap a block to change it</b><span class="mu">Its words, icon, device, what it does, and how wide it is.</span></div>`; localize(pane, this._ar); return; }
+      const W = Math.max(1, Math.min(4, Number(it.w) || PB.BLOCKS[it.type]?.w || 4)), t = BL.find((x) => x[0] === it.type) || ["", it.type, "mdi:square"];
+      pane.innerHTML = `<div class="hd"><ha-icon icon="${t[2]}"></ha-icon><h2>${t[1]}</h2></div>
+        <b>How wide</b><span class="seg" role="group" aria-label="How wide">${[[1, "¼"], [2, "½"], [3, "¾"], [4, "Full"]].map(([k, l]) => `<button data-bw="${k}" aria-pressed="${W === k}" aria-label="${k === 4 ? "Full width" : `${k} of 4`}">${l}</button>`).join("")}</span>
+        <div class="pf"></div>
+        <div class="icr">${ib("mdi:arrow-up", "Move earlier", 'data-bm="-1"')}${ib("mdi:arrow-down", "Move later", 'data-bm="1"')}${ib("mdi:content-copy", "Duplicate", 'data-bd="1"')}${ib("mdi:delete-outline", "Delete this block", 'data-bx="1"', "bad")}</div>`;
+      if (it.type === "card") { this._popCardProps(pane.querySelector(".pf"), it, () => draw()); }
+      else {
+      const f = document.createElement("ha-form"); f.hass = freshHass(this._hass); f.data = { size: "normal", color: "none", align: "start", ...it }; f.schema = this._ar ? (SCHEMA[it.type] || []).map((x) => (x.selector?.select ? { ...x, selector: { select: { ...x.selector.select, options: x.selector.select.options.map((o) => ({ ...o, label: trS(o.label) || o.label })) } } } : x)) : SCHEMA[it.type] || []; f.computeLabel = (x) => (this._ar ? trS(x.label) || x.label : x.label);
+      f.addEventListener("value-changed", (e) => { e.stopPropagation(); const v = e.detail?.value || {}; st.items[st.i] = { ...v, type: it.type, w: it.w }; Object.keys(st.items[st.i]).forEach((k) => { if (["", "none", "normal"].includes(st.items[st.i][k]) || st.items[st.i][k] == null) delete st.items[st.i][k]; }); f.data = { size: "normal", color: "none", align: "start", ...st.items[st.i] }; draw(); });
+      pane.querySelector(".pf").appendChild(f); }
+      pane.querySelectorAll("[data-bw]").forEach((b) => b.addEventListener("click", () => { it.w = +b.dataset.bw; draw(); props(); }));
+      pane.querySelectorAll("[data-bm]").forEach((b) => b.addEventListener("click", () => { const j = st.i + Number(b.dataset.bm); if (j < 0 || j >= st.items.length) return; const [x] = st.items.splice(st.i, 1); st.items.splice(j, 0, x); st.i = j; draw(); props(); }));
+      pane.querySelector("[data-bd]").addEventListener("click", () => { st.items.splice(st.i + 1, 0, clone(it)); st.i++; draw(); props(); });
+      pane.querySelector("[data-bx]").addEventListener("click", () => { st.items.splice(st.i, 1); st.i = -1; draw(); props(); });
+      localize(pane, this._ar);
+    };
+    const add = (type, at = st.items.length) => {
+      const own = sel.card.entity, dom = String(own || "").split(".")[0];
+      const it = { type, w: PB.BLOCKS[type]?.w || 4, ...(type === "title" ? { text: name || "Title" } : type === "text" ? { text: "" } : type === "button" ? { text: "Button", icon: "mdi:gesture-tap", tap_action: own ? { action: "toggle" } : { action: "none" }, ...(own ? { entity: own } : {}) }
+        : ["switch", "value"].includes(type) && own ? { entity: own } : type === "slider" && /^(light|cover|fan|media_player|climate|input_number|number)$/.test(dom) ? { entity: own } : type === "icon" ? { icon: sel.card.icon || "mdi:star-outline", color: "purple" } : type === "space" ? { height: 16 } : type === "card" ? { card: own ? { ...clone(sel.card), popup_items: undefined } : null } : {}) };
+      st.items.splice(at, 0, it); st.i = at; draw(); props();
+    };
+    host.querySelectorAll("[data-blk]").forEach((b) => { b.addEventListener("click", () => add(b.dataset.blk)); b.addEventListener("dragstart", (e) => { e.dataTransfer.setData("text/plain", `new:${b.dataset.blk}`); e.dataTransfer.effectAllowed = "copy"; }); });
+    const seg = (k, v) => { st[k] = v; host.querySelectorAll(k === "place" ? "[data-pp]" : "[data-ps]").forEach((x) => x.setAttribute("aria-pressed", String((k === "place" ? x.dataset.pp : x.dataset.ps) === v))); draw(); };
+    host.querySelectorAll("[data-pp]").forEach((b) => b.addEventListener("click", () => seg("place", b.dataset.pp)));
+    host.querySelectorAll("[data-ps]").forEach((b) => b.addEventListener("click", () => seg("size", b.dataset.ps)));
+    host.querySelector("[data-ph]").addEventListener("click", (e) => { st.header = !st.header; const b = e.currentTarget; b.setAttribute("aria-pressed", String(st.header)); b.querySelector("b").textContent = st.header ? "On" : "Off"; localize(b, this._ar); draw(); });
+    const out = () => { const c = { ...sel.card, popup_place: st.place, popup_size: st.size };
+      if (st.items.length) { c.popup_items = clone(st.items); if (["off", "home-assistant"].includes(c.details)) c.details = "roost"; } else delete c.popup_items;
+      if (st.header) delete c.popup_header; else c.popup_header = false; if (st.place === "bottom") delete c.popup_place; if (st.size === "medium") delete c.popup_size; return c; };
+    host.querySelector('[data-pc="try"]').addEventListener("click", () => { const c = out(), el = this._live.get(sel.id)?.el;
+      if (window.RoostSheet && c.popup_items) { window.RoostSheet.open(c.entity || "", null, { name: c.popup_title || c.name, icon: c.icon, pop: { place: c.popup_place, size: c.popup_size, items: c.popup_items, header: c.popup_header !== false } }); if (window.RoostSheet.el) { if (el) window.RoostSheet.el.card = el; this._dlg.appendChild(window.RoostSheet.el.host); } } });
+    host.querySelector('[data-pc="cancel"]').addEventListener("click", () => { host.remove(); this._ped = null; });
+    host.querySelector('[data-pc="done"]').addEventListener("click", () => { this._push(); sel.card = out(); host.remove(); this._ped = null; this._bar(); this._stage(); this._panel(); });
+    draw(); props(); localize(host, this._ar);
+  }
+
+  // a Roost card inside the pop-up: pick which one, then its own settings (the card's own editor)
+  async _popCardProps(box, it, redraw) {
+    const list = (this._cat || []).filter((x) => !/roost-(nav|top-bar|page|fullscreen|title|theme|popup|swipe|tour|3d-home)$/.test(x.config.type));
+    const cur = it.card?.type || "";
+    box.innerHTML = `<label class="fl">Which card<select data-bc="1"><option value="">Choose a card</option>${list.map((x) => `<option value="${esc(x.config.type)}"${x.config.type === cur ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label><div class="pce"></div>`;
+    localize(box, this._ar);
+    box.querySelector("[data-bc]").addEventListener("change", (e) => { const x = list.find((y) => y.config.type === e.target.value); it.card = x ? clone(x.config) : null; redraw(); this._popCardProps(box, it, redraw); });
+    const ed0 = box.querySelector(".pce"); if (!it.card?.type) return;
+    const tag = String(it.card.type).replace(/^custom:/, ""), cls = customElements.get(tag); let ed = null, form = null;
+    try { if (cls?.getConfigElement) ed = await cls.getConfigElement(); } catch (e) { ed = null; }
+    if (!ed) { try { form = cls?.getConfigForm ? await cls.getConfigForm() : null; } catch (e) { form = null; } }
+    if (!ed0.isConnected) return;
+    if (!ed && form?.schema) { ed = document.createElement("ha-form"); ed.schema = form.schema; ed.data = it.card; ed.computeLabel = form.computeLabel || ((x) => x.label || x.name); if (form.computeHelper) ed.computeHelper = form.computeHelper;
+      ed.addEventListener("value-changed", (ev) => { ev.stopPropagation(); const v = ev.detail?.value; if (v) ed.dispatchEvent(new CustomEvent("config-changed", { detail: { config: { ...v, type: it.card.type } } })); }); }
+    if (!ed) { ed0.innerHTML = '<span class="mu">This card has no settings here.</span>'; localize(ed0, this._ar); return; }
+    try { ed.hass = freshHass(this._hass); if (!form) { ed.lovelace = { views: [] }; ed.setConfig(it.card); } } catch (e) { /* editor refuses */ }
+    let t = 0;
+    ed.addEventListener("config-changed", (ev) => { ev.stopPropagation(); const cfg = ev.detail?.config; if (!cfg) return; clearTimeout(t);
+      t = setTimeout(() => { it.card = { ...cfg, type: it.card.type }; delete it.card.popup_items; if (form) ed.data = it.card; redraw(); }, 300); });
+    ed0.replaceChildren(ed);
+  }
+
+  // ESP32 panel: the screen made into an ESPHome file, saved where the ESPHome add-on finds it
+  _espOpts(c) { const e = c.esp || {}, b = espBoard(e.board);
+    return { board: b.id, name: e.name || espSlug(this.draftKey && this.draftKey !== "lovelace" ? this.draftKey : "") || "roost-panel", title: this.title || e.title || "", hw: e.hw || "", w: Number(e.w) || 480, h: Number(e.h) || 480, round: !!e.round }; }
+  _espBox(c) {
+    const o = this._espOpts(c), b = espBoard(o.board), own = b.id === "own", W = own ? o.w : b.w, H = own ? o.h : b.h, st = this._espSt;
+    const sz = screenSize(c), off = Math.max(W, H) !== Math.max(sz.w, sz.h) || Math.min(W, H) !== Math.min(sz.w, sz.h) || !!(b.round || (own && o.round)) !== isRound(c);
+    return `<div class="box esp"><b>ESP32 panel</b>
+      <span class="mu">Put this screen on a small ESP32 touch panel. It then works on its own, over Wi-Fi.</span>
+      <span class="mu" style="margin-top:4px">Which panel?</span>
+      <div class="wl" role="group" aria-label="Which panel?">${ESP_BOARDS.map((x) => `<button class="row ic" data-eb="${x.id}" aria-pressed="${x.id === b.id}"><ha-icon icon="${x.icon}"></ha-icon><span>${esc(x.name)}<small>${esc(x.model)}</small></span>${x.w ? `<b>${x.w} × ${x.h}</b>` : ""}</button>`).join("")}</div>
+      <span class="mu">Sonoff NSPanel: its screen has its own separate chip (Nextion), so it cannot show a Roost screen. The NSPanel Pro runs Android: open the screen in its browser instead.</span>
+      ${own ? `<div class="r3"><label class="fl">Width<input type="number" min="120" max="1280" value="${o.w}" data-ew="w"></label><label class="fl">Height<input type="number" min="120" max="1280" value="${o.h}" data-ew="h"></label></div>
+        <button class="row" data-eround="1" aria-pressed="${o.round}"><span>Round panel</span><b>${o.round ? "On" : "Off"}</b></button>
+        <label class="fl">Your panel's settings (esp32, display, touchscreen)<textarea data-ehw="1" rows="7" spellcheck="false" dir="ltr" placeholder="esp32:&#10;  board: …&#10;display:&#10;  - platform: …&#10;touchscreen:&#10;  - platform: …">${esc(o.hw)}</textarea></label>
+        <span class="mu">Copy them from your panel's page on devices.esphome.io.</span>` : ""}
+      ${off ? `<button class="btn" data-esize="1"><ha-icon icon="mdi:ruler-square"></ha-icon> Use the panel's size, ${W} × ${H}</button><span class="mu">Then move the cards so they fit.</span>` : ""}
+      <label class="fl">Panel name<input type="text" dir="ltr" value="${esc(o.name)}" data-en="1" placeholder="kitchen-panel" autocomplete="off"></label>
+      <span class="mu">Small letters, numbers and dashes, like kitchen-panel.</span>
+      <button class="btn go big" data-ego="1"><ha-icon icon="${st?.added ? "mdi:update" : "mdi:cellphone-arrow-down"}"></ha-icon> ${st?.added ? "Update my panel" : "Put it on my panel"}</button>
+      <div class="espf" aria-live="polite">${this._espFlowHtml()}</div>
+      <button class="lnk" data-edown="1">Download the file instead</button>
+      <span class="mu">On the panel each card becomes a simple button or value. Photos and cameras stay on big screens. Arabic names show in English.</span></div>`;
+  }
+  // the steps of putting the screen on the panel, one at a time, in plain words
+  _espFlowHtml() {
+    const f = this._ef; if (!f) return "";
+    const card = (icon, head, body, btns = "") => `<div class="ef"><ha-icon icon="${icon}"></ha-icon><div><b>${head}</b>${body ? `<span class="mu">${body}</span>` : ""}${btns ? `<div class="r3">${btns}</div>` : ""}</div></div>`;
+    const bar = (k) => `<div class="pb" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(k * 100)}"><i style="width:${Math.max(3, Math.round(k * 100))}%"></i></div>`;
+    const min = (t) => Math.max(0, Math.floor(t / 60));
+    switch (f.s) {
+      case "check": return card("mdi:magnify", "Getting ready…", "");
+      case "noapp": return f.addon === "none"
+        ? card("mdi:puzzle-outline", "ESPHome is needed", "This Home Assistant cannot add apps. Download the file and put it on the panel with ESPHome on your computer.")
+        : card("mdi:puzzle-outline", f.addon === "stopped" ? "Start the ESPHome app" : "First, add the ESPHome app", f.addon === "stopped" ? "It makes the panel's software. Open it and press Start." : "It makes the panel's software. Open the app store, install ESPHome and press Start.",
+          `<button class="btn" data-eapp="1">${f.addon === "stopped" ? "Open ESPHome" : "Get ESPHome"}</button><button class="btn go" data-eagain="1">Done, go on</button>`);
+      case "wifi": return card("mdi:wifi", "Your Wi-Fi", "The panel uses it to talk to Home Assistant.") + `<label class="fl">Wi-Fi name<input type="text" data-ws="1" autocomplete="off" dir="ltr"></label>
+        <label class="fl">Wi-Fi password<input type="password" data-wp="1" autocomplete="off" dir="ltr"></label><div class="r3"><button class="btn go" data-wgo="1">Next</button></div>${f.err ? `<span class="err">${esc(f.err)}</span>` : ""}`;
+      case "build": { const j = f.job || {}, t = ((j.now || Date.now() / 1000) - (j.started || Date.now() / 1000)), first = !this._espSt?.added;
+        const what = j.phase === "send" ? "Sending it to the panel over Wi-Fi…" : j.phase === "tools" ? "Getting the tools ready (only the first time)…" : "Making the panel's software…";
+        return card("mdi:cog-outline", what, `${min(t) ? `${min(t)} min so far. ` : ""}${first ? "The first time takes 5 to 20 minutes." : "This takes a few minutes."} You can close this page: it keeps going.`) + bar(Math.min(0.95, t / (first ? 900 : 240))); }
+      case "plug": return this._canUsb()
+        ? card("mdi:usb-port", "Plug the panel into this computer", "Use a USB cable. Then press Connect and pick the panel in the list.", `<button class="btn go" data-eusb="1">Connect</button>`) + (f.err ? `<span class="err">${esc(f.err)}</span>` : "")
+        : card("mdi:usb-port", "Use a computer for this step", "The first time, the panel needs a USB cable to a computer. Open Home Assistant there in Chrome or Edge, using its https address (like your Home Assistant Cloud link), and press Put it on my panel again.", `<button class="btn" data-ebin="1">Download the software</button>`);
+      case "flash": return card("mdi:memory", "Putting the software on the panel…", "Keep the cable in.") + bar(f.p || 0);
+      case "join": return card("mdi:wifi-sync", "The panel is starting…", "It joins your Wi-Fi and Home Assistant. This takes about a minute.") + bar(Math.min(0.95, (Date.now() - f.t0) / 120000));
+      case "done": return card("mdi:check-circle-outline", f.ota ? "Your panel is up to date" : "Your panel is ready", f.ota ? "It restarts with the new screen." : "It is in Home Assistant, and its buttons work. You can unplug it from the computer and plug it into any USB charger.");
+      case "fail": return card("mdi:alert-circle-outline", f.head || "That did not work", f.text || "", `${f.wifi ? `<button class="btn" data-ewifi="1">Change the Wi-Fi</button>` : ""}<button class="btn go" data-eretry="1">Try again</button>`);
+      default: return "";
+    }
+  }
+  _canUsb() { return "serial" in navigator && window.isSecureContext; }
+  _espPaint() { const el = this.shadowRoot.querySelector(".espf"); if (!el) return; el.innerHTML = this._espFlowHtml(); this._espFlowWire(el); localize(el, this._ar); }
+  _espStop() { clearTimeout(this._efT); this._efT = null; }
+  async _espGo(retry) {
+    const c = this._cfg, o = this._espOpts(c), h = this._hass; this._espStop();
+    if (o.board === "own" && !/^display:/m.test(o.hw)) { this._ef = { s: "fail", head: "Your panel's settings are missing", text: "Paste them in the box above first. They need at least the display." }; return this._espPaint(); }
+    this._ef = { s: "check" }; this._espPaint();
+    let st; try { st = this._espSt = await h.callWS({ type: "roost_builder/esphome_status", name: o.name }); }
+    catch (e) { this._ef = { s: "fail", head: "Home Assistant needs a restart first", text: "Restart it (Settings › System › Restart), then try again." }; return this._espPaint(); }
+    if (!st.esphome) { this._ef = { s: "noapp", addon: st.addon }; return this._espPaint(); }
+    if (!st.wifi && !retry?.wifi) { this._ef = { s: "wifi" }; return this._espPaint(); }
+    try { await h.callWS({ type: "roost_builder/esphome_save", name: o.name, yaml: espYaml(this._out(), o, h), replace: !!retry?.replace, ...(retry?.wifi || {}) }); }
+    catch (e) { this._ef = { s: "fail", text: `Could not save the panel's file: ${e?.message || e}` }; return this._espPaint(); }
+    const job = await h.callWS({ type: "roost_builder/esphome_build", name: o.name, ota: !!st.added });
+    this._ef = { s: "build", job }; this._espPaint(); this._espPoll(o.name, !!st.added);
+  }
+  _espPoll(name, ota) {
+    this._efT = setTimeout(async () => { if (!this.isConnected) return;
+      let st; try { st = await this._hass.callWS({ type: "roost_builder/esphome_status", name }); } catch (e) { return this._espPoll(name, ota); }
+      const j = st.job || {};
+      if (j.state === "running") { this._ef = { s: "build", job: j }; this._espPaint(); return this._espPoll(name, ota); }
+      if (j.state === "failed") { this._ef = { s: "fail", wifi: ota && j.error === "send_failed",
+        head: j.error === "send_failed" ? "The panel could not be reached" : j.error === "no_esphome" ? "ESPHome stopped" : "The panel's software could not be made",
+        text: j.error === "send_failed" ? "Check that it is switched on and on your Wi-Fi." : j.error === "no_esphome" ? "Start the ESPHome app again, then try again." : `ESPHome said: ${(j.lines || []).slice(-2).join(" · ") || "nothing"}` }; return this._espPaint(); }
+      if (j.state === "done") { this._ef = ota ? { s: "done", ota: true } : { s: "plug" }; this._espPaint(); }
+    }, 3000);
+  }
+  async _espUsb() {
+    const name = this._espOpts(this._cfg).name; let port;
+    try { port = await navigator.serial.requestPort(); } catch (e) { return; }
+    this._ef = { s: "flash", p: 0 }; this._espPaint();
+    try {
+      const data = await this._espBin(name), { flash } = await import(`/roost_builder_files/roost-flash.js?v=${RD_VERSION}`);
+      let last = 0; await flash(port, data, (k) => { if (k - last > 0.01 || k >= 1) { last = k; this._ef = { s: "flash", p: k }; this._espPaint(); } });
+    } catch (e) { this._ef = { s: "plug", err: "Could not talk to the panel. Unplug it, hold its BOOT button while you plug it back in, then press Connect again." }; return this._espPaint(); }
+    this._ef = { s: "join", t0: Date.now() }; this._espPaint(); this._espJoin(name);
+  }
+  _espJoin(name) {
+    this._efT = setTimeout(async () => { if (!this.isConnected) return; let r = {};
+      try { r = await this._hass.callWS({ type: "roost_builder/esphome_add", name }); } catch (e) { r = {}; }
+      if (r.added) { this._espSt = { ...(this._espSt || {}), added: true }; this._ef = { s: "done" }; return this._espPaint(); }
+      if (Date.now() - this._ef.t0 > 240000) { this._ef = { s: "fail", wifi: true, head: "The panel did not show up", text: "Check the Wi-Fi name and password, and that the panel is near the router." }; return this._espPaint(); }
+      this._espPaint(); this._espJoin(name);
+    }, 6000);
+  }
+  async _espBin(name) {
+    const a = this._hass.auth; if (a?.expired) await a.refreshAccessToken?.();
+    const r = await fetch(`/api/roost_builder/esphome_firmware/${name}`, { headers: { Authorization: `Bearer ${a?.data?.access_token || a?.accessToken || ""}` } });
+    if (!r.ok) throw new Error(`firmware ${r.status}`); return new Uint8Array(await r.arrayBuffer());
+  }
+  _espFlowWire(el) {
+    const q = (k, fn) => el.querySelector(k)?.addEventListener("click", fn);
+    q("[data-eapp]", () => window.open("/hassio/addon/5c53de3b_esphome/info", "_blank"));
+    q("[data-eagain]", () => this._espGo());
+    q("[data-eretry]", () => this._espGo());
+    q("[data-ewifi]", () => { this._espStop(); this._ef = { s: "wifi" }; this._espPaint(); });
+    q("[data-eusb]", () => this._espUsb());
+    q("[data-ebin]", async () => { try { const name = this._espOpts(this._cfg).name, d = await this._espBin(name), a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([d], { type: "application/octet-stream" })); a.download = `${name}.factory.bin`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } catch (e) { /* not built */ } });
+    q("[data-wgo]", () => { const ss = el.querySelector("[data-ws]").value.trim(), pw = el.querySelector("[data-wp]").value;
+      if (!ss) { this._ef = { s: "wifi", err: "Type your Wi-Fi name." }; return this._espPaint(); }
+      if (pw && pw.length < 8) { this._ef = { s: "wifi", err: "A Wi-Fi password has at least 8 letters." }; return this._espPaint(); }
+      this._espGo({ wifi: { wifi_ssid: ss, wifi_password: pw } }); });
+  }
+  _espWire(tp, put) {
+    const c = this._cfg, set = (k, v, redraw = true) => { c.esp = { ...(c.esp || {}), [k]: v }; if (redraw) put(() => {}); };
+    tp.querySelectorAll("[data-eb]").forEach((x) => x.addEventListener("click", () => { this._espStop(); this._ef = null; set("board", x.dataset.eb); }));
+    tp.querySelectorAll("[data-ew]").forEach((i) => i.addEventListener("change", () => set(i.dataset.ew, Math.max(120, Math.min(1280, Number(i.value) || 480)))));
+    tp.querySelector("[data-eround]")?.addEventListener("click", () => set("round", !this._espOpts(c).round));
+    tp.querySelector("[data-ehw]")?.addEventListener("change", (e) => set("hw", e.target.value, false));
+    tp.querySelector("[data-en]")?.addEventListener("change", (e) => { const v = espSlug(e.target.value) || "roost-panel"; e.target.value = v; this._espSt = null; set("name", v, false); });
+    tp.querySelector("[data-esize]")?.addEventListener("click", () => put(() => { const o = this._espOpts(c), b = espBoard(o.board), W = b.id === "own" ? o.w : b.w, H = b.id === "own" ? o.h : b.h;
+      const pre = { guition4848: "esp480", sunton8048: "esp800", round2424: "round240" }[b.id]; if (b.id === "lanbon8") this._dir = "port"; c.screen = pre ? { preset: pre } : { preset: "custom", w: Math.max(W, H), h: Math.min(W, H), ...(o.round ? { round: true } : {}) };
+      this._dir = W < H ? "port" : "land"; }));
+    tp.querySelector("[data-edown]")?.addEventListener("click", () => { const o = this._espOpts(c);
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([espYaml(this._out(), o, this._hass)], { type: "text/yaml" })); a.download = `${o.name}.yaml`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); });
+    tp.querySelector("[data-ego]")?.addEventListener("click", () => this._espGo());
+    const el = tp.querySelector(".espf"); if (el) this._espFlowWire(el);
+    // the panel's state (is it in Home Assistant already?) for the button's words
+    if (!this._espSt && !this._espAsk) { this._espAsk = true; this._hass?.callWS({ type: "roost_builder/esphome_status", name: this._espOpts(c).name }).then((s) => { this._espSt = s; this._espAsk = false;
+      const b = tp.querySelector("[data-ego]"); if (b && s.added) { b.innerHTML = `<ha-icon icon="mdi:update"></ha-icon> Update my panel`; localize(b, this._ar); }
+      if (s.job?.state === "running" && !this._ef) { this._ef = { s: "build", job: s.job }; this._espPaint(); this._espPoll(this._espOpts(c).name, !!s.job.ota); } }).catch(() => { this._espAsk = false; }); }
   }
 
   // the background on the screen in the middle
@@ -1463,6 +1737,314 @@ const makeRooms = async (hass, areaIds, preset) => {
   const cfg = { type: "custom:roost-builder-screen", screen: { preset }, grid: "fine", gap: 12, cards: [nav, ...(pages[0] || [])], ...(pages.length > 1 ? { pages: pages.slice(1).map((cards) => ({ cards: [{ ...nav }, ...cards] })) } : {}) };
   const ss = screenSize(cfg); layoutOther(cfg.cards, "land", "port", GRIDS.fine, ss); (cfg.pages || []).forEach((pg) => layoutOther(pg.cards, "land", "port", GRIDS.fine, ss));
   return cfg;
+};
+// ESP32 panels: the screen as an ESPHome file. The panel then runs the screen on its own (LVGL), talks to
+// Home Assistant over Wi-Fi, and is flashed from the ESPHome add-on. Only boards checked against ESPHome's own
+// device pages are listed; any other board works with "My own board" (its display and touch part pasted in).
+const ESP_BOARDS = [
+  { id: "guition4848", name: "Guition 4 inch, square", model: "ESP32-S3-4848S040", icon: "mdi:tablet", w: 480, h: 480, chip: "s3",
+    hw: `esp32:
+  board: esp32-s3-devkitc-1
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+output:
+  - platform: ledc
+    pin: GPIO38
+    id: roost_backlight_pwm
+
+light:
+  - platform: monochromatic
+    output: roost_backlight_pwm
+    name: Screen light
+    id: roost_backlight
+    restore_mode: ALWAYS_ON
+
+spi:
+  - id: roost_lcd_spi
+    clk_pin: GPIO48
+    mosi_pin: GPIO47
+
+i2c:
+  sda: GPIO19
+  scl:
+    number: GPIO45
+    ignore_strapping_warning: true
+
+display:
+  - platform: mipi_rgb
+    model: GUITION-4848S040
+    id: roost_display
+    update_interval: never
+    auto_clear_enabled: false
+
+touchscreen:
+  - platform: gt911
+    id: roost_touch` },
+  { id: "sunton8048", name: "Sunton 5 inch, wide", model: "ESP32-8048S050", icon: "mdi:monitor", w: 800, h: 480, chip: "s3",
+    hw: `esp32:
+  board: esp32-s3-devkitc-1
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+output:
+  - platform: ledc
+    pin: GPIO2
+    id: roost_backlight_pwm
+
+light:
+  - platform: monochromatic
+    output: roost_backlight_pwm
+    name: Screen light
+    id: roost_backlight
+    restore_mode: ALWAYS_ON
+
+i2c:
+  sda: GPIO19
+  scl: GPIO20
+
+display:
+  - platform: mipi_rgb
+    model: ESP32-8048S050
+    id: roost_display
+    update_interval: never
+    auto_clear_enabled: false
+
+touchscreen:
+  - platform: gt911
+    id: roost_touch` },
+  { id: "round2424", name: "Round 1.28 inch", model: "ESP32-2424S012", icon: "mdi:watch-variant", w: 240, h: 240, chip: "c3", round: true,
+    hw: `esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: esp-idf
+
+output:
+  - platform: ledc
+    pin: GPIO3
+    id: roost_backlight_pwm
+
+light:
+  - platform: monochromatic
+    output: roost_backlight_pwm
+    name: Screen light
+    id: roost_backlight
+    restore_mode: ALWAYS_ON
+
+spi:
+  - id: roost_lcd_spi
+    clk_pin: GPIO6
+    mosi_pin: GPIO7
+
+i2c:
+  sda: GPIO4
+  scl: GPIO5
+
+display:
+  - platform: mipi_spi
+    model: ESP32-2424S012
+    id: roost_display
+    update_interval: never
+    auto_clear_enabled: false
+
+touchscreen:
+  - platform: cst816
+    id: roost_touch
+    interrupt_pin: GPIO0
+    reset_pin: GPIO1` },
+  { id: "lanbon8", name: "Lanbon L8 wall switch", model: "NSPanel-style wall panel, 2.8 inch", icon: "mdi:light-switch", w: 240, h: 320, chip: "s3",
+    hw: `esp32:
+  board: esp-wrover-kit
+  framework:
+    type: esp-idf
+
+psram:
+
+output:
+  - platform: ledc
+    pin: GPIO5
+    id: roost_backlight_pwm
+
+light:
+  - platform: monochromatic
+    output: roost_backlight_pwm
+    name: Screen light
+    id: roost_backlight
+    restore_mode: ALWAYS_ON
+
+spi:
+  - id: roost_lcd_spi
+    clk_pin: GPIO19
+    mosi_pin: GPIO23
+    miso_pin: GPIO25
+
+i2c:
+  sda: GPIO4
+  scl:
+    number: GPIO0
+    ignore_strapping_warning: true
+
+display:
+  - platform: mipi_spi
+    model: LANBON-L8
+    id: roost_display
+    update_interval: never
+    auto_clear_enabled: false
+
+touchscreen:
+  - platform: ft63x6
+    id: roost_touch
+    calibration:
+      x_min: 0
+      y_min: 0
+      x_max: 230
+      y_max: 312` },
+  { id: "own", name: "My own board", model: "Any ESP32 panel ESPHome knows", icon: "mdi:chip", w: 0, h: 0, chip: "s3" },
+];
+const espBoard = (id) => ESP_BOARDS.find((b) => b.id === id) || ESP_BOARDS[0];
+const espSlug = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 31).replace(/-+$/, "");
+const espId = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 28) || "x";
+const yq = (s) => JSON.stringify(String(s ?? ""));
+const R = (s) => ({ __raw: s }), L = (code) => R(`!lambda ${yq(code)}`), C = (hex) => R(`0x${hex}`);
+// plain YAML from objects and lists; R("...") is written as it is (lambdas, !secret)
+const toYaml = (v, ind = 0) => {
+  const p = " ".repeat(ind), raw = (x) => x !== null && typeof x === "object" && x.__raw != null, one = (x) => x === null || typeof x !== "object" || raw(x);
+  const sc = (x) => (raw(x) ? x.__raw : typeof x === "string" ? yq(x) : String(x));
+  if (Array.isArray(v)) return v.map((it) => (one(it) ? `${p}- ${sc(it)}` : `${p}- ${toYaml(it, ind + 2).slice(ind + 2)}`)).join("\n");
+  return Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => (one(x) ? `${p}${k}: ${sc(x)}` : Array.isArray(x) && !x.length ? `${p}${k}: []` : !Array.isArray(x) && !Object.keys(x).length ? `${p}${k}:` : `${p}${k}:\n${toYaml(x, ind + 2)}`)).join("\n");
+};
+// the panel's built-in letters are Latin only, so a name in another script is made from the device's own id
+const espText = (s, id) => { const t = String(s || "").trim(); if (t && /^[\x20-\x7E°]+$/.test(t)) return t;
+  const n = String(id || "").split(".").pop().replace(/[_-]+/g, " ").trim(); return n ? n[0].toUpperCase() + n.slice(1) : "Card"; };
+const espHex = (c, d) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(c || "")); return C((m ? m[1] : d).toUpperCase()); };
+const SYM = { power: "\\uF011", plus: "\\uF067", minus: "\\uF068", up: "\\uF077", down: "\\uF078", stop: "\\uF04D", play: "\\uF04B", prev: "\\uF048", next: "\\uF051", left: "\\uF053", right: "\\uF054", home: "\\uF015", bell: "\\uF0F3", list: "\\uF00B" };
+const sym = (k) => R(`"${SYM[k]}"`);
+const TOGGLES = /^(light|switch|fan|input_boolean|automation|siren|humidifier)\./;
+const PRESS = { scene: "scene.turn_on", script: "script.turn_on", button: "button.press", input_button: "input_button.press" };
+const entsOf = (cc, out = []) => { if (!cc || typeof cc !== "object") return out;
+  const add = (e) => { const id = typeof e === "string" ? e : e?.entity; if (typeof id === "string" && /^[a-z_]+\.[a-z0-9_]+$/.test(id) && !out.includes(id)) out.push(id); };
+  ["entity", "weather", "climate", "light", "temperature", "humidity"].forEach((k) => add(cc[k]));
+  ["entities", "buttons", "items", "lights", "switches"].forEach((k) => (Array.isArray(cc[k]) ? cc[k] : []).forEach(add));
+  (Array.isArray(cc.cards) ? cc.cards : []).forEach((x) => entsOf(x?.card || x, out)); return out; };
+
+// the ESPHome file for one screen on one board
+const espYaml = (cfg, o, hass) => {
+  const b = espBoard(o.board), W = b.id === "own" ? Number(o.w) || 480 : b.w, H = b.id === "own" ? Number(o.h) || 480 : b.h;
+  const round = b.round || (b.id === "own" && !!o.round), name = espSlug(o.name) || "roost-panel", friendly = espText(o.title, name.replace(/-/g, "_")) || "Roost panel";
+  const st = hass?.states || {}, gap = Math.max(4, Math.min(16, Number(cfg.gap) || 8)), ins = round ? Math.round(Math.min(W, H) * 0.146) : 0, mg = marginsOf(cfg);
+  const g = gridOf(cfg), all = pagesOf(cfg);
+  let dir = W > H ? "land" : W < H ? "port" : all.flat().some((x) => x.land && !x.float) ? "land" : "port";
+  const pages = all.map((cards) => cards.filter((x) => x[dir] && x.card && !x.float)).filter((p, i) => i === 0 || p.length);
+  const G = g[dir], LM = Math.max(gap, ins) + mg.l, T = Math.max(gap, ins) + mg.t, Rr = Math.max(gap, ins) + mg.r, B = Math.max(gap, ins) + mg.b + (pages.length > 1 ? 34 : 0);
+  const cw = (W - LM - Rr - gap * (G.cols - 1)) / G.cols, ch = (H - T - B - gap * (G.rows - 1)) / G.rows;
+  const bgc = cfg.background?.kind === "color" ? espHex(cfg.background.color, "14172B") : C("14172B"), CARD = C("23284A"), ACC = C("5B3FE0"), MUTED = C("A9B1E3"), WHITE = C("FFFFFF"), CHIP = C("343A66"), CHIP2 = C("2C3258");
+  const bins = [], sens = [], texts = [], clocks = [], used = new Set(); let n = 0;
+  const nid = (p) => { let id; do id = `${p}_${++n}`; while (used.has(id)); used.add(id); return id; };
+  const act = (action, entity, tpl) => ({ "homeassistant.action": { action, data: { entity_id: entity }, ...(tpl ? { data_template: tpl.data, variables: tpl.vars } : {}) } });
+  const lbl = (text, extra = {}) => ({ label: { text, text_color: WHITE, long_mode: "WRAP", ...extra } });
+  const font = (h) => (h >= 150 ? "montserrat_40" : h >= 100 ? "montserrat_28" : h >= 64 ? "montserrat_20" : "montserrat_14");
+  const nameOf = (cc, id) => espText(cc.name || cc.title || st[id]?.attributes?.friendly_name, id || String(cc.type || "").replace(/^custom:roost-/, ""));
+  const unitOf = (id) => String(st[id]?.attributes?.unit_of_measurement || "").replace(/[^\x20-\x7E°%]/g, "");
+  const stateLabel = (id, lid, prefix = "") => { const u = unitOf(id);
+    texts.push({ platform: "homeassistant", id: nid("t"), entity_id: id, on_value: [{ "lvgl.label.update": { id: lid, text: L(`return std::string(${yq(prefix)}) + x${u ? ` + std::string(${yq(" " + u)})` : ""};`) } }] }); };
+  const onOff = (id, bid, lid) => bins.push({ platform: "homeassistant", id: nid("s"), entity_id: id, on_state: [{ "lvgl.widget.update": { id: bid, state: { checked: L("return x;") } } }, ...(lid ? [{ "lvgl.label.update": { id: lid, text: L('return std::string(x ? "On" : "Off");') } }] : [])] });
+  const small = (x, y, w, h, s, actions, align) => ({ button: { ...(align ? { align } : { x, y }), width: w, height: h, radius: Math.round(Math.min(w, h) / 2), bg_color: CHIP, shadow_width: 0, on_click: actions, widgets: [lbl(s, { align: "CENTER", long_mode: "CLIP", ...(Math.min(w, h) >= 38 ? { text_font: "montserrat_20" } : {}) })] } });
+  const box = (x, y, w, h) => ({ x: Math.round(x), y: Math.round(y), width: Math.max(24, Math.round(w)), height: Math.max(24, Math.round(h)), radius: Math.min(18, Math.round(Math.min(w, h) / 5)), bg_color: CARD, bg_opa: "COVER", border_width: 0, shadow_width: 0, pad_all: 8, scrollable: false });
+  // one card on the panel: its look follows the kind of device it is for
+  const widget = (item) => { const p = item[dir]; return draw(item.card || {}, LM + p.x * (cw + gap), T + p.y * (ch + gap), p.w * cw + (p.w - 1) * gap, p.h * ch + (p.h - 1) * gap); };
+  // a group made in the builder: its cards under each other, side by side where they share a row
+  const group = (cc, x, y, w, h) => { const rows = []; let cur = null;
+    (cc.cards || []).forEach((it) => { const part = Number(it.part) || 1; if (part < 1 && cur && cur.sum + part <= 1.001) { cur.items.push(it); cur.sum += part; } else { cur = { items: [it], sum: part }; rows.push(cur); } });
+    const g2 = 8, fit = Math.max(1, Math.min(rows.length, Math.floor((h + g2) / (48 + g2)))), rh = (h - g2 * (fit - 1)) / fit;
+    return rows.slice(0, fit).flatMap((r, i) => { const n2 = r.items.length, ww = (w - g2 * (n2 - 1)) / n2; return r.items.map((it, j) => draw(it.card || {}, x + j * (ww + g2), y + i * (rh + g2), ww, rh)); }); };
+  const draw = (cc, x, y, w, h) => {
+    if (cc.type === STACK && Array.isArray(cc.cards) && cc.cards.length) return group(cc, x, y, w, h);
+    const iw = Math.max(16, Math.round(w) - 16), ih = Math.max(16, Math.round(h) - 16), ents = entsOf(cc), e = ents[0], dom = e ? e.split(".")[0] : "", ty = String(cc.type || "");
+    // a short tile puts its name on the left and its value on the right, so nothing sits on anything
+    const short = ih < 76, title = lbl(nameOf(cc, e), short ? { align: "LEFT_MID", width: Math.round(iw * 0.55), text_font: "montserrat_14", long_mode: "WRAP" } : { align: "TOP_LEFT", width: iw, text_font: ih >= 100 ? "montserrat_16" : "montserrat_14" });
+    const right = (extra) => ({ align: "RIGHT_MID", width: Math.round(iw * 0.42), text_align: "RIGHT", long_mode: "WRAP", ...extra });
+    if (/roost-clock$/.test(ty) || (!e && /roost-(top-bar|now)$/.test(ty))) {
+      const t = nid("clock"), d = nid("date"); clocks.push([t, "%H:%M"]); if (ih >= 64) clocks.push([d, "%a %d %b"]);
+      return { obj: { ...box(x, y, w, h), widgets: [lbl("--:--", { id: t, align: "CENTER", text_font: font(ih), long_mode: "CLIP", y: ih >= 64 ? -10 : 0 }), ...(ih >= 64 ? [lbl("", { id: d, align: "BOTTOM_MID", text_color: MUTED, long_mode: "CLIP" })] : [])] } };
+    }
+    if (ents.length > 1 && !/^(climate|weather)\./.test(e)) {
+      const mt = lbl(espText(cc.name || cc.title, String(cc.type || "").replace(/^custom:roost-/, "").replace(/-/g, "_")), { align: "TOP_LEFT", width: iw, text_font: "montserrat_16" }), top = ih >= 70 ? 26 : 0, cols = Math.max(1, Math.floor(iw / 104)), rows = Math.max(1, Math.floor((ih - top + 6) / 48)), bw = (iw - (cols - 1) * 6) / cols, kids = top ? [mt] : [], ch2 = Math.max(24, Math.min(42, ih - top));
+      ents.slice(0, cols * rows).forEach((id, i) => { const bx = (i % cols) * (bw + 6), by = top + Math.floor(i / cols) * (ch2 + 6), d2 = id.split(".")[0], txt = espText(st[id]?.attributes?.friendly_name, id);
+        if (TOGGLES.test(id) || PRESS[d2]) { const bid = nid("b"); kids.push({ button: { id: bid, x: Math.round(bx), y: by, width: Math.round(bw), height: ch2, radius: 12, bg_color: CHIP, shadow_width: 0, checked: { bg_color: ACC }, on_click: [act(PRESS[d2] || "homeassistant.toggle", id)], widgets: [lbl(txt, { align: "CENTER", width: Math.round(bw) - 12, text_align: "CENTER" })] } }); if (!PRESS[d2]) onOff(id, bid); }
+        else { const lid = nid("v"); kids.push({ obj: { x: Math.round(bx), y: by, width: Math.round(bw), height: ch2, radius: 12, bg_color: CHIP2, border_width: 0, pad_all: 4, scrollable: false, widgets: [lbl(txt, { align: "TOP_LEFT", text_color: MUTED, long_mode: "CLIP", width: Math.round(bw) - 8 }), lbl("", { id: lid, align: "BOTTOM_LEFT", long_mode: "CLIP", width: Math.round(bw) - 8 })] } }); stateLabel(id, lid); } });
+      return { obj: { ...box(x, y, w, h), widgets: kids } };
+    }
+    if (!e) return { obj: { ...box(x, y, w, h), widgets: [title, ...(ih >= 60 && iw >= 150 ? [lbl("Shown on the tablet screen", { align: "BOTTOM_LEFT", width: iw, text_color: MUTED })] : [])] } };
+    if (TOGGLES.test(e)) {
+      const bid = nid("b"), sid = nid("on"), slide = dom === "light" && ih >= 100 && /brightness|hs|rgb|xy|color_temp/.test(String(st[e]?.attributes?.supported_color_modes || "brightness")) ? nid("dim") : "";
+      onOff(e, bid, sid);
+      if (slide) sens.push({ platform: "homeassistant", id: nid("br"), entity_id: e, attribute: "brightness", on_value: [{ "lvgl.slider.update": { id: slide, value: L("return isnan(x) ? 0 : x;") } }] });
+      return { button: { id: bid, ...box(x, y, w, h), checked: { bg_color: ACC }, on_click: [act("homeassistant.toggle", e)], widgets: [title, lbl("Off", short ? right({ id: sid, text_color: MUTED }) : { id: sid, align: slide ? "LEFT_MID" : "BOTTOM_LEFT", text_color: MUTED, long_mode: "CLIP" }), ...(short ? [] : [lbl(sym("power"), { align: "TOP_RIGHT", long_mode: "CLIP" })]),
+        ...(slide ? [{ slider: { id: slide, align: "BOTTOM_MID", width: iw - 8, height: 14, min_value: 0, max_value: 255, value: 0, on_release: [act("light.turn_on", e, { data: { brightness: "{{ level | int }}" }, vars: { level: L("return x;") } })] } }] : [])] } };
+    }
+    if (PRESS[dom]) return { button: { ...box(x, y, w, h), on_click: [act(PRESS[dom], e)], widgets: [title, lbl(sym("play"), { align: short ? "RIGHT_MID" : "BOTTOM_RIGHT", long_mode: "CLIP" })] } };
+    if (dom === "climate") {
+      const tg = nid("set"), now = nid("now"), sv = nid("tset"), a = st[e]?.attributes || {}, step = Number(a.target_temp_step) || (/F/.test(a.temperature_unit || "") ? 1 : 0.5), bs = Math.max(24, Math.min(ih >= 120 ? 44 : 34, ih));
+      sens.push({ platform: "homeassistant", id: sv, entity_id: e, attribute: "temperature", on_value: [{ "lvgl.label.update": { id: tg, text: { format: "%.1f°", args: ["x"] } } }] },
+        ...(ih >= 90 ? [{ platform: "homeassistant", id: nid("tcur"), entity_id: e, attribute: "current_temperature", on_value: [{ "lvgl.label.update": { id: now, text: { format: "Now %.0f°", args: ["x"] } } }] }] : []));
+      const set = (d) => [act("climate.set_temperature", e, { data: { temperature: "{{ t }}" }, vars: { t: L(`return id(${sv}).state ${d < 0 ? "-" : "+"} ${Math.abs(d)};`) } })];
+      if (short) return { obj: { ...box(x, y, w, h), widgets: [small(0, 0, bs, bs, sym("minus"), set(-step), "LEFT_MID"), lbl("--", { id: tg, align: "CENTER", text_font: "montserrat_20", long_mode: "CLIP" }), small(0, 0, bs, bs, sym("plus"), set(step), "RIGHT_MID")] } };
+      return { obj: { ...box(x, y, w, h), widgets: [title, lbl("--", { id: tg, align: "CENTER", text_font: font(ih - 50), long_mode: "CLIP", y: ih >= 120 ? -6 : 0 }),
+        ...(ih >= 90 ? [lbl("", { id: now, align: "TOP_RIGHT", text_color: MUTED, long_mode: "CLIP" })] : []),
+        small(0, 0, bs, bs, sym("minus"), set(-step), "BOTTOM_LEFT"), small(0, 0, bs, bs, sym("plus"), set(step), "BOTTOM_RIGHT")] } };
+    }
+    if (dom === "cover") { const sid = nid("pos"), bs = Math.min(44, Math.max(30, Math.floor((iw - 12) / 3))); if (ih >= 90) stateLabel(e, sid);
+      return { obj: { ...box(x, y, w, h), widgets: [title, ...(ih >= 90 ? [lbl("", { id: sid, align: "LEFT_MID", text_color: MUTED, long_mode: "CLIP" })] : []),
+        small(0, 0, bs, bs, sym("up"), [act("cover.open_cover", e)], "BOTTOM_LEFT"), small(0, 0, bs, bs, sym("stop"), [act("cover.stop_cover", e)], "BOTTOM_MID"), small(0, 0, bs, bs, sym("down"), [act("cover.close_cover", e)], "BOTTOM_RIGHT")] } }; }
+    if (dom === "media_player") { const tid = nid("song"), bs = Math.min(44, Math.max(30, Math.floor((iw - 12) / 3)));
+      if (ih >= 90) texts.push({ platform: "homeassistant", id: nid("t"), entity_id: e, attribute: "media_title", on_value: [{ "lvgl.label.update": { id: tid, text: L("return x;") } }] });
+      return { obj: { ...box(x, y, w, h), widgets: [title, ...(ih >= 90 ? [lbl("", { id: tid, align: "LEFT_MID", width: iw, text_color: MUTED })] : []),
+        small(0, 0, bs, bs, sym("prev"), [act("media_player.media_previous_track", e)], "BOTTOM_LEFT"), small(0, 0, bs, bs, sym("play"), [act("media_player.media_play_pause", e)], "BOTTOM_MID"), small(0, 0, bs, bs, sym("next"), [act("media_player.media_next_track", e)], "BOTTOM_RIGHT")] } }; }
+    if (dom === "weather") { const tid = nid("wt"), cid = nid("wc");
+      sens.push({ platform: "homeassistant", id: nid("wtemp"), entity_id: e, attribute: "temperature", on_value: [{ "lvgl.label.update": { id: tid, text: { format: "%.0f°", args: ["x"] } } }] });
+      if (ih >= 80) texts.push({ platform: "homeassistant", id: nid("t"), entity_id: e, on_value: [{ "lvgl.label.update": { id: cid, text: L('std::string s = x; if (s == "partlycloudy") s = "Partly cloudy"; else if (s == "clear-night") s = "Clear"; else if (s == "lightning-rainy") s = "Storm"; else if (!s.empty()) s[0] = toupper(s[0]); return s;') } }] });
+      return { obj: { ...box(x, y, w, h), widgets: [title, lbl("--", short ? right({ id: tid, text_font: "montserrat_20" }) : { id: tid, align: "CENTER", text_font: font(ih - 40), long_mode: "CLIP" }), ...(ih >= 80 ? [lbl("", { id: cid, align: "BOTTOM_LEFT", text_color: MUTED, long_mode: "CLIP" })] : [])] } }; }
+    // anything else shows how it is now (a lock or an alarm only shows: it is not opened from the panel)
+    const vid = nid("v"); stateLabel(e, vid);
+    return { obj: { ...box(x, y, w, h), widgets: [title, lbl("", short ? right({ id: vid, text_font: "montserrat_16" }) : { id: vid, align: "BOTTOM_LEFT", text_font: ih >= 110 ? "montserrat_28" : "montserrat_20", width: iw, long_mode: "WRAP" })] } };
+  };
+  const lv = { ...(b.chip === "c3" ? { buffer_size: "25%" } : {}), ...(pages.length > 1 ? { page_wrap: true } : {}),
+    pages: pages.map((cards, i) => ({ id: `page_${i + 1}`, bg_color: bgc, scrollable: false, widgets: cards.flatMap((c2) => [].concat(widget(c2))) })) };
+  if (!lv.pages[0].widgets.length) lv.pages[0].widgets = [{ label: { text: "This screen is empty", align: "CENTER", text_color: WHITE } }];
+  if (pages.length > 1) { const s = 40, off = Math.max(8, ins), up = -Math.round(Math.max(6, ins / 2));
+    lv.top_layer = { widgets: [small(0, 0, s, s, sym("left"), [{ "lvgl.page.previous": {} }]), small(0, 0, s, s, sym("right"), [{ "lvgl.page.next": {} }])] };
+    Object.assign(lv.top_layer.widgets[0].button, { align: "BOTTOM_LEFT", x: off, y: up }); Object.assign(lv.top_layer.widgets[1].button, { align: "BOTTOM_RIGHT", x: -off, y: up }); }
+  const rnd = (k) => { const a = new Uint8Array(k); (globalThis.crypto || window.crypto).getRandomValues(a); return a; };
+  const key = btoa(String.fromCharCode(...rnd(32))), apPass = [...rnd(12)].map((v) => "abcdefghjkmnpqrstuvwxyz23456789"[v % 31]).join("");
+  const hw = b.id === "own" ? String(o.hw || "").trim() : b.hw;
+  const has = (k) => new RegExp(`^${k}:`, "m").test(hw);
+  const tail = { ...(has("logger") ? {} : { logger: {} }), ...(has("api") ? {} : { api: { encryption: { key } } }), ...(has("ota") ? {} : { ota: [{ platform: "esphome" }] }),
+    ...(has("wifi") ? {} : { wifi: { ssid: R("!secret wifi_ssid"), password: R("!secret wifi_password"), ap: { ssid: `${friendly.slice(0, 20)} setup`, password: apPass } }, captive_portal: {} }),
+    time: [{ platform: "homeassistant", id: "roost_time" }],
+    ...(clocks.length ? { interval: [{ interval: "10s", then: clocks.map(([id, f]) => ({ "lvgl.label.update": { id, text: L(`if (!id(roost_time).now().is_valid()) return std::string(${yq(f === "%H:%M" ? "--:--" : "")}); return id(roost_time).now().strftime(${yq(f)});`) } })) }] } : {}),
+    ...(bins.length ? { binary_sensor: bins } : {}), ...(sens.length ? { sensor: sens } : {}), ...(texts.length ? { text_sensor: texts } : {}), lvgl: lv };
+  return `# Made by Roost Builder from the screen "${friendly.replace(/"/g, "")}" for ${b.id === "own" ? "your own board" : `${b.name} (${b.model})`}, ${W} × ${H}.
+# Install it from the ESPHome add-on. Wi-Fi comes from wifi_ssid and wifi_password in ESPHome's Secrets.
+# The panel can only press buttons in Home Assistant after you allow it: Settings > Devices & services >
+# ESPHome > this panel > Configure > "Allow the device to perform Home Assistant actions".
+esphome:
+  name: ${name}
+  friendly_name: ${yq(friendly)}
+
+${hw}
+
+${toYaml(tail)}
+`;
 };
 // a screen as a file, to keep or to give to someone else (their devices are chosen again in the builder)
 const FILE_KIND = "roost-builder-screen";

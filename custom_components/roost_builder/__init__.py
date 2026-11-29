@@ -14,6 +14,7 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
+from .esp import async_setup_esp
 from .const import DOMAIN, PANEL_ELEMENT, PANEL_ICON, PANEL_TITLE, PANEL_URL, SCRIPT, URL_BASE
 
 FRONTEND = Path(__file__).parent / "frontend"
@@ -31,6 +32,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     data = hass.data.setdefault(DOMAIN, {})
     version = await hass.async_add_executor_job(_version)
     url = f"{URL_BASE}/{SCRIPT}?v={version}"
+    if not data.get("ws"):
+        async_setup_esp(hass)
+        data["ws"] = True
     if not data.get("static"):
         await hass.http.async_register_static_paths([StaticPathConfig(URL_BASE, str(FRONTEND), False)])
         data["static"] = True

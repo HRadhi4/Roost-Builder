@@ -1,10 +1,13 @@
 # Changes
 
-## Next
+## 0.7.0
 
+- **ESP32 panels, one button:** under Screen, **ESP32 panel**, pick your panel and press **Put it on my panel**. Roost Builder asks for your Wi-Fi once, has the ESPHome app make the panel's software, puts it on the panel over a USB cable straight from the browser (Chrome or Edge), then adds the panel to Home Assistant and lets its buttons work. After that, **Update my panel** sends changes over Wi-Fi. Works with a Guition 4848S040, a Sunton 8048S050, a round ESP32-2424S012, a Lanbon L8 wall switch (an NSPanel-style wall panel), or your own board. On the panel, short tiles put the name on the left and the value on the right, so nothing sits on anything.
+- **Design a card's pop-up by drag and drop:** select a card and press **Design its pop-up**. Drag blocks (title, text, icon, button, switch, slider, value, picture, space, or a whole Roost card with its own settings) onto a live picture of the pop-up, drag them to move them, and tap one to set its words, icon, device, colour, how wide it is, and what it does when tapped. **Try it** opens the real pop-up right there. Needs Roost Cards 1.37.0 or newer.
+- **Simpler words** in the builder's side panel.
 - **Round screens** (a round TFT on an ESP32): new screen sizes Round 240, 360, 466 and 480, or turn on **Round screen** under Screen for your own size. The builder shows the circle, and the cards and bars stay inside it.
-- **On small screens cards are never cut off.** On a screen under 700 px (an ESP32 panel, a phone), a card too tall for its place is shown smaller, whole, on the wall and in the builder alike. Under Screen you can choose: Automatic, Gets smaller (always), or Scrolls inside.
-- **A bottom navigation bar can float over the cards.** Pick it in the bar's settings under "While the cards scroll": **Fixed, cards stop above it** (as before, with a little gap) or **Floats over the cards**, where the cards run on under the bar and can be scrolled up past it so nothing stays hidden, like the tab bar of a phone app.
+- **On small screens cards are never cut off.** On a screen under 700 px (an ESP32 panel, a phone), a card too tall for its place is shown smaller, whole, on the wall and in the builder alike. Under Screen, "If a card is too tall": Automatic, Shrink it, or Scroll inside.
+- **A bottom navigation bar can float over the cards.** Pick it in the bar's settings under "When the cards scroll": **Fixed, cards stop above it** (as before, with a little gap) or **Floats over the cards**, where the cards run on under the bar and can be scrolled up past it so nothing stays hidden, like the tab bar of a phone app.
 
 ## 0.6.0
 

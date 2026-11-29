@@ -9,7 +9,8 @@
     "frontend",
     "http",
     "panel_custom",
-    "lovelace"
+    "lovelace",
+    "websocket_api"
   ],
   "documentation": "https://github.com/HRadhi4/Roost-Builder",
   "integration_type": "service",
@@ -17,5 +18,5 @@
   "issue_tracker": "https://github.com/HRadhi4/Roost-Builder/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.6.0"
+  "version": "0.7.0"
 }
