@@ -60,8 +60,10 @@ Roost Builder is an integration: it adds the **Roost Builder** page to the sideb
 | --- | --- |
 | ![Roost Builder with two screens](docs/images/roost-builder.png) | ![Making a new screen](docs/images/roost-builder-new.png) |
 
+Roost Builder uses **[Roost Cards](https://github.com/HRadhi4/Roost-card)**, so install Roost Cards from HACS first.
+
 1. Open **Roost Builder** in the sidebar and press **New dashboard**.
-2. Give it a name (for example *Kitchen screen*), pick an icon and the screen it is for, and press **Create and open the builder**.
+2. Give it a name (for example *Kitchen screen*), pick an icon and the screen it is for. To start from one of your dashboards, choose it under **Start from**. Press **Create and open the builder**.
 3. Drag cards from the right onto the screen. Tap a card to change it; pull its yellow corner to resize.
 4. The **Roost Nav** navigation bar floats over the screen: drag it to a corner, a side, the top, the bottom or the middle (on the sides it becomes a rail).
 5. Press **Rotate** to arrange the tall (portrait) version.

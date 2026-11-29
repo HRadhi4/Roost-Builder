@@ -5,6 +5,11 @@
 - **New name: Roost Builder** (it was Roost Dashboard), with a new logo.
 - **Every card works inside the builder.** The Roost Builder page now loads Home Assistant's card tools and all your installed cards (Roost Cards too) by itself, so the card list, the little pictures, the cards on the screen and their settings all show, with their labels.
 - The little pictures fit their tiles. A card that only appears when needed (a pop-up, an alert) says so instead of showing an empty box.
+- **Start from one of your dashboards.** In **New dashboard**, choose **Start from → A copy of …**: its columns keep their share of the screen, each card gets the height it needs on the new fine grid, the navigation bar floats where it was, and a full-screen card turns on the wall screen. Your dashboard stays as it is.
+- **Roost Cards only.** The builder lists and uses the Roost Cards installed in Home Assistant, never Home Assistant's own cards. Without Roost Cards it says how to install them.
+- **Fine grid** (24 × 16) next to the simple one (12 × 8), in the **Screen** tab, for small strips and rows of buttons. Cards keep their places when you switch.
+- A side rail can run the full height of the screen, and a bar on an edge leaves room so it never covers a card (its own **Leave room** setting).
+- A card taller than its space scrolls inside it; one only a little taller spills into the gap instead of being cut.
 - **The navigation bar floats.** It keeps its own pill shape and sits on top of the screen instead of taking a space like a card. Drag it, or pick one of nine spots: the corners, the sides, the top, the bottom or the middle. On the left or right it becomes a rail down the side. Arrow keys move it between spots, and it can still be put in a space of its own if you prefer. A bar already placed on a screen floats at the spot nearest where it was.
 - Keys: **+** opens the list of cards ready to search, **Delete** removes the chosen card, **Esc** lets go of it and shows the Cards, Background and Screen tabs. Esc no longer closes the builder.
 - The builder keeps up with your devices while it is open.

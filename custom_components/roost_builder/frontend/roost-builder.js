@@ -1,6 +1,12 @@
 /* Roost Builder: build a wall screen by dragging cards onto it. GPL-3.0 licence. */
 const RD_VERSION = "0.4.0";
-const GRID = { land: { cols: 12, rows: 8 }, port: { cols: 8, rows: 12 } };
+// two grids: simple (12 × 8) and fine (24 × 16, for small strips and rows of buttons)
+const GRIDS = { simple: { land: { cols: 12, rows: 8 }, port: { cols: 8, rows: 12 } }, fine: { land: { cols: 24, rows: 16 }, port: { cols: 16, rows: 24 } } };
+const gridOf = (cfg) => GRIDS[cfg?.grid === "fine" ? "fine" : "simple"];
+// the grid of the screen open in the builder (one builder at a time)
+const GRID = { land: { ...GRIDS.simple.land }, port: { ...GRIDS.simple.port } };
+const unit = () => GRID.land.cols / 12; // 1 on the simple grid, 2 on the fine one
+const useGrid = (cfg) => { const g = gridOf(cfg); GRID.land = { ...g.land }; GRID.port = { ...g.port }; };
 const PRESETS = [
   ["auto", "This screen (found by itself)", 0, 0], ["echo5", "Echo Show 5", 960, 480], ["echo8", "Echo Show 8", 1280, 800], ["echo15", "Echo Show 15", 1920, 1080],
   ["shelly", "Shelly Wall Display", 720, 480], ["nspro", "Sonoff NSPanel Pro", 480, 480], ["esp480", "ESP32 screen 480 × 480", 480, 480], ["esp800", "ESP32 screen 800 × 480", 800, 480],
@@ -100,13 +106,22 @@ const flat = (cards, dir) => cards.filter((c) => c[dir] && !c.float);
 const floatBox = (card, at, W, H, gap) => {
   const a = SPOT_NAMES[at] ? at : "bottom", n = Math.max(1, (card?.items || []).length || 3), side = a === "left" || a === "right", m = Math.max(12, Number(gap) || 0);
   const lab = card?.show_labels !== false, bh = Math.max(44, Number(card?.bar_height) || 60);
-  const w = side ? bh + 20 : Math.min(W - 2 * m, n * (lab ? 104 : 72) + 24), h = side ? Math.min(H - 2 * m, n * (lab ? 86 : 64) + 24) : bh + 16;
+  const full = side && card?.rail_style === "full";
+  const w = side ? bh + 20 : Math.min(W - 2 * m, n * (lab ? 104 : 72) + 24), h = full ? H - 2 * m : side ? Math.min(H - 2 * m, n * (lab ? 86 : 64) + 24) : bh + 16;
   const col = a.includes("left") ? 0 : a.includes("right") ? 2 : 1, row = a.startsWith("top") ? 0 : a.startsWith("bottom") ? 2 : 1;
   return { l: [m, (W - w) / 2, W - w - m][col], t: [m, (H - h) / 2, H - h - m][row], w, h };
 };
 // a navigation bar placed in a space before it could float now floats, at the spot nearest where it was
-const floatNav = (x) => { if (x.float || !FLOATS.test(x.card?.type || "")) return x; x.float = true;
-  ["land", "port"].forEach((k) => { const p = x[k]; if (p) x[k] = { at: p.x == null ? "bottom" : spotAt(p.x + p.w / 2, p.y + p.h / 2, GRID[k].cols, GRID[k].rows) }; }); return x; };
+const floatNav = (x, grid = GRID) => { if (x.float || !FLOATS.test(x.card?.type || "")) return x; x.float = true;
+  ["land", "port"].forEach((k) => { const p = x[k]; if (p) x[k] = { at: p.x == null ? "bottom" : spotAt(p.x + p.w / 2, p.y + p.h / 2, grid[k].cols, grid[k].rows) }; }); return x; };
+// a bar on an edge (not a corner or the middle) leaves room, so it never covers a card ("leave room" in its settings)
+const roomFor = (cards, dir, W, H, gap) => {
+  const pad = { l: 0, r: 0, t: 0, b: 0 }, m = Math.max(12, Number(gap) || 0);
+  for (const x of cards) { const p = x[dir]; if (!x.float || !p || x.card?.push_content === false) continue;
+    const r = floatBox(x.card, p.at, W, H, gap), k = { left: "l", right: "r", top: "t", bottom: "b" }[p.at]; if (!k) continue;
+    pad[k] = Math.max(pad[k], (k === "l" || k === "r" ? r.w : r.h) + m); }
+  return pad;
+};
 const spotAt = (x, y, W, H) => { const col = x < W / 3 ? 0 : x > (2 * W) / 3 ? 2 : 1, row = y < H / 3 ? 0 : y > (2 * H) / 3 ? 2 : 1; return SPOTS[row * 3 + col][0]; };
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const freeSpot = (cards, dir, w, h, skip) => {
@@ -126,7 +141,7 @@ class RoostDashboard extends HTMLElement {
   static getConfigElement() { return document.createElement("roost-builder-screen-editor"); }
   static getStubConfig() { return { screen: { preset: "auto" }, gap: 12, cards: [] }; }
   constructor() { super(); this.attachShadow({ mode: "open" }); this._els = new Map(); }
-  setConfig(config) { if (!config) throw new Error("No settings"); this._raw = config; this._config = { gap: 12, ...config, cards: (config.cards || []).map((x) => floatNav(clone(x))) }; this._key = ""; this._draw(); }
+  setConfig(config) { if (!config) throw new Error("No settings"); this._raw = config; this._config = { gap: 12, ...config, cards: (config.cards || []).map((x) => floatNav(clone(x), gridOf(config))) }; this._key = ""; this._draw(); }
   set hass(h) { const was = !!this._hass?.user?.is_admin; this._hass = h; if (this._bld?.isConnected) this._bld.hass = h; this._els.forEach((v) => { try { v.el.hass = h; } catch (e) { /* skip */ } }); if (!!h?.user?.is_admin !== was) { this._key = ""; this._draw(); } }
 
   // opened from the screen itself (no need to go through the card's settings): what is saved goes straight into this dashboard
@@ -177,16 +192,16 @@ class RoostDashboard extends HTMLElement {
   _height() { const c = this._config; if (Number(c.height) > 0) return Number(c.height); const top = this.getBoundingClientRect().top; return Math.max(240, window.innerHeight - Math.max(0, top) - 8); }
   async _draw() {
     const c = this._config; if (!c || !this.isConnected) return;
-    const dir = this._dir(), g = GRID[dir], h = this._height(), W = this.clientWidth || window.innerWidth, key = `${dir}|${Math.round(h)}|${Math.round(W)}|${JSON.stringify(c)}`;
+    const dir = this._dir(), g = gridOf(c)[dir], h = this._height(), W = this.clientWidth || window.innerWidth, key = `${dir}|${Math.round(h)}|${Math.round(W)}|${JSON.stringify(c)}`;
     if (key === this._key) return; this._key = key;
     const admin = !!this._hass?.user?.is_admin;
-    const shown = c.cards.filter((x) => x[dir] && x.card);
+    const shown = c.cards.filter((x) => x[dir] && x.card), pad = roomFor(shown, dir, W, h, c.gap);
     const root = this.shadowRoot;
     wallMode(!!c.wall);
     root.innerHTML = `<style>:host{display:block;position:relative}.wrap{position:relative;overflow:hidden;height:${h}px}
       .bg,.sh,.nt{position:absolute;inset:0;pointer-events:none}.sh{background:#000;opacity:${bgShade(c.background)}}.nt{background:#000;opacity:0;transition:opacity .6s}
-      .g{position:relative;display:grid;box-sizing:border-box;height:${h}px;gap:${Number(c.gap) || 0}px;padding:${Number(c.gap) || 0}px;grid-template-columns:repeat(${g.cols},minmax(0,1fr));grid-template-rows:repeat(${g.rows},minmax(0,1fr))}
-      .c{min-width:0;min-height:0;display:flex}.c>*{flex:1;min-width:0;min-height:0}.f{position:absolute;z-index:2;display:flex}.f>*{flex:1;min-width:0;min-height:0}
+      .g{position:relative;display:grid;box-sizing:border-box;height:${h}px;gap:${Number(c.gap) || 0}px;padding:${pad.t + (Number(c.gap) || 0)}px ${pad.r + (Number(c.gap) || 0)}px ${pad.b + (Number(c.gap) || 0)}px ${pad.l + (Number(c.gap) || 0)}px;grid-template-columns:repeat(${g.cols},minmax(0,1fr));grid-template-rows:repeat(${g.rows},minmax(0,1fr))}
+      .c{min-width:0;min-height:0;display:flex;overflow:auto;scrollbar-width:none;border-radius:var(--ha-card-border-radius,12px)}.c::-webkit-scrollbar{display:none}.c>*{flex:1 0 auto;min-width:0;min-height:100%}.f{position:absolute;z-index:2;display:flex}.f>*{flex:1;min-width:0;min-height:0}
       .e{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;height:${h}px;font:16px sans-serif;color:var(--secondary-text-color,#777);text-align:center;padding:24px;box-sizing:border-box}
       .ob{min-height:52px;padding:0 24px;border-radius:16px;border:0;background:var(--primary-color,#5B3FE0);color:#fff;font:600 16px sans-serif;cursor:pointer}
       .pen{position:absolute;right:10px;bottom:10px;z-index:3;width:44px;height:44px;border-radius:22px;border:0;background:rgba(0,0,0,.35);color:#fff;font:20px sans-serif;cursor:pointer;opacity:.35;transition:opacity .12s}
@@ -208,6 +223,9 @@ class RoostDashboard extends HTMLElement {
       keep.set(x.id, rec); cell.appendChild(rec.el); if (x.float) wrap.insertBefore(cell, nt); else grid.appendChild(cell);
     }
     this._els = keep;
+    // a card only a little taller than its space spills into the gap instead of being cut; a much taller one scrolls
+    clearTimeout(this._fitT); this._fitT = setTimeout(() => grid.querySelectorAll(".c").forEach((cell) => { const o = cell.scrollHeight - cell.clientHeight;
+      cell.style.overflow = o > 0 && o <= Math.max(6, Number(c.gap) || 0) ? "visible" : ""; }), 1500);
   }
 }
 DEFS.push(["roost-builder-screen", RoostDashboard]);
@@ -235,11 +253,11 @@ class RoostDashboardEditor extends HTMLElement {
 DEFS.push(["roost-builder-screen-editor", RoostDashboardEditor]);
 
 // ------------------------------------------------------------------ the builder
-const BUILTIN = [["clock", "Clock", "Home Assistant's clock", null], ["weather-forecast", "Weather", "Now and the next days", "weather"], ["thermostat", "Thermostat", "An air conditioner", "climate"], ["media-control", "Media", "TV and speakers", "media_player"],
-  ["tile", "Tile", "One device", "light"], ["button", "Button", "One tap", "switch"], ["picture-entity", "Camera", "Live view", "camera"], ["entities", "List", "Several devices", "sensor"]];
+// only Roost Cards: the builder uses the Roost Cards installed in Home Assistant, never Home Assistant's own cards
+const isRoostCard = (type) => /^(custom:)?roost-/.test(type || "") && !/^(custom:)?roost-(dashboard|builder|atelier)/.test(type || "");
 class RoostDashboardBuilder extends HTMLElement {
   constructor() { super(); this.attachShadow({ mode: "open" }); this._dir = "land"; this._sel = null; this._tab = "cards"; this._undo = []; this._redo = []; this._live = new Map(); this._q = ""; }
-  set config(c) { this._cfg = clone({ gap: 12, screen: { preset: "auto" }, cards: [], ...c }); this._cfg.type = c.type || "custom:roost-builder-screen";
+  set config(c) { this._cfg = clone({ gap: 12, screen: { preset: "auto" }, cards: [], ...c }); useGrid(this._cfg); this._cfg.type = c.type || "custom:roost-builder-screen";
     this._cfg.cards.forEach((x) => { x.id ||= uid(); floatNav(x); }); }
   set hass(h) { this._hass = h; if (Date.now() - (this._ht || 0) > 3000) { this._ht = Date.now(); this._live.forEach((v) => { try { v.el.hass = h; } catch (e) { /* skip */ } }); try { if (this._ed?.isConnected) this._ed.hass = h; } catch (e) { /* skip */ } } }
   connectedCallback() {
@@ -257,7 +275,7 @@ class RoostDashboardBuilder extends HTMLElement {
   disconnectedCallback() { window.removeEventListener("resize", this._rs); window.removeEventListener("keydown", this._keys, true); this._ro?.disconnect(); }
   $(q) { return this.shadowRoot.querySelector(q); }
   _push() { this._undo.push(JSON.stringify(this._cfg)); if (this._undo.length > 60) this._undo.shift(); this._redo = []; }
-  _step(from, to) { if (!from.length) return; to.push(JSON.stringify(this._cfg)); this._cfg = JSON.parse(from.pop()); if (!this._cfg.cards.some((c) => c.id === this._sel)) this._sel = null; this._bar(); this._stage(); this._panel(); }
+  _step(from, to) { if (!from.length) return; to.push(JSON.stringify(this._cfg)); this._cfg = JSON.parse(from.pop()); useGrid(this._cfg); if (!this._cfg.cards.some((c) => c.id === this._sel)) this._sel = null; this._bar(); this._stage(); this._panel(); }
 
   _frame() {
     this.shadowRoot.innerHTML = `<style>
@@ -389,9 +407,9 @@ class RoostDashboardBuilder extends HTMLElement {
     const s = screenSize(this._cfg), W = this._dir === "land" ? s.w : s.h, H = this._dir === "land" ? s.h : s.w, st = this.$(".stage");
     // the screen fits the space it has: never wider than the window, and on a phone at least a usable height
     const aw = Math.max(120, (st.clientWidth || this.clientWidth || window.innerWidth) - 56), ah = Math.max(160, (st.clientHeight || window.innerHeight * 0.4) - 110);
-    const k = Math.min(aw / W, ah / H, 1.2), g = GRID[this._dir], gap = Number(this._cfg.gap) || 0;
-    const cw = (W - gap * (g.cols + 1)) / g.cols, ch = (H - gap * (g.rows + 1)) / g.rows;
-    return { W, H, k: Math.max(0.05, k), g, gap, cw, ch, name: s.name, px: (p) => ({ l: gap + p.x * (cw + gap), t: gap + p.y * (ch + gap), w: p.w * cw + (p.w - 1) * gap, h: p.h * ch + (p.h - 1) * gap }) };
+    const k = Math.min(aw / W, ah / H, 1.2), g = GRID[this._dir], gap = Number(this._cfg.gap) || 0, pad = roomFor(this._cfg.cards, this._dir, W, H, gap);
+    const cw = (W - pad.l - pad.r - gap * (g.cols + 1)) / g.cols, ch = (H - pad.t - pad.b - gap * (g.rows + 1)) / g.rows;
+    return { W, H, k: Math.max(0.05, k), g, gap, cw, ch, pad, name: s.name, px: (p) => ({ l: pad.l + gap + p.x * (cw + gap), t: pad.t + gap + p.y * (ch + gap), w: p.w * cw + (p.w - 1) * gap, h: p.h * ch + (p.h - 1) * gap }) };
   }
 
   async _stage() {
@@ -446,10 +464,8 @@ class RoostDashboardBuilder extends HTMLElement {
   // every card this Home Assistant has: custom ones say so themselves, plus a few of Home Assistant's own
   async _catalog() {
     const hass = this._hass, ids = Object.keys(hass?.states || {}), out = [];
-    for (const [t, name, desc, dom] of BUILTIN) { const id = dom ? ids.find((i) => i.startsWith(`${dom}.`)) : null; if (dom && !id) continue;
-      out.push({ name, desc, config: t === "entities" ? { type: t, entities: ids.filter((i) => i.startsWith("sensor.")).slice(0, 3) } : t === "weather-forecast" ? { type: t, entity: id, show_current: true, show_forecast: false, forecast_type: "daily" } : t === "clock" ? { type: t, clock_size: "large" } : dom ? { type: t, entity: id } : { type: t } }); }
     for (const cc of window.customCards || []) {
-      if (!cc?.type || /^roost-(dashboard|builder)/.test(cc.type)) continue;
+      if (!isRoostCard(cc?.type)) continue;
       let stub = {}; try { const cls = customElements.get(cc.type); if (cls?.getStubConfig) stub = (await cls.getStubConfig(hass, ids, ids)) || {}; } catch (e) { stub = {}; }
       out.push({ name: cc.name || cc.type, desc: cc.description || "", config: { ...stub, type: `custom:${cc.type}` } });
     }
@@ -460,7 +476,7 @@ class RoostDashboardBuilder extends HTMLElement {
     this._push(); const d = this._dir, o = d === "land" ? "port" : "land";
     const card = { id: uid(), card: clone(item.config), land: null, port: null };
     if (FLOATS.test(card.card.type || "")) { card.float = true; card[d] = { at: at ? spotAt(at.x + at.w / 2, at.y + at.h / 2, GRID[d].cols, GRID[d].rows) : "bottom" }; card[o] = { at: "bottom" }; }
-    else { card[d] = at ? { ...at } : freeSpot(this._cfg.cards, d, 4, 3); card[o] = freeSpot(this._cfg.cards, o, 4, 3); }
+    else { const u = unit(); card[d] = at ? { ...at } : freeSpot(this._cfg.cards, d, 4 * u, 3 * u); card[o] = freeSpot(this._cfg.cards, o, 4 * u, 3 * u); }
     this._cfg.cards.push(card); this._sel = card.id; this._bar(); this._stage(); this._panel();
   }
 
@@ -494,7 +510,7 @@ class RoostDashboardBuilder extends HTMLElement {
       <button class="btn bad" data-a="hide">Remove from this direction</button><button class="btn bad" data-a="del">Delete the card</button>`;
     const re = () => { this._bar(); this._stage(); this._panel(); };
     side.querySelector('[data-a="back"]').addEventListener("click", () => { this._sel = null; this._stage(); this._panel(); });
-    const spot = (k) => (sel.float ? { at: "bottom" } : freeSpot(this._cfg.cards, k, 4, 3, sel.id));
+    const spot = (k) => (sel.float ? { at: "bottom" } : freeSpot(this._cfg.cards, k, 4 * unit(), 3 * unit(), sel.id));
     side.querySelectorAll("[data-show]").forEach((b) => b.addEventListener("click", () => { this._push(); const k = b.dataset.show; sel[k] = sel[k] ? null : spot(k); if (!sel.land && !sel.port) sel[k] = spot(k); re(); }));
     side.querySelector("[data-float]")?.addEventListener("click", () => { this._push(); sel.float = !sel.float; if (!sel.float) delete sel.float;
       ["land", "port"].forEach((k) => { if (sel[k]) sel[k] = sel.float ? { at: "bottom" } : freeSpot(this._cfg.cards, k, GRID[k].cols, 1, sel.id); }); this._live.delete(sel.id); re(); });
@@ -549,7 +565,7 @@ class RoostDashboardBuilder extends HTMLElement {
       side.querySelector("input").addEventListener("input", (e) => { this._q = e.target.value.trim().toLowerCase(); this._gallery(side); });
     }
     const tiles = side.querySelector(".tiles");
-    tiles.innerHTML = this._cat ? list.map((x, i) => `<button class="tile" data-i="${i}"><span class="pv"></span><b>${esc(x.name)}</b><span class="d">${esc(x.desc)}</span></button>`).join("") || '<span style="color:var(--muted)">No card with that name.</span>' : '<span style="color:var(--muted)">Finding your cards…</span>';
+    tiles.innerHTML = this._cat ? list.map((x, i) => `<button class="tile" data-i="${i}"><span class="pv"></span><b>${esc(x.name)}</b><span class="d">${esc(x.desc)}</span></button>`).join("") || (this._cat.length ? '<span style="color:var(--muted)">No card with that name.</span>' : '<span style="color:var(--muted)">Roost Builder uses <b>Roost Cards</b>, and they are not installed. In HACS search for Roost Cards, download it, then open the builder again.</span>') : '<span style="color:var(--muted)">Finding your cards…</span>';
     // the little pictures are the real cards, made only when they scroll into view
     const io = new IntersectionObserver((es) => es.forEach(async (en) => { if (!en.isIntersecting) return; io.unobserve(en.target); const it = list[Number(en.target.dataset.i)]; if (!it) return;
       const el = await makeCard(it.config, this._hass, true), pv = en.target.querySelector(".pv"); if (!pv) return; pv.appendChild(el);
@@ -584,12 +600,20 @@ class RoostDashboardBuilder extends HTMLElement {
 
   _screenTab(tp) {
     const c = this._cfg, n = c.night || { on: false, from: "22:00", to: "06:00", level: 60 }, put = (fn) => { this._push(); fn(); this._bar(); this._stage(); this._screenTab(tp); };
-    tp.innerHTML = `<div class="box"><b>Space between cards</b><input type="range" min="0" max="28" value="${Number(c.gap) || 0}" data-g="1" aria-label="Space between cards"><span class="mu">${Number(c.gap) || 0} px</span></div>
+    tp.innerHTML = `<div class="box"><b>Grid</b><span class="seg" role="group" aria-label="Grid"><button data-grid="simple" aria-pressed="${c.grid !== "fine"}">Simple · 12 × 8</button><button data-grid="fine" aria-pressed="${c.grid === "fine"}">Fine · 24 × 16</button></span>
+        <span class="mu">The fine grid fits small strips and rows of buttons. Cards keep their places when you switch.</span></div>
+      <div class="box"><b>Space between cards</b><input type="range" min="0" max="28" value="${Number(c.gap) || 0}" data-g="1" aria-label="Space between cards"><span class="mu">${Number(c.gap) || 0} px</span></div>
       <div class="box"><button class="row" data-w="1" aria-pressed="${!!c.wall}"><span>Wall screen: hide Home Assistant's top bar and side bar on this page</span><b>${c.wall ? "On" : "Off"}</b></button>
         <span class="mu">They come back while you edit the dashboard.</span></div>
       <div class="box"><button class="row" data-n="1" aria-pressed="${!!n.on}"><span>Dim the screen at night</span><b>${n.on ? "On" : "Off"}</b></button>
         ${n.on ? `<div class="r3"><label class="fl">From<input type="time" value="${esc(n.from)}" data-t="from"></label><label class="fl">Until<input type="time" value="${esc(n.to)}" data-t="to"></label></div>
         <label class="fl">How dark <input type="range" min="10" max="95" value="${Number(n.level) || 60}" data-t="level"></label><span class="mu">A touch brightens it for half a minute.</span>` : ""}</div>`;
+    tp.querySelectorAll("[data-grid]").forEach((b) => b.addEventListener("click", () => { const to = b.dataset.grid; if ((c.grid === "fine" ? "fine" : "simple") === to) return;
+      put(() => { const f = to === "fine" ? 2 : 0.5; c.grid = to; if (to === "simple") delete c.grid;
+        c.cards.forEach((x) => ["land", "port"].forEach((k) => { const p = x[k]; if (!p || x.float) return; const g = GRIDS[to][k];
+          const nx = Math.min(g.cols - 1, Math.round(p.x * f)), ny = Math.min(g.rows - 1, Math.round(p.y * f));
+          x[k] = { x: nx, y: ny, w: Math.max(1, Math.min(g.cols - nx, Math.round(p.w * f))), h: Math.max(1, Math.min(g.rows - ny, Math.round(p.h * f))) }; }));
+        useGrid(c); }); }));
     const gi = tp.querySelector("[data-g]");
     gi.addEventListener("input", () => { c.gap = Number(gi.value); tp.querySelector(".box .mu").textContent = `${c.gap} px`; this._stage(); });
     gi.addEventListener("change", () => { this._undo.push(JSON.stringify({ ...c })); this._bar(); });
@@ -615,8 +639,8 @@ class RoostDashboardBuilder extends HTMLElement {
         ghost.style.left = `${ev.clientX}px`; ghost.style.top = `${ev.clientY}px`;
         const inn = this.$(".in"), r = inn.getBoundingClientRect(), G = this._G; at = null;
         if (ev.clientX > r.left && ev.clientX < r.right && ev.clientY > r.top && ev.clientY < r.bottom) {
-          const w = Math.min(4, G.g.cols), h = Math.min(3, G.g.rows);
-          at = { x: Math.max(0, Math.min(G.g.cols - w, Math.floor((ev.clientX - r.left) / G.k / (G.cw + G.gap)) - 1)), y: Math.max(0, Math.min(G.g.rows - h, Math.floor((ev.clientY - r.top) / G.k / (G.ch + G.gap)) - 1)), w, h };
+          const w = Math.min(4 * unit(), G.g.cols), h = Math.min(3 * unit(), G.g.rows);
+          at = { x: Math.max(0, Math.min(G.g.cols - w, Math.floor(((ev.clientX - r.left) / G.k - G.pad.l) / (G.cw + G.gap)) - 1)), y: Math.max(0, Math.min(G.g.rows - h, Math.floor(((ev.clientY - r.top) / G.k - G.pad.t) / (G.ch + G.gap)) - 1)), w, h };
           if (!ph) { ph = document.createElement("div"); ph.className = "ph"; inn.appendChild(ph); }
           const q = G.px(at); ph.style.cssText = `left:${q.l}px;top:${q.t}px;width:${q.w}px;height:${q.h}px`;
         } else if (ph) { ph.remove(); ph = null; }
@@ -642,6 +666,67 @@ const ICONS = ["mdi:monitor-dashboard", "mdi:tablet", "mdi:cellphone", "mdi:tele
 const slug = (t) => String(t || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30) || "screen";
 const isRoost = (conf) => SCREEN_TYPES.includes(conf?.views?.[0]?.cards?.[0]?.type);
 
+// ------------------------------------------------------------------ a screen copied from one of your dashboards
+// Each column of the dashboard keeps its share of the width; its cards are drawn once at that width to see how tall
+// they are, then placed on the fine grid. A navigation bar floats, and a full-screen card becomes the wall screen.
+const copyView = async (hass, view, preset) => {
+  const cfg = { type: "custom:roost-builder-screen", screen: { preset }, gap: 12, grid: "fine", cards: [] };
+  const { w: W, h: H } = screenSize(cfg), g = GRIDS.fine.land, gap = cfg.gap;
+  const bare = (c) => { const o = clone(c); delete o.grid_options; delete o.view_layout; return o; };
+  const secs = [];
+  for (const sec of view?.type === "sections" ? view.sections || [] : [{ column_span: 1, cards: view?.cards || [] }]) {
+    const keep = [];
+    for (const c of sec.cards || []) {
+      if (FLOATS.test(c?.type || "")) cfg.cards.push({ id: uid(), float: true, card: bare(c), land: { at: c.layout === "bar" ? "bottom" : "left" }, port: null });
+      else if (c?.type === "custom:roost-fullscreen") { if (c.hide_header !== false || c.hide_sidebar !== false) cfg.wall = true; }
+      else if (c && isRoostCard(c.type)) keep.push(c);
+      else if (c) cfg.skipped = (cfg.skipped || 0) + 1;
+    }
+    if (keep.length) secs.push({ span: Math.max(1, Number(sec.column_span) || 1), cards: keep });
+  }
+  const pad = roomFor(cfg.cards, "land", W, H, gap);
+  const cw = (W - pad.l - pad.r - gap * (g.cols + 1)) / g.cols, ch = (H - pad.t - pad.b - gap * (g.rows + 1)) / g.rows;
+  const px = (n) => n * cw + (n - 1) * gap;
+  const box = document.createElement("div"); box.dataset.roostScreen = "";
+  box.style.cssText = "position:fixed;left:-30000px;top:0;visibility:hidden;pointer-events:none";
+  (document.querySelector("home-assistant")?.shadowRoot || document.body).appendChild(box);
+  try {
+    const total = secs.reduce((a, x) => a + x.span, 0) || 1; let x0 = 0;
+    for (const [i, sec] of secs.entries()) {
+      const cols = i === secs.length - 1 ? g.cols - x0 : Math.max(1, Math.round((g.cols * sec.span) / total));
+      // each card drawn at its width, to see its share of the row and its height
+      const items = [];
+      for (const c of sec.cards) {
+        const el = await makeCard(bare(c), hass); let part = 1;
+        const go = c.grid_options?.columns ?? (() => { try { return el.getGridOptions?.()?.columns; } catch (e) { return undefined; } })();
+        if (typeof go === "number" && go > 0 && go < 12) part = go / 12;
+        const w = Math.max(1, Math.round(cols * part)), holder = document.createElement("div");
+        holder.style.cssText = `width:${px(w)}px;display:flex;flex-direction:column`; holder.appendChild(el); box.appendChild(holder);
+        items.push({ c, part, w, holder, el });
+      }
+      await new Promise((r) => setTimeout(r, 1800));
+      const rows = []; let row = [], used = 0;
+      for (const it of items) { if (used + it.part > 1.001 && row.length) { rows.push(row); row = []; used = 0; } row.push(it); used += it.part; }
+      if (row.length) rows.push(row);
+      const tallOf = (el) => Math.max(el.getBoundingClientRect().height, el.scrollHeight || 0, ...[...(el.shadowRoot?.children || [])].map((n) => n.getBoundingClientRect?.().height || 0)) || 80;
+      const tall = rows.map((r) => Math.max(1, Math.ceil((Math.max(...r.map((it) => tallOf(it.el))) + gap) / (ch + gap) - 0.2)));
+      // a column taller than the screen gives up height from its tallest card (that card scrolls); a shorter one lets its last card grow
+      let sum = tall.reduce((a, b) => a + b, 0);
+      while (sum > g.rows) { const k = tall.indexOf(Math.max(...tall)); if (tall[k] <= 2) break; tall[k]--; sum--; }
+      if (sum < g.rows && tall.length) tall[tall.length - 1] += g.rows - sum;
+      let y = 0;
+      rows.forEach((r, k) => {
+        const h = Math.min(tall[k], Math.max(1, g.rows - y)); let x = x0;
+        r.forEach((it, j) => { const w = j === r.length - 1 && used > 0.99 ? Math.max(1, x0 + cols - x) : Math.min(it.w, x0 + cols - x);
+          if (w > 0 && y < g.rows) cfg.cards.push({ id: uid(), card: bare(it.c), land: { x, y, w, h }, port: null }); x += w; });
+        y += h;
+      });
+      x0 += cols;
+    }
+  } finally { box.remove(); }
+  return cfg;
+};
+
 class RoostBuilderPanel extends HTMLElement {
   constructor() { super(); this.attachShadow({ mode: "open" }); this._list = null; this._form = null; this._ask = null; }
   set hass(h) { const first = !this._hass; this._hass = h; if (this._b?.isConnected) this._b.hass = h; if (first) { this._draw(); this._load(); } }
@@ -657,6 +742,13 @@ class RoostBuilderPanel extends HTMLElement {
       for (const d of dashes) {
         try { const conf = await h.callWS({ type: "lovelace/config", url_path: d.url_path }); if (isRoost(conf)) out.push({ ...d, card: conf.views[0].cards[0], conf }); } catch (e) { /* empty dashboard */ }
       }
+      // dashboards a new screen can start from (not Roost screens)
+      const src = [];
+      for (const d of [{ url_path: null, title: "Overview" }, ...dashes.filter((d) => d.url_path !== "lovelace")]) {
+        try { const conf = await h.callWS({ type: "lovelace/config", url_path: d.url_path }); if (isRoost(conf) || conf.strategy) continue;
+          (conf.views || []).forEach((v, i) => { if (v.type === "sections" ? (v.sections || []).length : (v.cards || []).length) src.push({ name: `${d.title}${conf.views.length > 1 ? ` › ${v.title || `Page ${i + 1}`}` : ""}`, view: v }); }); } catch (e) { /* no config */ }
+      }
+      this._src = src;
       this._list = out; this._err = "";
     } catch (e) { this._list = []; this._err = "Could not read your dashboards. Roost Builder needs an admin user."; }
     this._draw();
@@ -677,7 +769,7 @@ class RoostBuilderPanel extends HTMLElement {
     const h = this._hass, taken = new Set((await h.callWS({ type: "lovelace/dashboards/list" })).map((d) => d.url_path));
     let url = `roost-${slug(f.title)}`, n = 2; while (taken.has(url)) url = `roost-${slug(f.title)}-${n++}`;
     const d = await h.callWS({ type: "lovelace/dashboards/create", url_path: url, title: f.title, icon: f.icon, mode: "storage", show_in_sidebar: f.sidebar, require_admin: false });
-    const card = { type: "custom:roost-builder-screen", screen: { preset: f.preset }, gap: 12, cards: [] };
+    const from = this._src?.[Number(f.from)], card = from ? await copyView(h, from.view, f.preset) : { type: "custom:roost-builder-screen", screen: { preset: f.preset }, gap: 12, cards: [] };
     const rec = { ...d, url_path: url, title: f.title, conf: null };
     await this._saveTo(rec, card);
     this._form = null; await this._load();
@@ -726,9 +818,11 @@ class RoostBuilderPanel extends HTMLElement {
         <label>Name<input data-f="title" value="${esc(f.title)}" placeholder="Kitchen screen" maxlength="40"></label>
         <label>Icon<div class="icons">${ICONS.map((i) => `<button type="button" data-icon="${i}" aria-pressed="${f.icon === i}" aria-label="${esc(i.slice(4))}"><ha-icon icon="${i}"></ha-icon></button>`).join("")}</div></label>
         <label>Screen<select data-f="preset">${PRESETS.map((p) => `<option value="${p[0]}" ${p[0] === f.preset ? "selected" : ""}>${esc(p[1])}</option>`).join("")}</select></label>
+        <label>Start from<select data-f="from"><option value="">An empty screen</option>${(this._src || []).map((x, i) => `<option value="${i}" ${String(i) === String(f.from) ? "selected" : ""}>A copy of ${esc(x.name)}</option>`).join("")}</select></label>
+        ${f.from !== "" && f.from != null ? '<span class="lead" style="font-size:13px">Its cards are placed on the screen for you, the same way round. Your dashboard stays as it is.</span>' : ""}
         <label class="check"><input type="checkbox" data-f="sidebar" ${f.sidebar ? "checked" : ""}>Show it in the sidebar</label>
         ${f.err ? `<p class="err">${esc(f.err)}</p>` : ""}
-        <div class="row"><button class="btn main" data-make>Create and open the builder</button><button class="btn" data-cancel>Cancel</button></div></div>` : ""}
+        <div class="row"><button class="btn main" data-make ${f.busy ? "disabled" : ""}>${f.busy ? "Copying your dashboard…" : "Create and open the builder"}</button><button class="btn" data-cancel>Cancel</button></div></div>` : ""}
       ${list == null ? '<p class="lead">Loading your dashboards…</p>' : !list.length && !f ? `<div class="empty"><ha-icon icon="mdi:monitor-dashboard" style="--mdc-icon-size:40px"></ha-icon><div>No Roost dashboards yet.</div><button class="btn main" data-new><ha-icon icon="mdi:plus"></ha-icon>New dashboard</button></div>`
         : `<div class="grid">${list.map((d, i) => { const sz = screenSize(d.card), n = (d.card.cards || []).length;
           return `<div class="d"><div class="dh"><span class="ic"><ha-icon icon="${esc(d.icon || "mdi:monitor-dashboard")}"></ha-icon></span><div class="dt"><b>${esc(d.title)}</b><span>${esc(sz.name)} · ${n} card${n === 1 ? "" : "s"}</span></div></div>
@@ -737,12 +831,13 @@ class RoostBuilderPanel extends HTMLElement {
     </div>`;
     const q = (sel, fn) => r.querySelectorAll(sel).forEach((b) => b.addEventListener("click", fn));
     q("[data-menu]", () => this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })));
-    q("[data-new]", () => { this._form = { title: "", icon: ICONS[0], preset: "auto", sidebar: true }; this._draw(); r.querySelector('[data-f="title"]')?.focus(); });
+    q("[data-new]", () => { this._form = { title: "", icon: ICONS[0], preset: "auto", sidebar: true, from: "" }; this._draw(); r.querySelector('[data-f="title"]')?.focus(); });
     q("[data-cancel]", () => { this._form = null; this._draw(); });
     q("[data-icon]", (e) => { this._form.icon = e.currentTarget.dataset.icon; this._keep(); this._draw(); });
-    r.querySelectorAll("[data-f]").forEach((i) => i.addEventListener(i.type === "checkbox" ? "change" : "input", () => this._keep()));
+    r.querySelectorAll("[data-f]").forEach((i) => i.addEventListener(i.type === "checkbox" ? "change" : "input", () => { this._keep(); if (i.dataset.f === "from") this._draw(); }));
     q("[data-make]", async () => {
       this._keep(); const ff = this._form; if (!ff.title.trim()) { ff.err = "Give it a name, like Kitchen screen."; this._draw(); return; }
+      if (ff.from !== "") { ff.busy = true; this._draw(); }
       try { await this._create({ ...ff, title: ff.title.trim() }); } catch (e) { ff.err = `Could not create it: ${e?.message || e?.code || "unknown problem"}`; this._draw(); }
     });
     q("[data-edit]", (e) => { const d = list[+e.currentTarget.dataset.edit]; this._builder(d.card, (cfg) => this._saveTo(d, cfg)); });
