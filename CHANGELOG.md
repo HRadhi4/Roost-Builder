@@ -1,5 +1,9 @@
 # Changes
 
+## 0.7.2
+
+- Passes Home Assistant's own checks again (the ESP32 panel part now says it works together with ESPHome and the add-on system).
+
 ## 0.7.1
 
 - **Back and Menu buttons in the builder:** at the top left, **Back** leaves the builder and **Menu** opens Home Assistant's side menu. With changes not saved yet, both ask first: Save and leave, Leave without saving, or Stay here.
