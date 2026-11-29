@@ -1,5 +1,5 @@
 /* Roost Builder: build a wall screen by dragging cards onto it. GPL-3.0 licence. */
-const RD_VERSION = "0.5.1";
+const RD_VERSION = "0.6.0";
 // two grids: simple (12 × 8) and fine (24 × 16, for small strips and rows of buttons)
 const GRIDS = { simple: { land: { cols: 12, rows: 8 }, port: { cols: 8, rows: 12 } }, fine: { land: { cols: 24, rows: 16 }, port: { cols: 16, rows: 24 } } };
 const gridOf = (cfg) => GRIDS[cfg?.grid === "fine" ? "fine" : "simple"];
@@ -157,6 +157,41 @@ const roomFor = (cards, dir, W, H, gap) => {
 };
 const spotAt = (x, y, W, H) => { const col = x < W / 3 ? 0 : x > (2 * W) / 3 ? 2 : 1, row = y < H / 3 ? 0 : y > (2 * H) / 3 ? 2 : 1; return SPOTS[row * 3 + col][0]; };
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+// Cards never sit on each other: a card let go over another goes to the nearest free place of its size, and a card
+// pulled bigger stops at the largest size that still fits. Only when the screen is full does it stay (red outline).
+const placeNear = (cards, dir, p, skip, resize, p0) => {
+  const g = GRID[dir], used = flat(cards, dir).filter((c) => c.id !== skip).map((c) => c[dir]).filter(Boolean), free = (r) => !used.some((u) => overlap(u, r));
+  if (free(p)) return p;
+  if (resize) { let best = null; for (let w = p.w; w >= 1; w--) for (let h = p.h; h >= 1; h--) { const r = { ...p, w, h }; if (free(r) && (!best || w * h > best.w * best.h)) best = r; } return best || p0; }
+  let best = null, bd = Infinity;
+  for (let y = 0; y + p.h <= g.rows; y++) for (let x = 0; x + p.w <= g.cols; x++) { const r = { x, y, w: p.w, h: p.h }; if (!free(r)) continue; const dd = (x - p.x) ** 2 + (y - p.y) ** 2; if (dd < bd) { bd = dd; best = r; } }
+  return best || p;
+};
+// the first free place of a size on another screen's grid (not the one being edited)
+const freeIn = (cards, g, dir, w, h) => { w = Math.min(w, g.cols); h = Math.min(h, g.rows); const used = (cards || []).filter((c) => !c.float && c[dir]).map((c) => c[dir]);
+  for (let y = 0; y + h <= g.rows; y++) for (let x = 0; x + w <= g.cols; x++) { const r = { x, y, w, h }; if (!used.some((u) => overlap(u, r))) return r; } return { x: 0, y: 0, w, h }; };
+// the other screens made with Roost Builder, to copy a card to
+const builderScreens = async (hass) => {
+  const out = []; let list = []; try { list = await hass.callWS({ type: "lovelace/dashboards/list" }); } catch (e) { return out; }
+  for (const d of list) { if (d.mode !== "storage") continue; try { const c = await hass.callWS({ type: "lovelace/config", url_path: d.url_path });
+    if ((c?.views?.[0]?.cards || []).some((x) => SCREEN_TYPES.includes(x.type))) out.push({ url: d.url_path, title: d.title || d.url_path }); } catch (e) { /* not readable */ } }
+  return out;
+};
+const copyToScreen = async (hass, url, item, from) => {
+  const conf = await hass.callWS({ type: "lovelace/config", url_path: url }), v = conf.views[0], i = v.cards.findIndex((x) => SCREEN_TYPES.includes(x.type)), sc = v.cards[i];
+  const g = gridOf(sc), n = clone(item); n.id = uid(); delete n.locked;
+  // the same share of the screen, whichever grid the other screen uses
+  // the same share of the screen, whichever grid the other screen uses; on the first page with room for it, or a new page
+  const size = (k) => { const p = n[k], f = from?.[k] || g[k]; return [Math.max(1, Math.round((p.w * g[k].cols) / f.cols)), Math.max(1, Math.round((p.h * g[k].rows) / f.rows))]; };
+  const fits = (list) => ["land", "port"].every((k) => !n[k] || n.float || (() => { const [w, h] = size(k), r = freeIn(list, g[k], k, w, h); return !(list || []).some((c) => !c.float && c[k] && overlap(c[k], r)); })());
+  const pages = [sc.cards || [], ...(sc.pages || []).map((pg) => pg.cards || [])]; let at = pages.findIndex((list) => fits(list));
+  if (at < 0) { sc.pages = [...(sc.pages || []), { cards: (sc.cards || []).filter((c) => c.float && c.all_pages).map(clone) }]; at = sc.pages.length; pages.push(sc.pages[at - 1].cards); }
+  for (const k of ["land", "port"]) if (n[k] && !n.float) { const [w, h] = size(k); n[k] = freeIn(pages[at], g[k], k, w, h); }
+  if (at === 0) sc.cards = [...(sc.cards || []), n]; else sc.pages[at - 1] = { ...sc.pages[at - 1], cards: [...(sc.pages[at - 1].cards || []), n] };
+  v.cards[i] = sc;
+  await hass.callWS({ type: "lovelace/config/save", url_path: url, config: conf });
+  return at + 1;
+};
 const freeSpot = (cards, dir, w, h, skip) => {
   const g = GRID[dir], used = flat(cards, dir).filter((c) => c.id !== skip).map((c) => c[dir]);
   for (let y = 0; y + h <= g.rows; y++) for (let x = 0; x + w <= g.cols; x++) { const r = { x, y, w, h }; if (!used.some((u) => overlap(u, r))) return r; }
@@ -234,13 +269,13 @@ class RoostDashboard extends HTMLElement {
   static getConfigElement() { return document.createElement("roost-builder-screen-editor"); }
   static getStubConfig() { return { screen: { preset: "auto" }, gap: 12, cards: [] }; }
   constructor() { super(); this.attachShadow({ mode: "open" }); this._els = new Map(); }
-  setConfig(config) { if (!config) throw new Error("No settings"); this._raw = config; this._config = { gap: 12, ...config, cards: (config.cards || []).map((x) => floatNav(clone(x), gridOf(config))), pages: (config.pages || []).map((p) => ({ ...p, cards: (p?.cards || []).map((x) => floatNav(clone(x), gridOf(config))) })) }; this._key = ""; this._draw(); }
-  set hass(h) { const was = !!this._hass?.user?.is_admin; this._hass = h; if (this._bld?.isConnected) this._bld.hass = h; this._els.forEach((v) => { try { v.el.hass = h; } catch (e) { /* skip */ } }); if (!!h?.user?.is_admin !== was) { this._key = ""; this._draw(); } }
+  setConfig(config) { if (!config) throw new Error("No settings"); this._raw = config; if (this.isConnected) setTimeout(() => this._idle(), 0); this._config = { gap: 12, ...config, cards: (config.cards || []).map((x) => floatNav(clone(x), gridOf(config))), pages: (config.pages || []).map((p) => ({ ...p, cards: (p?.cards || []).map((x) => floatNav(clone(x), gridOf(config))) })) }; this._key = ""; this._draw(); }
+  set hass(h) { const was = !!this._hass?.user?.is_admin; this._hass = h; if (this._bld?.isConnected) this._bld.hass = h; this._els.forEach((v) => { try { v.el.hass = h; } catch (e) { /* skip */ } }); this._applyWhen(); if (!!h?.user?.is_admin !== was) { this._key = ""; this._draw(); } }
 
   // opened from the screen itself (no need to go through the card's settings): what is saved goes straight into this dashboard
   _openBuilder() {
     const b = this._bld = document.createElement("roost-builder-studio");
-    b.hass = this._hass; b.config = this._config;
+    b.hass = this._hass; b.config = this._config; b.draftKey = location.pathname.split("/")[1] || "lovelace";
     b.onsave = (cfg) => this._saveHere(cfg);
     mountBuilder(b);
   }
@@ -261,6 +296,8 @@ class RoostDashboard extends HTMLElement {
       this._key = ""; this._draw();
     }
   }
+  // cards set to show only sometimes come and go with the time, the person and the devices
+  _applyWhen() { if (!this._whens?.size) return; this.shadowRoot.querySelectorAll("[data-cid]").forEach((n) => { const ok = whenOk(this._whens.get(n.dataset.cid), this._hass); n.style.display = ok ? "" : "none"; }); }
   getCardSize() { return 12; }
   getGridOptions() { return { columns: "full", rows: "auto" }; }
   connectedCallback() {
@@ -270,11 +307,32 @@ class RoostDashboard extends HTMLElement {
     // #page-2 in an address (for example a button of the navigation bar) opens that page
     window.addEventListener("hashchange", this._hc = () => this._hash());
     window.addEventListener("roost-full-changed", this._fc = () => setTimeout(() => { this._key = ""; this._draw(); }, 120)); // the top bar came or went: the screen fits again
-    this._tick = setInterval(() => this._night(), 30000); this._draw();
+    this._tick = setInterval(() => { this._night(); this._applyWhen(); }, 30000); this._draw();
+    // any touch, key or mouse move counts as someone being there
+    this._act = () => { if (Date.now() - (this._actAt || 0) > 1000 || this.shadowRoot.querySelector(".saver:not([hidden])")) { this._actAt = Date.now(); this._idle(); } };
+    ["pointerdown", "keydown", "wheel", "touchstart"].forEach((t) => window.addEventListener(t, this._act, { passive: true, capture: true })); this._idle();
   }
-  disconnectedCallback() { this._ro?.disconnect(); window.removeEventListener("resize", this._rs); window.removeEventListener("location-changed", this._lc); window.removeEventListener("hashchange", this._hc); window.removeEventListener("roost-full-changed", this._fc); clearInterval(this._tick); wallMode(false); }
+  disconnectedCallback() { ["pointerdown", "keydown", "wheel", "touchstart"].forEach((t) => window.removeEventListener(t, this._act, { capture: true })); clearTimeout(this._idleT); clearInterval(this._svT); this._ro?.disconnect(); window.removeEventListener("resize", this._rs); window.removeEventListener("location-changed", this._lc); window.removeEventListener("hashchange", this._hc); window.removeEventListener("roost-full-changed", this._fc); clearInterval(this._tick); wallMode(false); }
   _hash() { const m = /^#page-(\d+)$/.exec(location.hash); if (m && this.goPage) this.goPage(Number(m[1]) - 1); }
   // dim at night; a touch brightens it for half a minute
+  // the screen saver: a big clock (on photos, if chosen) after a while untouched; a touch brings the cards back
+  _idle() {
+    const sv = this._config?.saver; clearTimeout(this._idleT); this._saverOff(); if (!sv?.after || this._bld?.isConnected) return;
+    this._idleT = setTimeout(() => this._saverOn(), Number(sv.after) * 60000);
+  }
+  _saverOn() {
+    const sv = this._config?.saver; if (!sv?.after || this._bld?.isConnected || !this.isConnected) return;
+    const root = this.shadowRoot; let el = root.querySelector(".saver");
+    if (!el) { el = document.createElement("div"); el.className = "saver"; el.innerHTML = '<div class="ph"></div><div class="sc"><b></b><span></span></div>'; root.appendChild(el);
+      el.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); this._idle(); }); }
+    const pics = String(sv.photos || "").split(/\n+/).map((x) => x.trim()).filter((x) => /^(\/local\/|https?:\/\/|\/media\/|\/api\/)/.test(x));
+    let k = 0; const ar = isAr(this._hass), loc = this._hass?.locale?.language || undefined;
+    const draw = () => { const d = new Date(); el.querySelector("b").textContent = d.toLocaleTimeString(loc, { hour: "numeric", minute: "2-digit" });
+      el.querySelector("span").textContent = d.toLocaleDateString(ar ? "ar" : loc, { weekday: "long", day: "numeric", month: "long" });
+      if (sv.look === "photos" && pics.length) { if (!(d.getSeconds() % 30) || !el.dataset.pic) { el.dataset.pic = "1"; el.querySelector(".ph").style.backgroundImage = `url("${pics[k++ % pics.length].replace(/"/g, "")}")`; } } };
+    draw(); clearInterval(this._svT); this._svT = setInterval(draw, 1000); el.hidden = false;
+  }
+  _saverOff() { clearInterval(this._svT); const el = this.shadowRoot?.querySelector(".saver"); if (el) el.hidden = true; }
   _night() {
     const sh = this.shadowRoot.querySelector(".nt"); if (!sh) return;
     const n = this._config.night, dark = isNight(n) && Date.now() > (this._wake || 0);
@@ -312,6 +370,9 @@ class RoostDashboard extends HTMLElement {
       .mk.numbers button{min-width:26px;height:22px;border-radius:11px;padding:0 6px;box-sizing:border-box}.mk.numbers button[aria-current=true]{background:var(--primary-color,#8B6CFF);color:#fff}
       .e{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;height:${H}px;font:16px sans-serif;color:var(--secondary-text-color,#777);text-align:center;padding:24px;box-sizing:border-box}
       .ob{min-height:52px;padding:0 24px;border-radius:16px;border:0;background:var(--primary-color,#5B3FE0);color:#fff;font:600 16px sans-serif;cursor:pointer}
+      .saver{position:fixed;inset:0;z-index:9999;background:#05060C;color:#fff;display:flex;align-items:flex-end;justify-content:flex-start;cursor:none}.saver[hidden]{display:none}
+      .saver .ph{position:absolute;inset:0;background:center/cover no-repeat;opacity:.85;transition:background-image .6s}.saver .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.65),transparent 55%)}
+      .saver .sc{position:relative;padding:6vmin;display:flex;flex-direction:column;gap:1vmin;font-family:Inter,system-ui,sans-serif}.saver b{font-size:18vmin;font-weight:300;line-height:1;letter-spacing:-.02em}.saver span{font-size:4vmin;opacity:.8}
       .pen{position:absolute;right:10px;bottom:${mark === "none" ? 10 : 36}px;z-index:4;width:44px;height:44px;border-radius:22px;border:0;background:rgba(0,0,0,.35);color:#fff;font:20px sans-serif;cursor:pointer;opacity:.35;transition:opacity .12s}
       .pen:hover,.pen:focus-visible{opacity:1}.note{font-size:14px;max-width:420px}</style>
       <div class="wrap"><div class="bg" style="${bgLayer(c.background)}"></div><div class="sh"></div>
@@ -328,14 +389,14 @@ class RoostDashboard extends HTMLElement {
     this.goPage = (i) => { const n = Math.max(0, Math.min(pages.length - 1, i)); const rtl = getComputedStyle(strip).direction === "rtl"; strip.scrollTo({ left: (rtl ? -1 : 1) * n * strip.clientWidth, behavior: "instant" }); this._page = n; mark1(); };
     strip.addEventListener("scroll", () => { cancelAnimationFrame(this._raf); this._raf = requestAnimationFrame(mark1); }, { passive: true });
     root.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => this.goPage(+b.dataset.go)));
-    const keep = new Map(), cells = [];
+    const keep = new Map(), cells = []; this._whens = new Map();
     for (const [pi, list] of pages.entries()) {
       const pg = root.querySelector(`[data-pg="${pi}"]`), grid = pg.querySelector(".g"), pad = roomFor(list.concat(shared), dir, W, h, gap);
       const mg = marginsOf(c); grid.style.padding = `${pad.t + gap + mg.t}px ${pad.r + gap + mg.r}px ${pad.b + gap + mg.b}px ${pad.l + gap + mg.l}px`;
       for (const x of list) {
         const p = x[dir], cell = document.createElement("div");
-        if (x.float) { const r = floatBox(x.card, p.at, W, h, c.gap); cell.className = "f"; cell.style.cssText = `left:${r.l}px;top:${r.t}px;width:${r.w}px;height:${r.h}px`; }
-        else { cell.className = x.own_height ? "c oh" : "c"; cell.style.gridArea = `${p.y + 1} / ${p.x + 1} / span ${p.h} / span ${p.w}`; if (Number(x.pad) > 0) cell.style.padding = `0 ${Number(x.pad)}px`; cells.push(cell); }
+        if (x.float) { const r = floatBox(x.card, p.at, W, h, c.gap); cell.className = "f"; if (x.when) { cell.dataset.cid = x.id; this._whens.set(x.id, x.when); } cell.style.cssText = `left:${r.l}px;top:${r.t}px;width:${r.w}px;height:${r.h}px`; }
+        else { cell.className = x.own_height ? "c oh" : "c"; if (x.when) { cell.dataset.cid = x.id; this._whens.set(x.id, x.when); } cell.style.gridArea = `${p.y + 1} / ${p.x + 1} / span ${p.h} / span ${p.w}`; if (Number(x.pad) > 0) cell.style.padding = `0 ${Number(x.pad)}px`; cells.push(cell); }
         const j = JSON.stringify(x.card); let rec = this._els.get(x.id);
         if (!rec || rec.j !== j) { rec = { j, el: await makeCard(x.card, this._hass) }; if (gen !== this._gen) return; this._els.set(x.id, rec); }
         keep.set(x.id, rec); cell.appendChild(rec.el); (x.float ? pg : grid).appendChild(cell);
@@ -347,7 +408,7 @@ class RoostDashboard extends HTMLElement {
       if (!rec || rec.j !== j) { rec = { j, el: await makeCard(x.card, this._hass) }; if (gen !== this._gen) return; this._els.set(x.id, rec); }
       keep.set(x.id, rec); cell.appendChild(rec.el); strip.after(cell);
     }
-    this._els = keep;
+    this._els = keep; this._applyWhen();
     const want = /^#page-(\d+)$/.exec(location.hash); this.goPage(want ? Number(want[1]) - 1 : this._page || 0);
     // a card only a little taller than its space spills into the gap instead of being cut; a much taller one scrolls,
     // or, when the screen is set to fit, gets smaller until it fits
@@ -374,7 +435,7 @@ class RoostDashboardEditor extends HTMLElement {
   }
   open() {
     const b = this._b = document.createElement("roost-builder-studio");
-    b.hass = this._hass; b.config = this._config;
+    b.hass = this._hass; b.config = this._config; b.draftKey = location.pathname.split("/")[1] || "lovelace";
     b.onsave = (cfg) => { this._config = cfg; this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: cfg }, bubbles: true, composed: true })); this._draw(); };
     mountBuilder(b);
   }
@@ -388,15 +449,15 @@ DEFS.push(["roost-builder-screen-editor", RoostDashboardEditor]);
 // ------------------------------------------------------------------ Arabic
 // When Home Assistant (or this screen's Roost language button) is set to Arabic, the builder speaks Arabic and runs
 // right to left. The cards keep the places you gave them on the screen; each card's own words follow Roost Cards.
-const AR = {"Arrange the cards":"ترتيب البطاقات","Colour of the chosen button": "لون الزر المختار", "Selected purple": "بنفسجي للمختار", "My own colours": "ألواني الخاصة", "Light or dark": "فاتح أو داكن", "The light's own colour": "لون الضوء نفسه", "Amber": "كهرماني", "Blue": "أزرق", "Coral": "مرجاني", "Green": "أخضر", "Pink": "وردي", "Purple": "بنفسجي", "Slate": "رمادي", "Teal": "فيروزي", "Real copy": "نسخة حقيقية", "Tablet copy": "نسخة الجهاز اللوحي","Roost Builder": "Roost Builder", "Undo": "تراجع", "Redo": "إعادة", "Cancel": "إلغاء", "Save": "حفظ", "Cancel: leave without saving": "إلغاء: الخروج دون حفظ", "Landscape": "أفقي", "Portrait": "عمودي", "Landscape: the screen is wide": "أفقي: الشاشة عريضة", "Portrait: the screen is tall": "عمودي: الشاشة طويلة", "Rotate: make the other direction from this one": "تدوير: اصنع الاتجاه الآخر من هذا", "Screen direction": "اتجاه الشاشة", "Arrange": "ترتيب", "Arrange…": "ترتيب…", "Half + half": "نصف + نصف", "Add a page": "إضافة صفحة", "Delete this page": "حذف هذه الصفحة", "Tap again to delete this page": "اضغط مرة أخرى لحذف هذه الصفحة", "Pages": "الصفحات", "Tap a card to change it, or drag one in from the list.": "اضغط على بطاقة لتغييرها، أو اسحب واحدة من القائمة.", "Drag to move it · pull the yellow corner to resize it.": "اسحب لتحريكها · اسحب الزاوية الصفراء لتغيير حجمها.", "Drag the bar to a corner, a side or the middle.": "اسحب الشريط إلى زاوية أو جانب أو الوسط.", "Ctrl or Shift and tap to choose more cards.": "Ctrl أو Shift مع الضغط لاختيار بطاقات أكثر.", "add": "إضافة", "remove": "إزالة", "let go": "إلغاء التحديد", "choose several": "اختيار عدة بطاقات", "Select card": "اختيار البطاقة", "Resize": "تغيير الحجم", "Cards": "البطاقات", "Background": "الخلفية", "Screen": "الشاشة", "Search cards": "ابحث عن بطاقة", "No card with that name.": "لا توجد بطاقة بهذا الاسم.", "Finding your cards…": "جارٍ البحث عن بطاقاتك…", "Drag a card onto the screen, or tap it to place it in the first free space.": "اسحب بطاقة إلى الشاشة، أو اضغط عليها لوضعها في أول مكان فارغ.", "Drag a card from the list onto the screen, or tap it.": "اسحب بطاقة من القائمة إلى الشاشة، أو اضغط عليها.", "This card shows only when it is needed": "تظهر هذه البطاقة فقط عند الحاجة", "This card could not be shown": "تعذر عرض هذه البطاقة", "Back to all cards": "العودة إلى كل البطاقات", "Where should it show?": "أين تظهر؟", "When the screen is wide (landscape)": "عندما تكون الشاشة عريضة (أفقي)", "When the screen is tall (portrait)": "عندما تكون الشاشة طويلة (عمودي)", "Shown": "ظاهرة", "Hidden": "مخفية", "On": "تشغيل", "Off": "إيقاف", "Keeps its own height (does not stretch to fill its space)": "تحتفظ بارتفاعها (لا تتمدد لتملأ مكانها)", "Size": "الحجم", "Smaller": "أصغر", "Bigger": "أكبر", "Fill the free space around it": "املأ المساحة الفارغة حولها", "Settings of this card": "إعدادات هذه البطاقة", "Duplicate": "نسخ", "Remove from landscape only": "إزالة من الوضع الأفقي فقط", "Remove from portrait only": "إزالة من الوضع العمودي فقط", "Delete the card": "حذف البطاقة", "No settings": "لا توجد إعدادات", "This card has no settings form. You can still change it later from Home Assistant's own editor.": "ليس لهذه البطاقة نموذج إعدادات. يمكنك تغييرها لاحقاً من محرر Home Assistant.", "Floating over the screen": "عائم فوق الشاشة", "It keeps its own shape and sits on top of the cards. Drag it, or pick a spot below.": "يحتفظ بشكله ويبقى فوق البطاقات. اسحبه أو اختر مكاناً بالأسفل.", "It takes a space on the screen like a card.": "يأخذ مكاناً على الشاشة مثل البطاقة.", "Where it floats": "مكانه", "Show it on every page (it stays still while you swipe)": "أظهره في كل الصفحات (يبقى ثابتاً أثناء التمرير)", "Top left": "أعلى اليسار", "Top": "أعلى", "Top right": "أعلى اليمين", "Left": "يسار", "Middle": "الوسط", "Right": "يمين", "Bottom left": "أسفل اليسار", "Bottom": "أسفل", "Bottom right": "أسفل اليمين", "Left: a rail down the side.": "يسار: شريط على طول الجانب.", "Right: a rail down the side.": "يمين: شريط على طول الجانب.", "Move up": "تحريك للأعلى", "Move down": "تحريك للأسفل", "Take it out": "إخراجها", "Take it out of the group": "إخراجها من المجموعة", "Split into separate cards": "فصلها إلى بطاقات منفصلة", "Stretch the cards to share the group's space": "مدّ البطاقات لتتقاسم مساحة المجموعة", "Each card is stretched to an even share.": "كل بطاقة ممدودة بحصة متساوية.", "Each card keeps its own height, as on a dashboard.": "كل بطاقة تحتفظ بارتفاعها، كما في لوحة التحكم.", "Take its cards out into the group around it": "أخرج بطاقاتها إلى المجموعة المحيطة بها", "Keep them together: they move as one and share its space evenly, and their sizes follow when you resize it.": "اجمعها معاً: تتحرك كقطعة واحدة وتتقاسم مساحتها بالتساوي، وتتبع أحجامها عند تغيير الحجم.", "Hold Ctrl or Shift and tap another card to choose it too.": "اضغط Ctrl أو Shift مع الضغط على بطاقة أخرى لاختيارها أيضاً.", "Keep in one row": "اجمعها في صف واحد", "Keep in one column": "اجمعها في عمود واحد", "Keep in a grid": "اجمعها في شبكة", "Keep in one swipe card": "اجمعها في بطاقة سحب واحدة", "A grid puts them in rows and columns. A swipe card shows one at a time: swipe to the next.": "الشبكة تضعها في صفوف وأعمدة. بطاقة السحب تعرض واحدة في كل مرة: اسحب للتالية.", "Let go of them": "إلغاء تحديدها", "Delete this card": "حذف هذه البطاقة", "What is behind the cards.": "ما يظهر خلف البطاقات.", "Home Assistant's": "خلفية Home Assistant", "One colour": "لون واحد", "A picture": "صورة", "Night sky": "سماء الليل", "Dusk": "الغروب", "Ocean": "المحيط", "Forest": "الغابة", "Sand": "الرمل", "Cloud": "الغيم", "Darker so cards stand out": "أغمق لتبرز البطاقات", "How dark": "درجة التعتيم", "Softer (blur)": "أنعم (ضبابية)", "Colour": "اللون", "Picture address": "عنوان الصورة", "/local/wall.jpg or https://…": "‎/local/wall.jpg أو https://…", "Grid": "الشبكة", "Simple · 12 × 8": "بسيطة · 12 × 8", "Fine · 24 × 16": "دقيقة · 24 × 16", "The fine grid fits small strips and rows of buttons. Cards keep their places when you switch.": "الشبكة الدقيقة تناسب الأشرطة الصغيرة وصفوف الأزرار. البطاقات تبقى في أماكنها عند التبديل.", "Page marker": "مؤشر الصفحات", "Dots": "نقاط", "Lines": "خطوط", "Numbers": "أرقام", "None": "بدون", "Fit to the screen: nothing scrolls, a card too tall for its space gets smaller": "ملاءمة الشاشة: لا شيء يتمرر، والبطاقة الأطول من مكانها تصغر", "Every card is shown whole in its space.": "كل بطاقة تظهر كاملة في مكانها.", "A card taller than its space scrolls inside it.": "البطاقة الأطول من مكانها تتمرر داخله.", "Space between cards": "المسافة بين البطاقات", "Wall screen: hide Home Assistant's top bar and side bar on this page": "شاشة حائط: إخفاء الشريط العلوي والجانبي لـ Home Assistant في هذه الصفحة", "They come back while you edit the dashboard.": "يعودان أثناء تعديل اللوحة.", "To get them back, tap the full screen button on this screen.": "لإعادتهما، اضغط زر ملء الشاشة في هذه الشاشة.", "A small button lets you get them back. Where should it sit?": "زر صغير يعيدهما. أين يكون؟", "Exit button": "زر الخروج", "Dim the screen at night": "تعتيم الشاشة ليلاً", "From": "من", "Until": "حتى", "A touch brightens it for half a minute.": "لمسة تضيئها لنصف دقيقة.", "Even grid": "شبكة متساوية", "Tablet": "جهاز لوحي", "Phone": "هاتف", "My own size": "مقاس خاص", "Width": "العرض", "Height": "الارتفاع", "Make a wall screen by dragging cards onto it. Each screen is its own dashboard in the sidebar: open it on the tablet, Echo Show or wall panel it is for.": "اصنع شاشة حائط بسحب البطاقات إليها. كل شاشة لوحة مستقلة في الشريط الجانبي: افتحها على الجهاز اللوحي أو Echo Show أو لوحة الحائط المخصصة لها.", "New dashboard": "لوحة جديدة", "Edit in Roost Builder": "تعديل في Roost Builder", "Open the dashboard": "فتح اللوحة", "Delete the dashboard": "حذف اللوحة", "Tap again to delete": "اضغط مرة أخرى للحذف", "Loading your dashboards…": "جارٍ تحميل لوحاتك…", "No Roost dashboards yet.": "لا توجد لوحات Roost بعد.", "Could not delete it.": "تعذر الحذف.", "Could not read your dashboards. Roost Builder needs an admin user.": "تعذرت قراءة لوحاتك. يحتاج Roost Builder إلى مستخدم مسؤول.", "Name": "الاسم", "Icon": "الأيقونة", "Start from": "البدء من", "An empty screen": "شاشة فارغة", "Show it in the sidebar": "إظهارها في الشريط الجانبي", "Create and open the builder": "إنشاء وفتح المصمم", "Give it a name, like Kitchen screen.": "أعطها اسماً، مثل شاشة المطبخ.", "Kitchen screen": "شاشة المطبخ", "Menu": "القائمة", "This screen is empty.": "هذه الشاشة فارغة.", "Open Roost Builder": "فتح Roost Builder", "Ask the person who looks after Home Assistant to set it up.": "اطلب من المسؤول عن Home Assistant إعدادها.", "Could not save here. Open this card's settings with the pencil at the top and press “Open the builder”.": "تعذر الحفظ هنا. افتح إعدادات هذه البطاقة بالقلم في الأعلى واضغط «فتح المصمم».", "Open the builder": "فتح المصمم", "Roost Builder screen": "شاشة Roost Builder"};
-const AR_RX = [[/^(\d+) cards? chosen$/, "تم اختيار $1 بطاقة"],[/^Delete these (\d+) cards$/, "حذف هذه البطاقات ($1)"],[/^A column of (\d+) cards$/, "عمود من $1 بطاقات"],[/^A row of (\d+) cards$/, "صف من $1 بطاقات"],[/^A grid of (\d+) cards$/, "شبكة من $1 بطاقات"],[/^(.+) inside this one\.$/, "$1 داخل هذه المجموعة."],[/^Page (\d+)$/, "الصفحة $1"],[/^(\d+) wide · (\d+) tall, of (\d+) × (\d+)\.$/, "العرض $1 · الارتفاع $2، من $3 × $4."],[/^Landscape shows (\d+) · portrait shows (\d+)\.$/, "الأفقي يعرض $1 · العمودي يعرض $2."],[/^A copy of (.+)$/, "نسخة من $1"],[/^This screen \(found by itself\)$/, "هذه الشاشة (تم التعرف عليها تلقائياً)"],[/^This screen \(found by itself\) · (\d+) cards?$/, "هذه الشاشة (تم التعرف عليها تلقائياً) · $1 بطاقة"],[/^Tablet · (\d+) cards?$/, "جهاز لوحي · $1 بطاقة"],[/^Phone · (\d+) cards?$/, "هاتف · $1 بطاقة"],[/^Tablet · (\d+ × \d+)$/, "جهاز لوحي · $1"],[/^Phone · (\d+ × \d+)$/, "هاتف · $1"],[/^My own size · (\d+ × \d+)$/, "مقاس خاص · $1"],[/^(\d+) px$/, "$1 بكسل"],[/^Could not create it: (.+)$/, "تعذر الإنشاء: $1"]];
+const AR = {"Make the panel bigger or smaller":"تكبير اللوحة أو تصغيرها","Screen saver":"شاشة التوقف","When nobody touches the screen for a while, it shows a big clock. A touch brings the cards back.":"عندما لا يلمس أحد الشاشة لفترة، تظهر ساعة كبيرة. لمسة تعيد البطاقات.","2 min":"دقيقتان","5 min":"5 دقائق","10 min":"10 دقائق","30 min":"30 دقيقة","Look":"الشكل","Clock":"ساعة","Clock on photos":"ساعة على صور","Photos, one address a line":"الصور، عنوان في كل سطر","They change every 30 seconds.":"تتغير كل 30 ثانية.","When it shows":"متى تظهر","Always":"دائماً","At some hours":"في ساعات معيّنة","For some people":"لأشخاص معيّنين","When a device is…":"عندما يكون جهاز…","Across midnight works too.":"تعمل عبر منتصف الليل أيضاً.","No people with a sign-in yet.":"لا يوجد أشخاص لهم حساب دخول بعد.","It shows when one of them is signed in on the screen.":"تظهر عندما يكون أحدهم مسجلاً الدخول على الشاشة.","Device":"الجهاز","Is":"يكون","Is not":"لا يكون","In the builder it is always shown, with a small clock badge.":"في المصمم تظهر دائماً، مع شارة ساعة صغيرة.","Ready-made":"جاهزة","Made for you":"مصممة لك","From my rooms":"من غرفي","From a file":"من ملف","Copy a dashboard":"نسخ لوحة","Home overview":"نظرة على المنزل","Kitchen":"المطبخ","Entrance":"المدخل","Bedroom":"غرفة النوم","Majlis":"المجلس","Its cards use your own devices, from the room with that name when you have one. You can change anything in the builder.":"تستخدم بطاقاتها أجهزتك، من الغرفة التي تحمل هذا الاسم إن وجدت. يمكنك تغيير أي شيء في المصمم.","Pick the rooms. Each gets half the screen: the room, its switches, and its AC, curtain or TV. Two rooms a page.":"اختر الغرف. لكل غرفة نصف الشاشة: الغرفة، ومفاتيحها، ومكيفها أو ستارتها أو تلفازها. غرفتان في كل صفحة.","No rooms (areas) in Home Assistant yet.":"لا توجد غرف (مناطق) في Home Assistant بعد.","The file":"الملف","Making your screen…":"جارٍ إنشاء شاشتك…","Save it as a file, to keep or share":"احفظها كملف، للاحتفاظ بها أو مشاركتها","Pick at least one room.":"اختر غرفة واحدة على الأقل.","Choose a Roost Builder screen file.":"اختر ملف شاشة Roost Builder.","This is not a Roost Builder screen file.":"هذا ليس ملف شاشة Roost Builder.","Move or copy":"نقل أو نسخ","Move it to":"انقلها إلى","Choose a page":"اختر صفحة","A new page":"صفحة جديدة","Copy it to another screen":"انسخها إلى شاشة أخرى","Choose a screen":"اختر شاشة","No other screens yet":"لا توجد شاشات أخرى بعد","Finding your screens…":"جارٍ البحث عن شاشاتك…","Make it from portrait":"اصنعها من الوضع العمودي","Make it from landscape":"اصنعها من الوضع الأفقي","This tall screen is empty":"هذه الشاشة الطويلة فارغة","This wide screen is empty":"هذه الشاشة العريضة فارغة","Your cards are laid out for you. You can change anything after.":"تُرتّب بطاقاتك لك. يمكنك تغيير أي شيء بعدها.","Go back":"رجوع","Save anyway":"حفظ على أي حال","On the wall they would ask you to choose one. Tap a card to fix it, or save anyway.":"على الحائط ستطلب منك اختيار جهاز. اضغط على بطاقة لإصلاحها، أو احفظ على أي حال.","1 card still needs a device":"بطاقة واحدة ما زالت تحتاج جهازاً","Locked: it cannot be moved or resized by accident":"مقفلة: لا يمكن تحريكها أو تغيير حجمها بالخطأ","Arrange the cards":"ترتيب البطاقات","Colour of the chosen button": "لون الزر المختار", "Selected purple": "بنفسجي للمختار", "My own colours": "ألواني الخاصة", "Light or dark": "فاتح أو داكن", "The light's own colour": "لون الضوء نفسه", "Amber": "كهرماني", "Blue": "أزرق", "Coral": "مرجاني", "Green": "أخضر", "Pink": "وردي", "Purple": "بنفسجي", "Slate": "رمادي", "Teal": "فيروزي", "Real copy": "نسخة حقيقية", "Tablet copy": "نسخة الجهاز اللوحي","Roost Builder": "Roost Builder", "Undo": "تراجع", "Redo": "إعادة", "Cancel": "إلغاء", "Save": "حفظ", "Cancel: leave without saving": "إلغاء: الخروج دون حفظ", "Landscape": "أفقي", "Portrait": "عمودي", "Landscape: the screen is wide": "أفقي: الشاشة عريضة", "Portrait: the screen is tall": "عمودي: الشاشة طويلة", "Rotate: make the other direction from this one": "تدوير: اصنع الاتجاه الآخر من هذا", "Screen direction": "اتجاه الشاشة", "Arrange": "ترتيب", "Arrange…": "ترتيب…", "Half + half": "نصف + نصف", "Add a page": "إضافة صفحة", "Delete this page": "حذف هذه الصفحة", "Tap again to delete this page": "اضغط مرة أخرى لحذف هذه الصفحة", "Pages": "الصفحات", "Tap a card to change it, or drag one in from the list.": "اضغط على بطاقة لتغييرها، أو اسحب واحدة من القائمة.", "Drag to move it · pull the yellow corner to resize it.": "اسحب لتحريكها · اسحب الزاوية الصفراء لتغيير حجمها.", "Drag the bar to a corner, a side or the middle.": "اسحب الشريط إلى زاوية أو جانب أو الوسط.", "Ctrl or Shift and tap to choose more cards.": "Ctrl أو Shift مع الضغط لاختيار بطاقات أكثر.", "add": "إضافة", "remove": "إزالة", "let go": "إلغاء التحديد", "choose several": "اختيار عدة بطاقات", "Select card": "اختيار البطاقة", "Resize": "تغيير الحجم", "Cards": "البطاقات", "Background": "الخلفية", "Screen": "الشاشة", "Search cards": "ابحث عن بطاقة", "No card with that name.": "لا توجد بطاقة بهذا الاسم.", "Finding your cards…": "جارٍ البحث عن بطاقاتك…", "Drag a card onto the screen, or tap it to place it in the first free space.": "اسحب بطاقة إلى الشاشة، أو اضغط عليها لوضعها في أول مكان فارغ.", "Drag a card from the list onto the screen, or tap it.": "اسحب بطاقة من القائمة إلى الشاشة، أو اضغط عليها.", "This card shows only when it is needed": "تظهر هذه البطاقة فقط عند الحاجة", "This card could not be shown": "تعذر عرض هذه البطاقة", "Back to all cards": "العودة إلى كل البطاقات", "Where should it show?": "أين تظهر؟", "When the screen is wide (landscape)": "عندما تكون الشاشة عريضة (أفقي)", "When the screen is tall (portrait)": "عندما تكون الشاشة طويلة (عمودي)", "Shown": "ظاهرة", "Hidden": "مخفية", "On": "تشغيل", "Off": "إيقاف", "Keeps its own height (does not stretch to fill its space)": "تحتفظ بارتفاعها (لا تتمدد لتملأ مكانها)", "Size": "الحجم", "Smaller": "أصغر", "Bigger": "أكبر", "Fill the free space around it": "املأ المساحة الفارغة حولها", "Settings of this card": "إعدادات هذه البطاقة", "Duplicate": "نسخ", "Remove from landscape only": "إزالة من الوضع الأفقي فقط", "Remove from portrait only": "إزالة من الوضع العمودي فقط", "Delete the card": "حذف البطاقة", "No settings": "لا توجد إعدادات", "This card has no settings form. You can still change it later from Home Assistant's own editor.": "ليس لهذه البطاقة نموذج إعدادات. يمكنك تغييرها لاحقاً من محرر Home Assistant.", "Floating over the screen": "عائم فوق الشاشة", "It keeps its own shape and sits on top of the cards. Drag it, or pick a spot below.": "يحتفظ بشكله ويبقى فوق البطاقات. اسحبه أو اختر مكاناً بالأسفل.", "It takes a space on the screen like a card.": "يأخذ مكاناً على الشاشة مثل البطاقة.", "Where it floats": "مكانه", "Show it on every page (it stays still while you swipe)": "أظهره في كل الصفحات (يبقى ثابتاً أثناء التمرير)", "Top left": "أعلى اليسار", "Top": "أعلى", "Top right": "أعلى اليمين", "Left": "يسار", "Middle": "الوسط", "Right": "يمين", "Bottom left": "أسفل اليسار", "Bottom": "أسفل", "Bottom right": "أسفل اليمين", "Left: a rail down the side.": "يسار: شريط على طول الجانب.", "Right: a rail down the side.": "يمين: شريط على طول الجانب.", "Move up": "تحريك للأعلى", "Move down": "تحريك للأسفل", "Take it out": "إخراجها", "Take it out of the group": "إخراجها من المجموعة", "Split into separate cards": "فصلها إلى بطاقات منفصلة", "Stretch the cards to share the group's space": "مدّ البطاقات لتتقاسم مساحة المجموعة", "Each card is stretched to an even share.": "كل بطاقة ممدودة بحصة متساوية.", "Each card keeps its own height, as on a dashboard.": "كل بطاقة تحتفظ بارتفاعها، كما في لوحة التحكم.", "Take its cards out into the group around it": "أخرج بطاقاتها إلى المجموعة المحيطة بها", "Keep them together: they move as one and share its space evenly, and their sizes follow when you resize it.": "اجمعها معاً: تتحرك كقطعة واحدة وتتقاسم مساحتها بالتساوي، وتتبع أحجامها عند تغيير الحجم.", "Hold Ctrl or Shift and tap another card to choose it too.": "اضغط Ctrl أو Shift مع الضغط على بطاقة أخرى لاختيارها أيضاً.", "Keep in one row": "اجمعها في صف واحد", "Keep in one column": "اجمعها في عمود واحد", "Keep in a grid": "اجمعها في شبكة", "Keep in one swipe card": "اجمعها في بطاقة سحب واحدة", "A grid puts them in rows and columns. A swipe card shows one at a time: swipe to the next.": "الشبكة تضعها في صفوف وأعمدة. بطاقة السحب تعرض واحدة في كل مرة: اسحب للتالية.", "Let go of them": "إلغاء تحديدها", "Delete this card": "حذف هذه البطاقة", "What is behind the cards.": "ما يظهر خلف البطاقات.", "Home Assistant's": "خلفية Home Assistant", "One colour": "لون واحد", "A picture": "صورة", "Night sky": "سماء الليل", "Dusk": "الغروب", "Ocean": "المحيط", "Forest": "الغابة", "Sand": "الرمل", "Cloud": "الغيم", "Darker so cards stand out": "أغمق لتبرز البطاقات", "How dark": "درجة التعتيم", "Softer (blur)": "أنعم (ضبابية)", "Colour": "اللون", "Picture address": "عنوان الصورة", "/local/wall.jpg or https://…": "‎/local/wall.jpg أو https://…", "Grid": "الشبكة", "Simple · 12 × 8": "بسيطة · 12 × 8", "Fine · 24 × 16": "دقيقة · 24 × 16", "The fine grid fits small strips and rows of buttons. Cards keep their places when you switch.": "الشبكة الدقيقة تناسب الأشرطة الصغيرة وصفوف الأزرار. البطاقات تبقى في أماكنها عند التبديل.", "Page marker": "مؤشر الصفحات", "Dots": "نقاط", "Lines": "خطوط", "Numbers": "أرقام", "None": "بدون", "Fit to the screen: nothing scrolls, a card too tall for its space gets smaller": "ملاءمة الشاشة: لا شيء يتمرر، والبطاقة الأطول من مكانها تصغر", "Every card is shown whole in its space.": "كل بطاقة تظهر كاملة في مكانها.", "A card taller than its space scrolls inside it.": "البطاقة الأطول من مكانها تتمرر داخله.", "Space between cards": "المسافة بين البطاقات", "Wall screen: hide Home Assistant's top bar and side bar on this page": "شاشة حائط: إخفاء الشريط العلوي والجانبي لـ Home Assistant في هذه الصفحة", "They come back while you edit the dashboard.": "يعودان أثناء تعديل اللوحة.", "To get them back, tap the full screen button on this screen.": "لإعادتهما، اضغط زر ملء الشاشة في هذه الشاشة.", "A small button lets you get them back. Where should it sit?": "زر صغير يعيدهما. أين يكون؟", "Exit button": "زر الخروج", "Dim the screen at night": "تعتيم الشاشة ليلاً", "From": "من", "Until": "حتى", "A touch brightens it for half a minute.": "لمسة تضيئها لنصف دقيقة.", "Even grid": "شبكة متساوية", "Tablet": "جهاز لوحي", "Phone": "هاتف", "My own size": "مقاس خاص", "Width": "العرض", "Height": "الارتفاع", "Make a wall screen by dragging cards onto it. Each screen is its own dashboard in the sidebar: open it on the tablet, Echo Show or wall panel it is for.": "اصنع شاشة حائط بسحب البطاقات إليها. كل شاشة لوحة مستقلة في الشريط الجانبي: افتحها على الجهاز اللوحي أو Echo Show أو لوحة الحائط المخصصة لها.", "New dashboard": "لوحة جديدة", "Edit in Roost Builder": "تعديل في Roost Builder", "Open the dashboard": "فتح اللوحة", "Delete the dashboard": "حذف اللوحة", "Tap again to delete": "اضغط مرة أخرى للحذف", "Loading your dashboards…": "جارٍ تحميل لوحاتك…", "No Roost dashboards yet.": "لا توجد لوحات Roost بعد.", "Could not delete it.": "تعذر الحذف.", "Could not read your dashboards. Roost Builder needs an admin user.": "تعذرت قراءة لوحاتك. يحتاج Roost Builder إلى مستخدم مسؤول.", "Name": "الاسم", "Icon": "الأيقونة", "Start from": "البدء من", "An empty screen": "شاشة فارغة", "Show it in the sidebar": "إظهارها في الشريط الجانبي", "Create and open the builder": "إنشاء وفتح المصمم", "Give it a name, like Kitchen screen.": "أعطها اسماً، مثل شاشة المطبخ.", "Kitchen screen": "شاشة المطبخ", "Menu": "القائمة", "This screen is empty.": "هذه الشاشة فارغة.", "Open Roost Builder": "فتح Roost Builder", "Ask the person who looks after Home Assistant to set it up.": "اطلب من المسؤول عن Home Assistant إعدادها.", "Could not save here. Open this card's settings with the pencil at the top and press “Open the builder”.": "تعذر الحفظ هنا. افتح إعدادات هذه البطاقة بالقلم في الأعلى واضغط «فتح المصمم».", "Open the builder": "فتح المصمم", "Roost Builder screen": "شاشة Roost Builder"};
+const AR_RX = [[/^Now: (.+)$/, "الآن: $1"],[/^(\d+) cards still need a device$/, "$1 بطاقات ما زالت تحتاج أجهزة"],[/^(\d+) cards? chosen$/, "تم اختيار $1 بطاقة"],[/^Delete these (\d+) cards$/, "حذف هذه البطاقات ($1)"],[/^A column of (\d+) cards$/, "عمود من $1 بطاقات"],[/^A row of (\d+) cards$/, "صف من $1 بطاقات"],[/^A grid of (\d+) cards$/, "شبكة من $1 بطاقات"],[/^(.+) inside this one\.$/, "$1 داخل هذه المجموعة."],[/^Page (\d+)$/, "الصفحة $1"],[/^(\d+) wide · (\d+) tall, of (\d+) × (\d+)\.$/, "العرض $1 · الارتفاع $2، من $3 × $4."],[/^Landscape shows (\d+) · portrait shows (\d+)\.$/, "الأفقي يعرض $1 · العمودي يعرض $2."],[/^A copy of (.+)$/, "نسخة من $1"],[/^This screen \(found by itself\)$/, "هذه الشاشة (تم التعرف عليها تلقائياً)"],[/^This screen \(found by itself\) · (\d+) cards?$/, "هذه الشاشة (تم التعرف عليها تلقائياً) · $1 بطاقة"],[/^Tablet · (\d+) cards?$/, "جهاز لوحي · $1 بطاقة"],[/^Phone · (\d+) cards?$/, "هاتف · $1 بطاقة"],[/^Tablet · (\d+ × \d+)$/, "جهاز لوحي · $1"],[/^Phone · (\d+ × \d+)$/, "هاتف · $1"],[/^My own size · (\d+ × \d+)$/, "مقاس خاص · $1"],[/^(\d+) px$/, "$1 بكسل"],[/^Could not create it: (.+)$/, "تعذر الإنشاء: $1"]];
 const AR_DESC = {"roost-tile": "مربع كبير فيه مفتاح ولون وأيقونة ومدة تشغيله.", "roost-chips": "شارات الحالة في صف واحد: الأبواب، الإنذار، الأضواء (مع العدد)، المكيف وصور الأشخاص.", "roost-thermostat": "مكيف بقرص تسحبه، وزر تشغيل، و− و+، وأزرار الأوضاع.", "roost-scene": "زر ملون يشغّل مشهداً أو سكربتاً أو إجراءً.", "roost-top-bar": "شريط مثبت أعلى الشاشة بزجاج الشريط السفلي: أزرار الرجوع والتقدم، اسم الصفحة، الوقت وأزرارك الخاصة.", "roost-scenes": "صف من أزرار المشاهد الدائرية، موزعة بالتساوي أو متراصة كالرصيف (الزر الملموس يرتفع ويظهر اسمه).", "roost-hero": "ترحيب مع الوقت والتاريخ والطقس.", "roost-nav": "تنقل بالأيقونات: شريط في الهواتف وشريط جانبي في الأجهزة اللوحية.", "roost-row": "صف طويل بحلقة (حرارة المكيف أو أي رقم)، واسم، وسطر للحالة، وسهم.", "roost-room-list": "غرفك في قائمة: اضغط على غرفة لتظهر أجهزتها بجانب القائمة، أو لتفتح صفحتها.", "roost-swipe": "ضع فيها أي بطاقات واسحب بينها، مع نقاط تحتها. يمكنها التنقل وحدها.", "roost-rooms": "مبدّل الغرف: اضغط على اسم الغرفة لتظهر بطاقاتها. التبديل فوري.", "roost-curtain": "نافذة بستائر تنفتح وتنغلق فعلاً، وخلفها السماء.", "roost-gauge": "حلقة كبيرة لقراءة واحدة، مثل الحرارة أو استهلاك مقبس. تصبح برتقالية عند الارتفاع.", "roost-automations": "قائمة الأتمتة مع مفتاح لكل واحدة ومتى عملت آخر مرة.", "roost-clock": "ساعة بأشكال كثيرة: رقمية، بعقارب، قلّابة، حلقة، كلمات، نيون وشاشة LCD، بأي منطقة زمنية وساعات العالم.", "roost-prayer": "مواقيت صلاة اليوم مع الصلاة القادمة، وعدّ تنازلي، والتاريخ الهجري، بأي طريقة حساب، من حساساتك أو من الإنترنت.", "roost-title": "عنوان قسم مع سطر اختياري تحته ورابط «عرض الكل».", "roost-theme": "زر شمس / قمر يبدّل هذه الشاشة بين الفاتح والداكن.", "roost-media": "التلفاز والصوت: التشغيل، ما يُعرض، مستوى الصوت، الكتم والمداخل.", "roost-room": "الغرفة في لمحة: شريط الحرارة، الرطوبة وما يعمل. اضغط لفتح الغرفة.", "roost-alarm": "الإنذار بأزرار التفعيل والإلغاء، ولوحة أرقام عند الحاجة، والأبواب.", "roost-light": "ضوء بسطوع تسحبه، وأزرار دافئ/بارد ونقاط ألوان.", "roost-graph": "خط ناعم لقراءة خلال الساعات الماضية، مع الأدنى والأعلى.", "roost-people": "من في المنزل، مع صورة وكم مضى على وجوده في المنزل أو خارجه.", "roost-alerts": "تظهر فقط عندما يحتاجك شيء: بطارية ضعيفة، جهاز غير متصل، باب مفتوح.", "roost-remote": "لوحة تحكم عن بُعد لريموت Athom Hub أو ريموت أو تلفاز: التشغيل، الأسهم، موافق، الصوت والقنوات.", "roost-presence": "الغرفة من الأعلى كما يراها رادار الحضور: الأشخاص كنقاط متحركة، ومناطقها.", "roost-weather": "الطقس الآن بسماء متحركة، والأيام أو الساعات القادمة.", "roost-energy": "الطاقة المستخدمة الآن، واليوم مقارنة بالأمس، والأجهزة الأكثر استهلاكاً.", "roost-timer": "حلقة عدّ تنازلي لمؤقت، مع بدء وإيقاف مؤقت وإلغاء وأوقات سريعة.", "roost-fan": "مروحة تدور بالسرعة المضبوطة، مع أزرار السرعة والتأرجح والأوضاع.", "roost-air": "منقّي هواء أو هواء الغرفة: حلقة لونها حسب نقاء الهواء، وهواء يُسحب أثناء العمل، والوضع والسرعة والفلتر.", "roost-water-heater": "خزان ماء يُظهر حرارته، وفقاعات أثناء التسخين، والحرارة المضبوطة و«تسخين لمدة 30 دقيقة».", "roost-doorbell": "كاميرا الباب، وتنبيه عندما يرن أحد، وآخر الرنات وقفل الباب.", "roost-laundry": "غسالة أو مجفف أو غسالة صحون: الحوض يدور، مراحل الدورة، الوقت المتبقي و«جاهز للتفريغ».", "roost-garage": "باب مرآب يلتف للأعلى (أو بوابة تنزلق أو تنفتح)، وكم بقي مفتوحاً، وتحذير إذا بقي مفتوحاً.", "roost-flow": "الشمس والمنزل والبطارية والشبكة مع تدفق الطاقة بينها.", "roost-irrigation": "مناطق الحديقة: اضغط للري، وشاهد ما يُروى الآن، وتخطَّ الري عند قدوم المطر.", "roost-ev": "سيارة كهربائية أو بنزين: البطارية أو الوقود، المدى، الشحن، المحرك والقفل، بأضواء تتوهج وتشحن وترحب بك.", "roost-plant": "نبتة في أصيص تذبل عندما تعطش وتقول ما تحتاجه: ماء، ضوء، دفء أو سماد.", "roost-printer": "مستويات الحبر أو التونر كقوارير صغيرة، أو طباعة ثلاثية الأبعاد تنمو طبقة بعد طبقة.", "roost-moments": "يومك في لحظات (الصباح، المساء، النوم) مع المشهد المناسب الآن.", "roost-family": "أين الجميع، مرسومين ببساطة حول المنزل: الأماكن كدوائر، والأشخاص كوجوه، وكم يبعدون.", "roost-tank": "خزان ماء أو أسطوانة غاز: كم هو ممتلئ، المستخدم اليوم، الأيام المتبقية، وتحذير التسرب.", "roost-pool": "المسبح من الأعلى: حرارة الماء، الكلور والحموضة مع المنطقة المناسبة، المضخة، السخان والإضاءة.", "roost-pet": "مُطعم ونافورة ماء للحيوان الأليف: الطعام والماء المتبقيان، ومتى أكل آخر مرة، و«أطعم الآن».", "roost-nursery": "غرفة الطفل: الكاميرا، الدفء، تنبيه عندما يبكي الطفل، ضوء الليل والتهويدة.", "roost-network": "الإنترنت (السرعة، الأجهزة المتصلة) أو خادم (المعالج، الذاكرة، القرص، الحرارة)، مع إعادة تشغيل آمنة.", "roost-wifi": "رمز QR يصوّره الضيوف للاتصال بشبكة الواي فاي، مع إظهار كلمة المرور ومشاركتها.", "roost-announce": "اكتب رسالة أو قلها فتُذاع في السماعات التي تختارها، مثل الإنتركوم.", "roost-kitchen": "الفرن، القلاية الهوائية، غسالة الصحون وآلة القهوة: ماذا يفعل كل منها، الوقت المتبقي ومتى يجهز.", "roost-kids": "إيقاف الإنترنت أو استئنافه على جهاز كل طفل، ومفتاح لوقت النوم.", "roost-notes": "ملاحظات قصيرة تراها العائلة كلها، محفوظة في قائمة مهام.", "roost-deliveries": "الطرود في الطريق، مع شريط المراحل ويوم الوصول.", "roost-sun": "اليوم من الشروق إلى الغروب: الشمس تتحرك في مسارها، وطول النهار وضوء النهار المتبقي.", "roost-fridge": "الثلاجة والفريزر: برودة كل منهما، − و+ لضبطهما، تحذير عند ترك باب مفتوحاً، وأوضاعها.", "roost-activity": "كل غرفة مع آخر ما حدث فيها (حركة، باب، ضوء)، الأحدث أولاً.", "roost-backup": "مزود الطاقة الاحتياطية: البطارية، وكم يعمل المنزل عند انقطاع الكهرباء، وما يبقيه يعمل.", "roost-batteries": "كل بطاريات المنزل، الأضعف أولاً، مع «كل شيء جيد» عندما لا توجد بطارية ضعيفة.", "roost-timeline": "ما حدث في المنزل، الأحدث أولاً: الأبواب، الأقفال، دخول الأشخاص وخروجهم، الإنذارات والتسربات.", "roost-values": "إعداداتك الخاصة في بطاقة واحدة: أرقام تسحبها، خيارات تضغطها، مفاتيح ونصوص قصيرة.", "roost-bins": "أي حاوية تخرج تالياً، مرسومة كحاويات ملونة؛ حاوية الليلة تقفز.", "roost-popup": "نافذة منبثقة لجرس الباب وكاميرته، والإنذارات، والتسربات، وباب مفتوح، وانتهاء الغسيل، أو أي بطاقات. تفتح وحدها أو من رابط أو من أتمتة.", "roost-grocy": "المطبخ من Grocy: الطعام الذي سينتهي قريباً، قائمة التسوق، الأعمال المنزلية، المهام وخطة الوجبات.", "roost-medicine": "جرعات اليوم لتأشيرها، والجرعة القادمة، وتحذير عند فوات جرعة.", "roost-modes": "أوضاع المنزل (في المنزل، خارجه، إجازة، ضيوف): يتحقق من الأبواب والنوافذ، ويعرض رمز واي فاي للضيوف.", "roost-sleep": "الليل من وقت النوم إلى المنبه، وزر تصبح على خير، وكيف كانت الليلة الماضية.", "roost-vacuum": "مكنسة روبوت على أرضيتها الصغيرة: تنظف في مسارات، وتمسح، وتدور، وتعود وتشحن. الغرف، قوة الشفط، إعدادات المسح، العناية بالفرش وخريطتها.", "roost-lock": "قفل أو باب مرآب: اسحب للفتح، واضغط للقفل.", "roost-agenda": "مواعيد التقويم لليوم والأيام القادمة. يوم الحاويات بارز.", "roost-todo": "قائمة مهام أو تسوق: أشّر، وأضف، وامسح.", "roost-camera": "صورة كاميرا أو بث مباشر، مع تنبيه عندما يرن أحد جرس الباب.", "roost-sensors": "قراءات صغيرة كثيرة في مربعات مرتبة، برتقالية عند الخروج عن الحد.", "roost-buttons": "عدة أزرار صغيرة في شريط مستدير واحد.", "roost-page": "صفحة هاتف مرتبة مثل اللوحة الأصلية: مسافات متساوية، خلفية سماء الليل، ومكان للشريط السفلي.", "roost-panel": "لوحة مستديرة بعنوان تحمل بطاقات أخرى، مثل قائمة الغرف.", "roost-now": "ما يهم الآن، الأهم أولاً: الإنذار، تسرب، جرس الباب، الصلاة القادمة أو الإفطار، باب مفتوح في الحر، أضواء متروكة. سطر هادئ واحد عندما يكون كل شيء بخير.", "roost-tour": "منزلك بصور واقعية من Roost Atelier: الطابق كله وكل غرفة بزاوية 360°. اضغط على غرفة لتدخلها؛ واضغط على ضوء أو مكيف أو ستارة أو تلفاز لتراه ثلاثي الأبعاد بجانب الصورة مع كل أدواته.", "roost-3d-home": "منزلك من Roost Atelier: ما يحدث الآن، والعرض الحي ثلاثي الأبعاد، وصور واقعية لكل غرفة.", "roost-fullscreen": "ملء الشاشة دون الشريط العلوي والجانبي لـ Home Assistant: وحدها، أو كزر للتكبير والتصغير."};
 const isAr = (hass) => { try { if (window.RoostLang) return window.RoostLang.pick(hass) === "ar";
   let v = null; try { v = localStorage.getItem("roost-language"); } catch (e) { v = null; } if (!v || v === "auto") v = hass?.locale?.language || hass?.language || "";
   return /^(ar|fa|ur|he)/.test(v); } catch (e) { return false; } };
 const trS = (s) => { if (!s || !/[A-Za-z]/.test(s)) return null; const t = s.trim(); if (AR[t] && AR[t] !== t) return s.replace(t, AR[t]);
   for (const [re, to] of AR_RX) if (re.test(t)) return s.replace(t, t.replace(re, to)); return null; };
-const TR_ATTRS = ["aria-label", "data-tip", "placeholder", "title"];
+const TR_ATTRS = ["aria-label", "data-tip", "placeholder", "title", "label"];
 const trRun = (root) => {
   const tw = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT); let n;
   while ((n = tw.nextNode())) {
@@ -603,6 +664,19 @@ class RoostDashboardBuilder extends HTMLElement {
       .w .rz{position:absolute;right:-14px;bottom:-14px;width:36px;height:36px;border-radius:10px;background:#F5B94A;border:4px solid #fff;cursor:nwse-resize;display:none;box-sizing:border-box;touch-action:none}
       .w.drag{z-index:6;will-change:transform;opacity:.92;filter:drop-shadow(0 18px 30px rgba(0,0,0,.45))}.w.drag .ov{cursor:grabbing}
       .gh{position:absolute;border-radius:14px;border:3px dashed #F5B94A;background:rgba(245,185,74,.14);pointer-events:none;box-sizing:border-box;z-index:5}
+      .box label{display:flex;flex-direction:column;gap:6px}.box label select{min-height:44px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--text);font:inherit;padding:0 10px}.mu.ok{color:var(--ok)}
+      .offer{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:rgba(10,12,24,.55);color:#fff;--mdc-icon-size:42px}
+      .offer b{font-size:20px}.offer .mu{color:rgba(255,255,255,.8)}
+      .warn{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(10,12,24,.45);padding:16px}
+      .warn .wb{width:min(440px,100%);max-height:80vh;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:20px;background:var(--panel);color:var(--text);box-shadow:0 30px 80px -20px rgba(0,0,0,.6)}
+      .warn .wb>b{font-size:18px}.warn .wl{display:flex;flex-direction:column;gap:6px}.warn .r3 .btn{flex:1}
+      .w.wh::before{content:"";position:absolute;top:6px;inset-inline-start:6px;width:22px;height:22px;border-radius:7px;z-index:2;pointer-events:none;
+        background:rgba(20,23,43,.75) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 20a8 8 0 0 0 8-8 8 8 0 0 0-8-8 8 8 0 0 0-8 8 8 8 0 0 0 8 8m0-18a10 10 0 0 1 10 10 10 10 0 0 1-10 10C6.47 22 2 17.5 2 12A10 10 0 0 1 12 2m.5 5v5.25l4.5 2.67-.75 1.23L11 13V7z'/%3E%3C/svg%3E") center/14px no-repeat}
+      .seg.seg4{display:grid;grid-template-columns:1fr 1fr;gap:4px}.seg.seg4 button{min-height:40px}
+      .ck{display:flex;align-items:center;gap:10px;min-height:40px}.ck input{width:20px;height:20px}.box input[type=time],.box input[list]{min-height:44px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--text);font:inherit;padding:0 10px}
+      .gl{position:absolute;background:#38BDF8;pointer-events:none;z-index:5;border-radius:1px;box-shadow:0 0 6px rgba(56,189,248,.8)}
+      .w.lk .rz{display:none!important}.w.lk .ov{cursor:default}.w.lk::after{content:"";position:absolute;top:6px;inset-inline-end:6px;width:22px;height:22px;border-radius:7px;z-index:2;pointer-events:none;
+        background:rgba(20,23,43,.75) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 17a2 2 0 0 0 2-2 2 2 0 0 0-2-2 2 2 0 0 0-2 2 2 2 0 0 0 2 2m6-9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2h1V6a5 5 0 0 1 5-5 5 5 0 0 1 5 5v2zm-6-5a3 3 0 0 0-3 3v2h6V6a3 3 0 0 0-3-3'/%3E%3C/svg%3E") center/14px no-repeat}
       .w.sel .rz{display:block}.w.pick .ov{box-shadow:0 0 0 4px #38BDF8}.w.oh .cd{align-items:flex-start}.w.fl{z-index:3}.w.fl .rz{display:none!important}.w.fl .ov{border-radius:999px}.w.fl.sel .ov{box-shadow:0 0 0 4px #F5B94A}
       .ph{position:absolute;border-radius:14px;border:3px dashed #F5B94A;background:rgba(245,185,74,.15);pointer-events:none}
       .side{flex:none;width:min(380px,42vw);background:var(--panel);border-inline-start:1px solid var(--line);padding:16px;overflow:auto;display:flex;flex-direction:column;gap:12px;box-sizing:border-box}
@@ -623,10 +697,21 @@ class RoostDashboardBuilder extends HTMLElement {
       .ed{border-radius:12px;background:var(--panel);padding:8px}
       .main,.stage,.side{min-width:0;max-width:100%}.side{overflow-x:hidden}dialog{overflow:hidden}
       .tiles>*{min-width:0;overflow:hidden}
-      @media (max-width:760px){.main{flex-direction:column}.stage{flex:1 0 42vh;min-height:42vh;padding:12px}.side{width:auto;flex:1 1 auto;max-height:none;min-height:0;border-inline-start:0;border-top:1px solid var(--line)}}
-    </style><dialog><div class="bar"></div><div class="main"><div class="stage"></div><div class="side"></div></div></dialog>`;
+      @media (max-width:760px){.main{flex-direction:column}.stage{flex:1 1 auto;min-height:30vh;padding:10px}
+        .sidew{display:flex!important;flex-direction:column;flex:none;height:46vh;position:relative;border-top:1px solid var(--line);border-radius:20px 20px 0 0;background:var(--panel);box-shadow:0 -12px 30px -18px rgba(0,0,0,.4);padding-top:26px;transition:height .12s}
+        .sidew.big{height:78vh}.sidew.small{height:26px;overflow:hidden}
+        .side{width:auto;flex:1 1 auto;max-height:none;min-height:0;border-inline-start:0;border-top:0}
+        .grab{display:block!important;position:absolute;top:0;left:0;right:0;height:26px;border:0;background:transparent;cursor:pointer}.grab::before{content:"";position:absolute;top:9px;left:50%;width:44px;height:5px;border-radius:3px;background:var(--line2);transform:translateX(-50%)}
+        .bar{flex-wrap:wrap;padding:8px 10px;gap:6px}.bar .t{display:none}.bar select{max-width:52vw}.bar .btn.ib{width:40px;flex-basis:40px;min-height:40px}
+        .hint{display:none}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      @media (pointer:coarse){.w .rz{width:44px;height:44px;right:-18px;bottom:-18px;border-radius:14px}.tip .keys{display:none}}
+      .grab{display:none}.sidew{display:contents}
+    </style><dialog><div class="bar"></div><div class="main"><div class="stage"></div><div class="sidew"><button class="grab" aria-label="Make the panel bigger or smaller" data-tip="Make the panel bigger or smaller"></button><div class="side"></div></div></div></dialog>`;
     this._dlg = this.$("dialog"); tips(this.shadowRoot, this._dlg);
+    // on a phone the panel is a sheet at the bottom: tap its handle to make it bigger, then smaller, then back
+    this.$(".grab").addEventListener("click", () => { const w = this.$(".sidew"); if (w.classList.contains("big")) { w.classList.remove("big"); w.classList.add("small"); } else if (w.classList.contains("small")) w.classList.remove("small"); else w.classList.add("big"); });
     this._lang();
+    if (!this._base) { this._base = JSON.stringify(this._out()); setTimeout(() => this._offerDraft(), 800); }
     // Esc never closes the builder (nothing is lost): it lets go of the card and shows the list of cards again
     this._dlg.addEventListener("cancel", (e) => { e.preventDefault(); this._home(); });
     // arrows nudge the selected card, Delete removes it, Ctrl+Z / Ctrl+Y undo and redo (not while typing)
@@ -643,20 +728,23 @@ class RoostDashboardBuilder extends HTMLElement {
       const g = GRID[this._dir], mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       if (mv && sel.float) { e.preventDefault(); const i = Math.max(0, SPOTS.findIndex((s) => s[0] === p.at)), col = Math.max(0, Math.min(2, (i % 3) + mv[0])), row = Math.max(0, Math.min(2, Math.floor(i / 3) + mv[1]));
         this._push(); sel[this._dir] = { at: SPOTS[row * 3 + col][0] }; this._bar(); this._stage(); this._panel(); }
-      else if (mv) { e.preventDefault(); this._push(); p.x = Math.max(0, Math.min(g.cols - p.w, p.x + mv[0])); p.y = Math.max(0, Math.min(g.rows - p.h, p.y + mv[1])); this._bar(); this._stage(); }
+      else if (mv && !sel.locked) { e.preventDefault(); const q = { ...p, x: Math.max(0, Math.min(g.cols - p.w, p.x + mv[0])), y: Math.max(0, Math.min(g.rows - p.h, p.y + mv[1])) };
+        const free = !flat(this._cfg.cards, this._dir).some((o) => o !== sel && o[this._dir] && overlap(o[this._dir], q)); if (!free) return;
+        this._push(); sel[this._dir] = q; this._bar(); this._stage(); }
       if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); this._push(); this._cfg.cards = this._cfg.cards.filter((c) => c !== sel); this._sel = null; this._bar(); this._stage(); this._panel(); }
     };
     this._bar();
   }
 
   _bar() {
+    this._keepDraft();
     const c = this._cfg, pre = c.screen?.preset || "auto";
     this.$(".bar").innerHTML = `<b class="t">Roost Builder</b>
       <select aria-label="Screen">${PRESETS.map((p) => `<option value="${p[0]}" ${p[0] === pre ? "selected" : ""}>${esc(p[1])}${p[2] ? ` · ${p[2]} × ${p[3]}` : ""}</option>`).join("")}</select>
       ${pre === "custom" ? `<input aria-label="Width" type="number" min="200" style="width:96px" value="${Number(c.screen.w) || 1024}" data-k="w"><input aria-label="Height" type="number" min="200" style="width:96px" value="${Number(c.screen.h) || 600}" data-k="h">` : ""}
       <span class="seg" role="group" aria-label="Screen direction"><button data-dir="land" aria-pressed="${this._dir === "land"}" aria-label="Landscape" data-tip="Landscape: the screen is wide"><ha-icon icon="mdi:crop-landscape"></ha-icon></button><button data-dir="port" aria-pressed="${this._dir === "port"}" aria-label="Portrait" data-tip="Portrait: the screen is tall"><ha-icon icon="mdi:crop-portrait"></ha-icon></button></span>
       <span class="arw">${ib("mdi:view-dashboard-edit-outline", "Arrange the cards", 'data-arr="1" aria-haspopup="menu" aria-expanded="false"')}
-        <span class="amenu" role="menu" hidden>${[["3-1", "mdi:view-split-vertical", "¾ + ¼"], ["1-1", "mdi:view-column-outline", "Half + half"], ["2-1", "mdi:view-split-vertical", "⅔ + ⅓"], ["grid", "mdi:view-grid-outline", "Even grid"]]
+        <span class="amenu" role="menu" hidden>${[["3-1", "mdi:view-split-vertical", "¾ + ¼"], ["1-1", "mdi:view-column-outline", "Half + half"], ["2-1", "mdi:view-split-vertical", "⅔ + ⅓"], ["grid", "mdi:view-grid-outline", "Even grid"], ["other", "mdi:phone-rotate-portrait", this._dir === "land" ? "Make it from portrait" : "Make it from landscape"]]
           .map(([v, ic, t]) => `<button role="menuitem" data-arv="${v}"><ha-icon icon="${ic}"></ha-icon><span>${t}</span></button>`).join("")}</span></span>
       <span style="flex:1"></span>
       ${ib("mdi:undo", "Undo", `data-a="undo" ${this._undo.length ? "" : "disabled"}`, "flip")}${ib("mdi:redo", "Redo", `data-a="redo" ${this._redo.length ? "" : "disabled"}`, "flip")}
@@ -669,14 +757,14 @@ class RoostDashboardBuilder extends HTMLElement {
     const ab = bar.querySelector("[data-arr]"), am = bar.querySelector(".amenu");
     const shut = () => { am.hidden = true; ab.setAttribute("aria-expanded", "false"); };
     ab.addEventListener("click", (e) => { e.stopPropagation(); am.hidden = !am.hidden; ab.setAttribute("aria-expanded", String(!am.hidden)); if (!am.hidden) am.querySelector("button")?.focus(); });
-    am.querySelectorAll("[data-arv]").forEach((b) => b.addEventListener("click", () => { shut(); this._arrange(b.dataset.arv); }));
+    am.querySelectorAll("[data-arv]").forEach((b) => b.addEventListener("click", () => { shut(); if (b.dataset.arv === "other") this._fromOther(); else this._arrange(b.dataset.arv); }));
     am.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); shut(); ab.focus(); } });
     if (!this._dlg.__am) { this._dlg.__am = true; this._dlg.addEventListener("pointerdown", (e) => { const m = this.shadowRoot.querySelector(".amenu"), k = this.shadowRoot.querySelector("[data-arr]");
       if (m && !m.hidden && !e.composedPath().includes(m) && !e.composedPath().includes(k)) { m.hidden = true; k?.setAttribute("aria-expanded", "false"); } }, true); }
     bar.querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", () => ({
       rotate: () => { this._dir = this._dir === "land" ? "port" : "land"; this._bar(); this._stage(); this._panel(); },
-      undo: () => this._step(this._undo, this._redo), redo: () => this._step(this._redo, this._undo), close: () => this._close(),
-      save: () => { const out = this._out(); this.onsave?.(out); this._close(); },
+      undo: () => this._step(this._undo, this._redo), redo: () => this._step(this._redo, this._undo), close: () => { this._dropDraft(); this._close(); },
+      save: () => this._save(),
     })[b.dataset.a]()));
   }
 
@@ -686,6 +774,61 @@ class RoostDashboardBuilder extends HTMLElement {
   }
 
   _close() { try { this._dlg.close(); } catch (e) { /* not open */ } this.remove(); }
+
+  // One tap: the cards of the other direction laid out for this one, in reading order. Wide cards take the whole width,
+  // narrow ones go two side by side; each keeps its shape, and everything is shrunk evenly if it would not fit.
+  _fromOther() {
+    const d = this._dir, o = d === "land" ? "port" : "land";
+    if (!flat(this._cfg.cards, o).some((c) => c[o])) return;
+    this._push(); layoutOther(this._cfg.cards, o, d, GRID, screenSize(this._cfg)); this._bar(); this._stage(); this._panel();
+  }
+
+  // Save, but first say which cards still need a device chosen (they would show "pick one" on the wall)
+  _save(anyway) {
+    const need = anyway ? [] : this._needs();
+    if (need.length) { this._warn(need); return; }
+    this._dropDraft(); const out = this._out(); this.onsave?.(out); this._close();
+  }
+  _needs() {
+    const name = (t) => (this._cat || []).find((x) => x.config.type === t)?.name || String(t || "").replace(/^custom:/, ""), out = [];
+    const all = (this._cfg.__pages || [{ cards: this._cfg.cards }]).flatMap((pg, i) => (pg.cards || []).map((c) => [c, i]));
+    for (const [c, pi] of all) {
+      const rec = this._live.get(c.id), bad = [];
+      const look = (el) => { if (!el) return; if (el._setup) bad.push(name(`custom:${el.localName}`)); el.shadowRoot?.querySelectorAll("*").forEach((n) => { if (n._setup && n.localName?.startsWith("roost-")) bad.push(name(`custom:${n.localName}`)); }); };
+      if (rec) look(rec.el);
+      else if (c.card?.type && c.card.type !== STACK) { const cls = customElements.get(String(c.card.type).replace(/^custom:/, "")); if (cls?.prototype?.validate) { try { cls.prototype.validate.call({}, { ...cls.defaults, ...c.card }); } catch (e) { bad.push(name(c.card.type)); } } }
+      bad.forEach((b) => out.push({ id: c.id, page: pi, name: b }));
+    }
+    return out;
+  }
+  _warn(need) {
+    this.$(".warn")?.remove(); const box = document.createElement("div"); box.className = "warn"; box.setAttribute("role", "alertdialog");
+    box.innerHTML = `<div class="wb"><b>${need.length === 1 ? "1 card still needs a device" : `${need.length} cards still need a device`}</b>
+      <span class="mu">On the wall they would ask you to choose one. Tap a card to fix it, or save anyway.</span>
+      <div class="wl">${need.map((n, i) => `<button class="row" data-fix="${i}"><span>${esc(n.name)}</span><b>${this._ar ? `الصفحة ${n.page + 1}` : `Page ${n.page + 1}`}</b></button>`).join("")}</div>
+      <div class="r3"><button class="btn" data-w="back">Go back</button><button class="btn go" data-w="save">Save anyway</button></div></div>`;
+    this._dlg.appendChild(box);
+    box.querySelector('[data-w="back"]').addEventListener("click", () => box.remove());
+    box.querySelector('[data-w="save"]').addEventListener("click", () => { box.remove(); this._save(true); });
+    box.querySelectorAll("[data-fix]").forEach((b) => b.addEventListener("click", () => { const n = need[+b.dataset.fix]; box.remove(); if (n.page !== this._pg) this._goPg(n.page); this._sel = n.id; this._stage(); this._panel(); }));
+  }
+
+  // A draft of the work is kept in this browser as you go, so closing the tab by mistake loses nothing.
+  _draftKey() { return this.draftKey ? `roost-builder-draft:${this.draftKey}` : null; }
+  _keepDraft() { const k = this._draftKey(); if (!k || !this._base || !this._draftDone) return; clearTimeout(this._dt);
+    this._dt = setTimeout(() => { try { const out = JSON.stringify(this._out()); if (out === this._base) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify({ at: Date.now(), base: this._base, cfg: out })); } catch (e) { /* no storage */ } }, 700); }
+  _dropDraft() { clearTimeout(this._dt); const k = this._draftKey(); try { if (k) localStorage.removeItem(k); } catch (e) { /* no storage */ } }
+  _offerDraft() {
+    const k = this._draftKey(); if (!k) return; let d = null; try { d = JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { d = null; }
+    if (!d || d.base !== this._base || d.cfg === this._base) { this._draftDone = true; return; }
+    const when = new Date(d.at), t = when.toLocaleString(this._hass?.locale?.language || undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
+    const box = document.createElement("div"); box.className = "warn";
+    box.innerHTML = `<div class="wb"><b>${this._ar ? "لديك تغييرات لم تُحفظ" : "You have changes that were not saved"}</b><span class="mu">${this._ar ? `من ${t}. هل تريد استرجاعها؟` : `From ${t}. Bring them back?`}</span>
+      <div class="r3"><button class="btn" data-w="no">${this._ar ? "لا، تجاهلها" : "No, throw them away"}</button><button class="btn go" data-w="yes">${this._ar ? "استرجاعها" : "Bring them back"}</button></div></div>`;
+    this._dlg.appendChild(box);
+    box.querySelector('[data-w="no"]').addEventListener("click", () => { box.remove(); this._dropDraft(); this._draftDone = true; });
+    box.querySelector('[data-w="yes"]').addEventListener("click", () => { box.remove(); this._draftDone = true; this._push(); this.config = JSON.parse(d.cfg); this._bar(); this._stage(); this._panel(); });
+  }
 
   // the big part first, the others stacked beside (or under) it; or an even grid
   _arrange(kind) {
@@ -731,11 +874,18 @@ class RoostDashboardBuilder extends HTMLElement {
         this._askPg = false; this._push(); this._cfg.__pages.splice(this._pg, 1); this._pg = Math.max(0, this._pg - 1); this._cfg.cards = this._cfg.__pages[this._pg].cards; this._sel = null; this._bar(); this._stage(); this._panel(); return; }
       this._goPg(Number(v)); }));
     const inn = st.querySelector(".in"); this._paintBg();
+    // nothing in this direction yet, but there is in the other: offer to lay it out in one tap
+    if (!flat(c.cards, d).some((x) => x[d]) && flat(c.cards, d === "land" ? "port" : "land").some((x) => x[d === "land" ? "port" : "land"])) {
+      const off = document.createElement("div"); off.className = "offer";
+      off.innerHTML = `<ha-icon icon="mdi:phone-rotate-${d === "port" ? "portrait" : "landscape"}"></ha-icon><b>${d === "port" ? "This tall screen is empty" : "This wide screen is empty"}</b>
+        <button class="btn go" data-from="1">${d === "port" ? "Make it from landscape" : "Make it from portrait"}</button><span class="mu">Your cards are laid out for you. You can change anything after.</span>`;
+      st.querySelector(".dev").appendChild(off); off.querySelector("[data-from]").addEventListener("click", (e) => { e.stopPropagation(); this._fromOther(); });
+    }
     if (G.mk) { const m = document.createElement("div"), kind = MARKS[c.pager] ? c.pager : "dots"; m.className = `pmk ${kind}`; m.style.cssText = `top:${G.GH}px;height:${G.mk}px`;
       m.innerHTML = c.__pages.map((p, i) => `<span class="${i === this._pg ? "on" : ""}">${kind === "numbers" ? i + 1 : ""}</span>`).join(""); inn.appendChild(m); }
     for (const x of shown) {
       const r = x.float ? floatBox(x.card, x[d].at, G.W, G.GH, G.gap) : G.px(x[d]), w = document.createElement("div");
-      w.className = `w${x.float ? " fl" : ""}${x.own_height ? " oh" : ""}${this._multi?.has(x.id) ? " pick" : ""}${x.id === this._sel ? " sel" : ""}${!x.float && shown.some((o) => o !== x && !o.float && overlap(o[d], x[d])) ? " clash" : ""}`; w.dataset.id = x.id;
+      w.className = `w${x.when?.kind ? " wh" : ""}${x.locked ? " lk" : ""}${x.float ? " fl" : ""}${x.own_height ? " oh" : ""}${this._multi?.has(x.id) ? " pick" : ""}${x.id === this._sel ? " sel" : ""}${!x.float && shown.some((o) => o !== x && !o.float && overlap(o[d], x[d])) ? " clash" : ""}`; w.dataset.id = x.id;
       w.style.cssText = `left:${r.l}px;top:${r.t}px;width:${r.w}px;height:${r.h}px`;
       w.innerHTML = `<div class="cd"${Number(x.pad) > 0 && !x.float ? ` style="padding:0 ${Number(x.pad)}px"` : ""}></div><button class="ov" aria-label="Select card"></button><span class="rz" role="img" aria-label="Resize"></span>`;
       const j = JSON.stringify(x.card); let rec = this._live.get(x.id);
@@ -765,6 +915,8 @@ class RoostDashboardBuilder extends HTMLElement {
         const tip = this.$(".tip .ti + span"); if (tip) tip.textContent = "Ctrl or Shift and tap to choose more cards."; this._panel(); return;
       }
       if (this._multi?.size) { this._multi.clear(); this.shadowRoot.querySelectorAll(".w.pick").forEach((n) => n.classList.remove("pick")); }
+      // a locked card can be chosen and changed, but not dragged or resized by accident
+      if (x.locked) { if (this._sel !== x.id) { this._sel = x.id; this.shadowRoot.querySelectorAll(".w").forEach((n) => n.classList.toggle("sel", n === w)); this._panel(); } return; }
       h.setPointerCapture(e.pointerId);
       const G = this._G, p0 = { ...x[d] }, sx = e.clientX, sy = e.clientY; let p = { ...p0 }, moved = false;
       if (x.float) { // a floating bar jumps between nine spots: corners, sides and the middle
@@ -789,13 +941,22 @@ class RoostDashboardBuilder extends HTMLElement {
           : { ...p0, x: Math.max(0, Math.min(G.g.cols - p0.w, p0.x + dx)), y: Math.max(0, Math.min(G.g.rows - p0.h, p0.y + dy)) };
         if (!moved && Math.hypot(fx, fy) * G.k < 4) return;
         if (!moved) { moved = true; w.classList.add("drag"); gh = document.createElement("div"); gh.className = "gh"; w.parentNode.insertBefore(gh, w); }
+        p = placeNear(this._cfg.cards, d, p, x.id, resize, p0);
         const r = G.px(p); gh.style.cssText = `left:${r.l}px;top:${r.t}px;width:${r.w}px;height:${r.h}px`;
+        // guide lines where its edges line up with another card's
+        w.parentNode.querySelectorAll(".gl").forEach((n) => n.remove());
+        const lines = new Map();
+        for (const o of flat(this._cfg.cards, d)) { if (o.id === x.id || !o[d]) continue; const q = o[d], R = G.px(q);
+          for (const [a, b] of [[p.x, q.x], [p.x, q.x + q.w], [p.x + p.w, q.x], [p.x + p.w, q.x + q.w]]) if (a === b) { const X = a === p.x ? r.l : r.l + r.w; lines.set(`v${X}`, ["v", X, Math.min(r.t, R.t), Math.max(r.t + r.h, R.t + R.h)]); }
+          for (const [a, b] of [[p.y, q.y], [p.y, q.y + q.h], [p.y + p.h, q.y], [p.y + p.h, q.y + q.h]]) if (a === b) { const Y = a === p.y ? r.t : r.t + r.h; lines.set(`h${Y}`, ["h", Y, Math.min(r.l, R.l), Math.max(r.l + r.w, R.l + R.w)]); } }
+        for (const [k, at, from, to] of lines.values()) { const ln = document.createElement("div"); ln.className = "gl";
+          ln.style.cssText = k === "v" ? `left:${at - 1}px;top:${from}px;width:2px;height:${to - from}px` : `top:${at - 1}px;left:${from}px;height:2px;width:${to - from}px`; w.parentNode.insertBefore(ln, w); }
         if (resize) w.style.transform = "";
         else w.style.transform = `translate(${Math.max(-r0.l, Math.min(G.W - r0.l - r0.w, fx))}px,${Math.max(-r0.t, Math.min(G.GH - r0.t - r0.h, fy))}px)`;
       };
       const mv = (ev) => { last = ev; if (!raf) raf = requestAnimationFrame(frame); };
       const up = () => { h.removeEventListener("pointermove", mv); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up);
-        if (raf) { cancelAnimationFrame(raf); frame(); } gh?.remove(); w.classList.remove("drag"); w.style.transform = "";
+        if (raf) { cancelAnimationFrame(raf); frame(); } gh?.remove(); w.parentNode?.querySelectorAll(".gl").forEach((n) => n.remove()); w.classList.remove("drag"); w.style.transform = "";
         const changed = moved && (p.x !== p0.x || p.y !== p0.y || p.w !== p0.w || p.h !== p0.h);
         if (changed) { this._push(); x[d] = p; this._bar(); const r = G.px(p); w.style.left = `${r.l}px`; w.style.top = `${r.t}px`; w.style.width = `${r.w}px`; w.style.height = `${r.h}px`; this._clash(); }
         if (changed || newSel) this._panel(); };
@@ -824,7 +985,7 @@ class RoostDashboardBuilder extends HTMLElement {
     this._push(); const d = this._dir, o = d === "land" ? "port" : "land";
     const card = { id: uid(), card: clone(item.config), land: null, port: null };
     if (FLOATS.test(card.card.type || "")) { card.float = true; card.all_pages = true; card[d] = { at: at ? spotAt(at.x + at.w / 2, at.y + at.h / 2, GRID[d].cols, GRID[d].rows) : "bottom" }; card[o] = { at: "bottom" }; }
-    else { const u = unit(); card[d] = at ? { ...at } : freeSpot(this._cfg.cards, d, 4 * u, 3 * u); card[o] = freeSpot(this._cfg.cards, o, 4 * u, 3 * u); }
+    else { const u = unit(); card[d] = at ? placeNear(this._cfg.cards, d, { ...at }, card.id, false) : freeSpot(this._cfg.cards, d, 4 * u, 3 * u); card[o] = freeSpot(this._cfg.cards, o, 4 * u, 3 * u); }
     this._cfg.cards.push(card); this._sel = card.id; this._bar(); this._stage(); this._panel();
   }
 
@@ -859,10 +1020,23 @@ class RoostDashboardBuilder extends HTMLElement {
         ${sel.float ? `<button class="row" data-every="1" aria-pressed="${!!sel.all_pages}"><span>Show it on every page (it stays still while you swipe)</span><b>${sel.all_pages ? "On" : "Off"}</b></button>` : ""}</div>` : ""}
       ${sel.float && sel[d] ? `<div class="box"><b>Where it floats</b><div class="spots">${SPOTS.map(([k, a]) => `<button class="sp" data-spot="${k}" aria-pressed="${sel[d].at === k}" aria-label="${SPOT_NAMES[k]}" title="${SPOT_NAMES[k]}">${a}</button>`).join("")}</div>
         <span class="mu">${SPOT_NAMES[sel[d].at] || "Bottom"}: ${sel[d].at === "left" || sel[d].at === "right" ? "a rail down the side" : "a bar across"}.</span></div>` : ""}
-      ${!sel.float ? `<div class="box"><button class="row" data-oh="1" aria-pressed="${!!sel.own_height}"><span>Keeps its own height (does not stretch to fill its space)</span><b>${sel.own_height ? "On" : "Off"}</b></button></div>` : ""}
+      ${!sel.float ? `<div class="box"><button class="row" data-oh="1" aria-pressed="${!!sel.own_height}"><span>Keeps its own height (does not stretch to fill its space)</span><b>${sel.own_height ? "On" : "Off"}</b></button>
+        <button class="row" data-lock="1" aria-pressed="${!!sel.locked}"><span>Locked: it cannot be moved or resized by accident</span><b>${sel.locked ? "On" : "Off"}</b></button></div>` : ""}
       ${sel[d] && !sel.float ? `<div class="box"><b>Size</b><div class="icr">${ib("mdi:arrow-collapse-all", "Smaller", 'data-sz="-1"')}${ib("mdi:arrow-expand-all", "Bigger", 'data-sz="1"')}${ib("mdi:fit-to-page-outline", "Fill the free space around it", 'data-sz="fill"')}</div>
         <span style="color:var(--muted);font-size:13px">${sel[d].w} wide · ${sel[d].h} tall, of ${GRID[d].cols} × ${GRID[d].rows}.</span></div>` : ""}
       <div class="box"><b>Settings of this card</b><div class="ed"></div></div>
+      <div class="box"><b>When it shows</b><span class="seg seg4" role="group" aria-label="When it shows">${[["", "Always"], ["hours", "At some hours"], ["people", "For some people"], ["state", "When a device is…"]].map(([k, t]) => `<button data-wk="${k}" aria-pressed="${(sel.when?.kind || "") === k}">${t}</button>`).join("")}</span>
+        ${sel.when?.kind === "hours" ? `<div class="r3"><label class="mu">From<input type="time" data-wf="from" value="${esc(sel.when.from || "18:00")}"></label><label class="mu">Until<input type="time" data-wf="to" value="${esc(sel.when.to || "06:00")}"></label></div><span class="mu">Across midnight works too.</span>` : ""}
+        ${sel.when?.kind === "people" ? `<div class="stk">${Object.values(this._hass?.states || {}).filter((st) => st.entity_id.startsWith("person.") && st.attributes.user_id).map((st) => `<label class="ck"><input type="checkbox" data-wu="${esc(st.attributes.user_id)}" ${(sel.when.users || []).includes(st.attributes.user_id) ? "checked" : ""}>${esc(st.attributes.friendly_name || st.entity_id)}</label>`).join("") || '<span class="mu">No people with a sign-in yet.</span>'}</div><span class="mu">It shows when one of them is signed in on the screen.</span>` : ""}
+        ${sel.when?.kind === "state" ? `<label class="mu">Device<input list="rb-ents" data-wf="entity" value="${esc(sel.when.entity || "")}" placeholder="light.kitchen"></label><datalist id="rb-ents">${Object.keys(this._hass?.states || {}).sort().map((id) => `<option value="${esc(id)}">${esc(this._hass.states[id].attributes.friendly_name || "")}</option>`).join("")}</datalist>
+          <div class="r3"><label class="mu"><span>${sel.when.not ? "Is not" : "Is"}</span><input data-wf="state" value="${esc(sel.when.state ?? "on")}" list="rb-sts"></label><button class="btn" data-wnot="1" style="align-self:flex-end">${sel.when.not ? "Is" : "Is not"}</button></div>
+          <datalist id="rb-sts">${["on", "off", "home", "not_home", "open", "closed", "playing", "locked", "unlocked"].concat(this._hass?.states?.[sel.when.entity]?.state ? [this._hass.states[sel.when.entity].state] : []).map((v) => `<option value="${esc(v)}">`).join("")}</datalist>
+          <span class="mu">Now: ${esc(this._hass?.states?.[sel.when.entity]?.state ?? "—")}</span>` : ""}
+        ${sel.when?.kind ? '<span class="mu">In the builder it is always shown, with a small clock badge.</span>' : ""}</div>
+      ${!sel.float ? `<div class="box"><b>Move or copy</b>
+        <label class="mu">Move it to<select data-mvpg="1"><option value="">Choose a page</option>${this._cfg.__pages.map((_, i) => i === this._pg ? "" : `<option value="${i}">Page ${i + 1}</option>`).join("")}<option value="new">A new page</option></select></label>
+        <label class="mu">Copy it to another screen<select data-cps="1"><option value="">${this._scr ? (this._scr.length ? "Choose a screen" : "No other screens yet") : "Finding your screens…"}</option>${(this._scr || []).map((x, i) => `<option value="${i}">${esc(x.title)}</option>`).join("")}</select></label>
+        ${this._copied ? `<span class="mu ok">${esc(this._copied)}</span>` : ""}</div>` : ""}
       <div class="icr">${ib("mdi:content-copy", "Duplicate", 'data-a="dup"')}${ib("mdi:eye-off-outline", `Remove from ${d === "land" ? "landscape" : "portrait"} only`, 'data-a="hide"', "bad")}${ib("mdi:delete-outline", "Delete the card", 'data-a="del"', "bad")}</div>`;
     const re = () => { this._bar(); this._stage(); this._panel(); };
     side.querySelector('[data-a="back"]').addEventListener("click", () => { this._sel = null; this._stage(); this._panel(); });
@@ -871,6 +1045,7 @@ class RoostDashboardBuilder extends HTMLElement {
     side.querySelector("[data-float]")?.addEventListener("click", () => { this._push(); sel.float = !sel.float; if (!sel.float) delete sel.float;
       ["land", "port"].forEach((k) => { if (sel[k]) sel[k] = sel.float ? { at: "bottom" } : freeSpot(this._cfg.cards, k, GRID[k].cols, 1, sel.id); }); this._live.delete(sel.id); re(); });
     side.querySelector("[data-oh]")?.addEventListener("click", () => { this._push(); if (sel.own_height) delete sel.own_height; else sel.own_height = true; re(); });
+    side.querySelector("[data-lock]")?.addEventListener("click", () => { this._push(); if (sel.locked) delete sel.locked; else sel.locked = true; this._bar(); this._stage(); this._panel(); });
     side.querySelector("[data-every]")?.addEventListener("click", () => { this._push(); if (sel.all_pages) delete sel.all_pages; else sel.all_pages = true; this._sync(); re(); });
     side.querySelectorAll("[data-spot]").forEach((b) => b.addEventListener("click", () => { this._push(); sel[d] = { at: b.dataset.spot }; re(); }));
     side.querySelectorAll("[data-sz]").forEach((b) => b.addEventListener("click", () => {
@@ -881,6 +1056,24 @@ class RoostDashboardBuilder extends HTMLElement {
       } else { p.w = Math.max(1, Math.min(g.cols - p.x, p.w + Number(v))); p.h = Math.max(1, Math.min(g.rows - p.y, p.h + Number(v))); }
       re();
     }));
+    // when it shows
+    const setWhen = (w) => { this._push(); if (w) sel.when = w; else delete sel.when; this._bar(); this._stage(); this._panel(); };
+    side.querySelectorAll("[data-wk]").forEach((b) => b.addEventListener("click", () => { const k = b.dataset.wk; if ((sel.when?.kind || "") === k) return;
+      setWhen(k === "hours" ? { kind: "hours", from: "18:00", to: "06:00" } : k === "people" ? { kind: "people", users: [] } : k === "state" ? { kind: "state", entity: "", state: "on" } : null); }));
+    side.querySelectorAll("[data-wf]").forEach((i) => i.addEventListener("change", () => { this._push(); sel.when = { ...sel.when, [i.dataset.wf]: i.value }; this._bar(); this._panel(); }));
+    side.querySelectorAll("[data-wu]").forEach((i) => i.addEventListener("change", () => { this._push(); sel.when = { ...sel.when, users: [...side.querySelectorAll("[data-wu]:checked")].map((x) => x.dataset.wu) }; this._bar(); }));
+    side.querySelector("[data-wnot]")?.addEventListener("click", () => { this._push(); sel.when = { ...sel.when, not: !sel.when.not }; this._bar(); this._panel(); });
+    // move to a page of this screen
+    side.querySelector("[data-mvpg]")?.addEventListener("change", (e) => { const v = e.target.value; if (!v) return; this._push(); this._sync();
+      const pages = this._cfg.__pages; if (v === "new") pages.push({ cards: pages[0].cards.filter((x) => x.all_pages) }); const to = v === "new" ? pages.length - 1 : Number(v);
+      this._cfg.__pages[this._pg].cards = this._cfg.__pages[this._pg].cards.filter((x) => x !== sel); this._cfg.cards = this._cfg.__pages[this._pg].cards;
+      for (const k of ["land", "port"]) if (sel[k]) { const g = GRID[k]; sel[k] = freeIn(pages[to].cards, g, k, sel[k].w, sel[k].h); }
+      pages[to].cards.push(sel); this._goPg(to); this._sel = sel.id; this._stage(); this._panel(); });
+    // copy to another screen made with Roost Builder (it is added there in the first free place)
+    if (!this._scr && !this._scrAsk) { this._scrAsk = true; builderScreens(this._hass).then((l) => { const here = this.draftKey; this._scr = l.filter((x) => x.url !== here); if (this._sel) this._panel(); }); }
+    side.querySelector("[data-cps]")?.addEventListener("change", async (e) => { const t = this._scr?.[Number(e.target.value)]; if (!t || e.target.value === "") return;
+      try { const pg = await copyToScreen(this._hass, t.url, sel, { land: { ...GRID.land }, port: { ...GRID.port } }); this._copied = this._ar ? `نُسخت إلى ${t.title}، الصفحة ${pg}.` : `Copied to ${t.title}, page ${pg}.`; } catch (err) { this._copied = this._ar ? "تعذر النسخ." : "Could not copy it."; }
+      clearTimeout(this._cpT); this._cpT = setTimeout(() => { this._copied = ""; if (this._sel) this._panel(); }, 4000); this._panel(); });
     side.querySelector('[data-a="dup"]').addEventListener("click", () => { this._push(); const n = clone(sel); n.id = uid(); ["land", "port"].forEach((k) => { if (n[k] && !n.float) n[k] = freeSpot(this._cfg.cards, k, n[k].w, n[k].h); }); this._cfg.cards.push(n); this._sel = n.id; re(); });
     side.querySelector('[data-a="hide"]').addEventListener("click", () => { this._push(); sel[d] = null; if (!sel.land && !sel.port) this._cfg.cards = this._cfg.cards.filter((c) => c !== sel); this._sel = null; re(); });
     side.querySelector('[data-a="del"]').addEventListener("click", () => { this._push(); this._cfg.cards = this._cfg.cards.filter((c) => c !== sel); this._sel = null; re(); });
@@ -1067,7 +1260,11 @@ class RoostDashboardBuilder extends HTMLElement {
         <span class="seg" role="group" aria-label="Exit button">${Object.entries(EXITS).map(([k, t]) => `<button data-ex="${k}" aria-pressed="${(EXITS[c.exit_button] ? c.exit_button : "bottom-right") === k}">${t}</button>`).join("")}</span>` : ""}</div>
       <div class="box"><button class="row" data-n="1" aria-pressed="${!!n.on}"><span>Dim the screen at night</span><b>${n.on ? "On" : "Off"}</b></button>
         ${n.on ? `<div class="r3"><label class="fl">From<input type="time" value="${esc(n.from)}" data-t="from"></label><label class="fl">Until<input type="time" value="${esc(n.to)}" data-t="to"></label></div>
-        <label class="fl">How dark <input type="range" min="10" max="95" value="${Number(n.level) || 60}" data-t="level"></label><span class="mu">A touch brightens it for half a minute.</span>` : ""}</div>`;
+        <label class="fl">How dark <input type="range" min="10" max="95" value="${Number(n.level) || 60}" data-t="level"></label><span class="mu">A touch brightens it for half a minute.</span>` : ""}</div>
+      <div class="box"><b>Screen saver</b><span class="mu">When nobody touches the screen for a while, it shows a big clock. A touch brings the cards back.</span>
+        <span class="seg" role="group" aria-label="Screen saver">${[[0, "Off"], [2, "2 min"], [5, "5 min"], [10, "10 min"], [30, "30 min"]].map(([v, t]) => `<button data-sv="${v}" aria-pressed="${(Number(c.saver?.after) || 0) === v}">${t}</button>`).join("")}</span>
+        ${c.saver?.after ? `<span class="seg" role="group" aria-label="Look">${[["clock", "Clock"], ["photos", "Clock on photos"]].map(([v, t]) => `<button data-sl="${v}" aria-pressed="${(c.saver.look || "clock") === v}">${t}</button>`).join("")}</span>
+          ${c.saver.look === "photos" ? `<label class="fl">Photos, one address a line<textarea data-sp="1" rows="3" placeholder="/local/photos/1.jpg">${esc(c.saver.photos || "")}</textarea></label><span class="mu">They change every 30 seconds.</span>` : ""}` : ""}</div>`;
     tp.querySelectorAll("[data-grid]").forEach((b) => b.addEventListener("click", () => { const to = b.dataset.grid; if ((c.grid === "fine" ? "fine" : "simple") === to) return;
       put(() => { const f = to === "fine" ? 2 : 0.5; c.grid = to; if (to === "simple") delete c.grid;
         this._sync(); c.__pages.flatMap((pp) => pp.cards).forEach((x) => ["land", "port"].forEach((k) => { const p = x[k]; if (!p || x.float) return; const g = GRIDS[to][k];
@@ -1082,6 +1279,9 @@ class RoostDashboardBuilder extends HTMLElement {
     tp.querySelector("[data-w]").addEventListener("click", () => put(() => { c.wall = !c.wall; }));
     tp.querySelectorAll("[data-ex]").forEach((b) => b.addEventListener("click", () => put(() => { if (b.dataset.ex === "bottom-right") delete c.exit_button; else c.exit_button = b.dataset.ex; })));
     tp.querySelector("[data-n]").addEventListener("click", () => put(() => { c.night = { ...n, on: !n.on }; }));
+    tp.querySelectorAll("[data-sv]").forEach((b) => b.addEventListener("click", () => put(() => { const v = Number(b.dataset.sv); if (!v) delete c.saver; else c.saver = { look: "clock", ...(c.saver || {}), after: v }; })));
+    tp.querySelectorAll("[data-sl]").forEach((b) => b.addEventListener("click", () => put(() => { c.saver = { ...c.saver, look: b.dataset.sl }; })));
+    tp.querySelector("[data-sp]")?.addEventListener("change", (e) => put(() => { c.saver = { ...c.saver, photos: e.target.value }; }));
     tp.querySelectorAll("[data-t]").forEach((i) => i.addEventListener("change", () => put(() => { c.night = { ...n, [i.dataset.t]: i.type === "range" ? Number(i.value) : i.value }; })));
   }
 
@@ -1132,6 +1332,98 @@ const isRoost = (conf) => SCREEN_TYPES.includes(conf?.views?.[0]?.cards?.[0]?.ty
 // ------------------------------------------------------------------ a screen copied from one of your dashboards
 // Each column of the dashboard keeps its share of the width; its cards are drawn once at that width to see how tall
 // they are, then placed on the fine grid. A navigation bar floats, and a full-screen card becomes the wall screen.
+
+// ------------------------------------------------------------------ a card shown only sometimes
+// at some hours (across midnight too), for some people, or while a device is in a state
+const whenOk = (w, hass) => {
+  if (!w || !w.kind) return true;
+  if (w.kind === "hours") { const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), t = (x) => { const [h, mm] = String(x || "0:0").split(":").map(Number); return (h || 0) * 60 + (mm || 0); }, a = t(w.from), b = t(w.to);
+    return a <= b ? m >= a && m < b : m >= a || m < b; }
+  if (w.kind === "people") return !(w.users || []).length || (w.users || []).includes(hass?.user?.id);
+  if (w.kind === "state") { if (!w.entity) return true; const v = hass?.states?.[w.entity]?.state; return w.not ? v !== String(w.state ?? "") : v === String(w.state ?? ""); }
+  return true;
+};
+
+// ------------------------------------------------------------------ laying out cards for you
+// The cards of one direction laid out for the other, in reading order. Wide cards take the whole width, narrow ones go
+// two side by side; each keeps its shape, and everything is shrunk evenly if it would not fit.
+const layoutOther = (cards, from, to, grids, ss) => {
+  const Gt = grids[to], Gf = grids[from], scr = { land: { W: ss.w, H: ss.h }, port: { W: ss.h, H: ss.w } };
+  const cw = (d) => scr[d].W / grids[d].cols, ch = (d) => scr[d].H / grids[d].rows;
+  const src = cards.filter((c) => !c.float && c[from]).sort((a, b) => a[from].y - b[from].y || a[from].x - b[from].x);
+  const half = Math.floor(Gt.cols / 2), rows = []; let pend = null;
+  for (const c of src) {
+    const q = c[from], narrow = q.w <= Gf.cols * 0.45, wCols = narrow ? half : Gt.cols;
+    const h = Math.max(1, Math.round((q.h * ch(from) * ((wCols * cw(to)) / (q.w * cw(from)))) / ch(to)));
+    if (narrow && pend) { pend.items.push({ c, w: Gt.cols - half }); pend.h = Math.max(pend.h, h); pend = null; continue; }
+    const row = { items: [{ c, w: wCols }], h }; rows.push(row); pend = narrow ? row : null;
+  }
+  const total = rows.reduce((a, r) => a + r.h, 0), k = total > Gt.rows ? Gt.rows / total : 1; let y = 0;
+  for (const r of rows) { const h = Math.max(1, Math.floor(r.h * k)); let x = 0; for (const it of r.items) { it.c[to] = y + h <= Gt.rows ? { x, y, w: it.w, h } : null; x += it.w; } y += h; }
+  for (const c of cards.filter((x) => x.float && x[from])) { const at = c[from].at; c[to] = { at: to === "port" && /^(left|right)$/.test(at) ? "bottom" : to === "land" && /^(top|bottom)$/.test(at) ? "left" : at }; }
+};
+
+// Ready-made screens: which cards, and where on the wide screen (fine grid, 24 × 16)
+const TEMPLATES = {
+  home: ["Home overview", "mdi:home", null, [["roost-hero", 0, 0, 16, 5], ["roost-clock", 16, 0, 8, 5], ["roost-scenes", 0, 5, 16, 3], ["roost-room-list", 0, 8, 16, 8], ["roost-weather", 16, 5, 8, 6], ["roost-people", 16, 11, 8, 5]]],
+  kitchen: ["Kitchen", "mdi:stove", /kitchen|مطبخ/i, [["roost-clock", 0, 0, 8, 5], ["roost-weather", 8, 0, 8, 5], ["roost-timer", 16, 0, 8, 8], ["roost-todo", 0, 5, 8, 11], ["tile", 8, 5, 4, 4], ["tile", 12, 5, 4, 4], ["tile", 8, 9, 4, 4], ["tile", 12, 9, 4, 4], ["roost-media", 16, 8, 8, 8]]],
+  entrance: ["Entrance", "mdi:door", /entr|hall|door|مدخل|ممر/i, [["roost-doorbell", 0, 0, 12, 10], ["roost-lock", 12, 0, 6, 5], ["roost-people", 18, 0, 6, 5], ["roost-alarm", 12, 5, 12, 11], ["roost-now", 0, 10, 12, 6]]],
+  bedroom: ["Bedroom", "mdi:bed-king", /bed|نوم/i, [["roost-clock", 0, 0, 8, 6], ["roost-sleep", 8, 0, 8, 6], ["roost-weather", 16, 0, 8, 6], ["roost-light", 0, 6, 8, 10], ["roost-thermostat", 8, 6, 8, 10], ["roost-curtain", 16, 6, 8, 10]]],
+  majlis: ["Majlis", "mdi:sofa", /majlis|مجلس|living|صالة|lounge/i, [["roost-clock", 0, 0, 8, 5], ["roost-prayer", 8, 0, 16, 5], ["roost-thermostat", 0, 5, 8, 11], ["roost-light", 8, 5, 8, 6], ["roost-media", 16, 5, 8, 6], ["roost-scenes", 8, 11, 16, 5]]],
+};
+const areaOf = (hass, id) => { const e = hass.entities?.[id]; return e?.area_id || hass.devices?.[e?.device_id]?.area_id || null; };
+const inAreas = (hass, ids) => { const keep = new Set(ids); const h = Object.assign(Object.create(hass), hass); h.states = Object.fromEntries(Object.entries(hass.states).filter(([id]) => keep.has(areaOf(hass, id)))); return h; };
+const hasDevice = (c) => Object.entries(c).some(([k, v]) => k !== "type" && (typeof v === "string" ? /^[a-z_]+\./.test(v) : Array.isArray(v) && v.length));
+// a card set up for these devices: the card's own first choice in the room, or anywhere in the home if the room has none
+const stubFor = async (type, hs, all) => {
+  const cls = customElements.get(type); if (!cls?.getStubConfig) return { type: `custom:${type}` };
+  let c = {}; try { c = (await cls.getStubConfig(hs, Object.keys(hs.states), Object.keys(hs.states))) || {}; } catch (e) { c = {}; }
+  if (hs !== all && !hasDevice(c)) { try { c = (await cls.getStubConfig(all, Object.keys(all.states), Object.keys(all.states))) || c; } catch (e) { /* keep */ } }
+  return { ...c, type: `custom:${type}` };
+};
+const SWITCHY = /^(light|switch|fan|input_boolean)\./;
+const navCard = async (hass) => ({ id: uid(), float: true, all_pages: true, card: await stubFor("roost-nav", hass, hass), land: { at: "left" }, port: { at: "bottom" } });
+const makeTemplate = async (hass, key, preset) => {
+  await ensureLovelace(hass);
+  const [, , re, items] = TEMPLATES[key], areas = Object.values(hass.areas || {}).filter((a) => re && (re.test(a.name || "") || re.test(a.area_id || "")));
+  const hs = areas.length ? inAreas(hass, areas.map((a) => a.area_id)) : hass;
+  const sw = Object.keys(hs.states).filter((id) => SWITCHY.test(id)), swAll = Object.keys(hass.states).filter((id) => SWITCHY.test(id)); let t = 0;
+  const cards = [await navCard(hass)];
+  for (const [type, x, y, w, h] of items) {
+    const card = type === "tile" ? { type: "custom:roost-tile", entity: sw[t] || swAll[t] || "" } : await stubFor(type, hs, hass); if (type === "tile") t++;
+    cards.push({ id: uid(), card, land: { x, y, w, h }, port: null });
+  }
+  const cfg = { type: "custom:roost-builder-screen", screen: { preset }, grid: "fine", gap: 12, cards };
+  layoutOther(cards, "land", "port", GRIDS.fine, screenSize(cfg));
+  return cfg;
+};
+// one half of the screen for each room you picked: the room, its switches, and its AC, curtain or TV; two rooms a page
+const makeRooms = async (hass, areaIds, preset) => {
+  await ensureLovelace(hass);
+  const nav = await navCard(hass), pages = [];
+  for (let i = 0; i < areaIds.length; i += 2) {
+    const list = [];
+    for (const [j, aid] of areaIds.slice(i, i + 2).entries()) {
+      const a = hass.areas?.[aid] || { name: aid }, ids = Object.keys(hass.states).filter((id) => areaOf(hass, id) === aid), x = j * 12;
+      const temp = ids.find((id) => hass.states[id].attributes?.device_class === "temperature"), hum = ids.find((id) => hass.states[id].attributes?.device_class === "humidity");
+      const sws = ids.filter((id) => SWITCHY.test(id));
+      list.push({ id: uid(), card: { type: "custom:roost-room", name: a.name, icon: a.icon || "mdi:sofa", ...(temp ? { temperature: temp } : {}), ...(hum ? { humidity: hum } : {}), entities: sws.slice(0, 6) }, land: { x, y: 0, w: 12, h: 4 }, port: null });
+      sws.slice(0, 4).forEach((e, k) => list.push({ id: uid(), card: { type: "custom:roost-tile", entity: e }, land: { x: x + (k % 2) * 6, y: 4 + Math.floor(k / 2) * 3, w: 6, h: 3 }, port: null }));
+      const pick = (d) => ids.find((id) => id.startsWith(d + "."));
+      const big = pick("climate") ? { type: "custom:roost-thermostat", entity: pick("climate") } : pick("cover") ? { type: "custom:roost-curtain", entity: pick("cover") } : pick("media_player") ? { type: "custom:roost-media", entity: pick("media_player") } : pick("light") ? { type: "custom:roost-light", entity: pick("light") } : null;
+      if (big) list.push({ id: uid(), card: big, land: { x, y: 10, w: 12, h: 6 }, port: null });
+    }
+    pages.push(list);
+  }
+  const cfg = { type: "custom:roost-builder-screen", screen: { preset }, grid: "fine", gap: 12, cards: [nav, ...(pages[0] || [])], ...(pages.length > 1 ? { pages: pages.slice(1).map((cards) => ({ cards: [{ ...nav }, ...cards] })) } : {}) };
+  const ss = screenSize(cfg); layoutOther(cfg.cards, "land", "port", GRIDS.fine, ss); (cfg.pages || []).forEach((pg) => layoutOther(pg.cards, "land", "port", GRIDS.fine, ss));
+  return cfg;
+};
+// a screen as a file, to keep or to give to someone else (their devices are chosen again in the builder)
+const FILE_KIND = "roost-builder-screen";
+const screenFile = (title, icon, card) => JSON.stringify({ kind: FILE_KIND, version: 1, title, icon, card }, null, 2);
+const readScreenFile = (text) => { const o = JSON.parse(text); if (o?.kind !== FILE_KIND || !SCREEN_TYPES.includes(o.card?.type)) throw new Error("This is not a Roost Builder screen file."); return o; };
+
 const copyView = async (hass, view, preset) => {
   // Home Assistant's dashboards: 8 px between cards, 32 px between columns and around them
   const cfg = { type: "custom:roost-builder-screen", screen: { preset }, gap: 8, grid: "fine", margin: { l: 20, r: 28, t: 8, b: 8 }, cards: [] };
@@ -1185,9 +1477,9 @@ class RoostBuilderPanel extends HTMLElement {
     this._draw();
   }
 
-  _builder(card, save) {
+  _builder(card, save, key) {
     const b = this._b = document.createElement("roost-builder-studio");
-    b.hass = this._hass; b.config = { gap: 12, cards: [], ...card };
+    b.hass = this._hass; b.config = { gap: 12, cards: [], ...card }; b.draftKey = key || null;
     b.onsave = async (cfg) => { await save({ ...cfg, type: "custom:roost-builder-screen" }); this._load(); };
     mountBuilder(b);
   }
@@ -1200,11 +1492,14 @@ class RoostBuilderPanel extends HTMLElement {
     const h = this._hass, taken = new Set((await h.callWS({ type: "lovelace/dashboards/list" })).map((d) => d.url_path));
     let url = `roost-${slug(f.title)}`, n = 2; while (taken.has(url)) url = `roost-${slug(f.title)}-${n++}`;
     const d = await h.callWS({ type: "lovelace/dashboards/create", url_path: url, title: f.title, icon: f.icon, mode: "storage", show_in_sidebar: f.sidebar, require_admin: false });
-    const from = this._src?.[Number(f.from)], card = from ? await copyView(h, from.view, f.preset) : { type: "custom:roost-builder-screen", screen: { preset: f.preset }, gap: 12, cards: [] };
+    const v = String(f.from || ""), from = /^\d+$/.test(v) ? this._src?.[Number(v)] : null;
+    const card = from ? await copyView(h, from.view, f.preset) : v.startsWith("t:") ? await makeTemplate(h, v.slice(2), f.preset) : v === "rooms" ? await makeRooms(h, f.areas || [], f.preset)
+      : v === "file" && f.file ? { ...clone(f.file.card), screen: { ...(f.file.card.screen || {}), preset: f.preset || f.file.card.screen?.preset || "auto" } }
+      : { type: "custom:roost-builder-screen", screen: { preset: f.preset }, gap: 12, cards: [] };
     const rec = { ...d, url_path: url, title: f.title, conf: null };
     await this._saveTo(rec, card);
     this._form = null; await this._load();
-    this._builder(card, (cfg) => this._saveTo({ ...rec, conf: { title: f.title, views: [] } }, cfg));
+    this._builder(card, (cfg) => this._saveTo({ ...rec, conf: { title: f.title, views: [] } }, cfg), url);
   }
 
   _draw() {
@@ -1238,6 +1533,7 @@ class RoostBuilderPanel extends HTMLElement {
       .icons button{width:48px;height:48px;border-radius:14px;border:2px solid var(--line);background:var(--bg);display:flex;align-items:center;justify-content:center;--mdc-icon-size:24px}
       .icons button[aria-pressed=true]{border-color:var(--accent);background:var(--chip)}
       .row{display:flex;gap:10px;flex-wrap:wrap}
+      .rooms{display:flex;flex-direction:column;gap:8px}.rl{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
       .check{flex-direction:row;align-items:center;gap:10px;color:var(--text)}.check input{min-height:auto;width:20px;height:20px}
       .err{color:var(--bad)}
     </style>
@@ -1250,15 +1546,22 @@ class RoostBuilderPanel extends HTMLElement {
         <label>Name<input data-f="title" value="${esc(f.title)}" placeholder="Kitchen screen" maxlength="40"></label>
         <label>Icon<div class="icons">${ICONS.map((i) => `<button type="button" data-icon="${i}" aria-pressed="${f.icon === i}" aria-label="${esc(i.slice(4))}"><ha-icon icon="${i}"></ha-icon></button>`).join("")}</div></label>
         <label>Screen<select data-f="preset">${PRESETS.map((p) => `<option value="${p[0]}" ${p[0] === f.preset ? "selected" : ""}>${esc(p[1])}</option>`).join("")}</select></label>
-        <label>Start from<select data-f="from"><option value="">An empty screen</option>${(this._src || []).map((x, i) => `<option value="${i}" ${String(i) === String(f.from) ? "selected" : ""}>A copy of ${esc(x.name)}</option>`).join("")}</select></label>
-        ${f.from !== "" && f.from != null ? '<span class="lead" style="font-size:13px">Its cards are placed on the screen for you, the same way round. Your dashboard stays as it is.</span>' : ""}
+        <label>Start from<select data-f="from"><option value="">An empty screen</option>
+          <optgroup label="Ready-made">${Object.entries(TEMPLATES).map(([k, t]) => `<option value="t:${k}" ${f.from === `t:${k}` ? "selected" : ""}>${esc(t[0])}</option>`).join("")}</optgroup>
+          <optgroup label="Made for you"><option value="rooms" ${f.from === "rooms" ? "selected" : ""}>From my rooms</option><option value="file" ${f.from === "file" ? "selected" : ""}>From a file</option></optgroup>
+          ${(this._src || []).length ? `<optgroup label="Copy a dashboard">${this._src.map((x, i) => `<option value="${i}" ${String(i) === String(f.from) ? "selected" : ""}>A copy of ${esc(x.name)}</option>`).join("")}</optgroup>` : ""}</select></label>
+        ${/^t:/.test(f.from || "") ? '<span class="lead" style="font-size:13px">Its cards use your own devices, from the room with that name when you have one. You can change anything in the builder.</span>' : ""}
+        ${f.from === "rooms" ? `<div class="rooms"><span class="lead" style="font-size:13px">Pick the rooms. Each gets half the screen: the room, its switches, and its AC, curtain or TV. Two rooms a page.</span>
+          <div class="rl">${Object.values(this._hass?.areas || {}).sort((a, b) => String(a.name).localeCompare(String(b.name))).map((a) => `<label class="check"><input type="checkbox" data-area="${esc(a.area_id)}" ${(f.areas || []).includes(a.area_id) ? "checked" : ""}>${esc(a.name)}</label>`).join("") || '<span class="lead">No rooms (areas) in Home Assistant yet.</span>'}</div></div>` : ""}
+        ${f.from === "file" ? `<label>The file<input type="file" accept=".json,application/json" data-file="1"></label>${f.fileName ? `<span class="lead" style="font-size:13px">${esc(f.fileName)}</span>` : ""}` : ""}
+        ${/^\d+$/.test(String(f.from || "")) ? '<span class="lead" style="font-size:13px">Its cards are placed on the screen for you, the same way round. Your dashboard stays as it is.</span>' : ""}
         <label class="check"><input type="checkbox" data-f="sidebar" ${f.sidebar ? "checked" : ""}>Show it in the sidebar</label>
         ${f.err ? `<p class="err">${esc(f.err)}</p>` : ""}
-        <div class="row"><button class="btn main" data-make ${f.busy ? "disabled" : ""}>${f.busy ? "Copying your dashboard…" : "Create and open the builder"}</button><button class="btn" data-cancel>Cancel</button></div></div>` : ""}
+        <div class="row"><button class="btn main" data-make ${f.busy ? "disabled" : ""}>${f.busy ? "Making your screen…" : "Create and open the builder"}</button><button class="btn" data-cancel>Cancel</button></div></div>` : ""}
       ${list == null ? '<p class="lead">Loading your dashboards…</p>' : !list.length && !f ? `<div class="empty"><ha-icon icon="mdi:monitor-dashboard" style="--mdc-icon-size:40px"></ha-icon><div>No Roost dashboards yet.</div><button class="btn main" data-new><ha-icon icon="mdi:plus"></ha-icon>New dashboard</button></div>`
         : `<div class="grid">${list.map((d, i) => { const sz = screenSize(d.card), n = (d.card.cards || []).length;
           return `<div class="d"><div class="dh"><span class="ic"><ha-icon icon="${esc(d.icon || "mdi:monitor-dashboard")}"></ha-icon></span><div class="dt"><b>${esc(d.title)}</b><span>${esc(sz.name)} · ${n} card${n === 1 ? "" : "s"}</span></div></div>
-            <div class="acts">${ib("mdi:pencil", "Edit in Roost Builder", `data-edit="${i}"`, "main")}${ib("mdi:open-in-app", "Open the dashboard", `data-open="${i}"`)}
+            <div class="acts">${ib("mdi:pencil", "Edit in Roost Builder", `data-edit="${i}"`, "main")}${ib("mdi:open-in-app", "Open the dashboard", `data-open="${i}"`)}${ib("mdi:download", "Save it as a file, to keep or share", `data-down="${i}"`)}
             ${this._ask === i ? `<button class="btn bad" data-del="${i}"><ha-icon icon="mdi:delete-outline"></ha-icon>Tap again to delete</button>` : ib("mdi:delete-outline", "Delete the dashboard", `data-del="${i}"`, "bad")}</div></div>`; }).join("")}</div>`}
     </div>`;
     const q = (sel, fn) => r.querySelectorAll(sel).forEach((b) => b.addEventListener("click", fn));
@@ -1269,10 +1572,18 @@ class RoostBuilderPanel extends HTMLElement {
     r.querySelectorAll("[data-f]").forEach((i) => i.addEventListener(i.type === "checkbox" ? "change" : "input", () => { this._keep(); if (i.dataset.f === "from") this._draw(); }));
     q("[data-make]", async () => {
       this._keep(); const ff = this._form; if (!ff.title.trim()) { ff.err = "Give it a name, like Kitchen screen."; this._draw(); return; }
+      if (ff.from === "rooms" && !(ff.areas || []).length) { ff.err = "Pick at least one room."; this._draw(); return; }
+      if (ff.from === "file" && !ff.file) { ff.err = "Choose a Roost Builder screen file."; this._draw(); return; }
       if (ff.from !== "") { ff.busy = true; this._draw(); }
       try { await this._create({ ...ff, title: ff.title.trim() }); } catch (e) { ff.err = `Could not create it: ${e?.message || e?.code || "unknown problem"}`; this._draw(); }
     });
-    q("[data-edit]", (e) => { const d = list[+e.currentTarget.dataset.edit]; this._builder(d.card, (cfg) => this._saveTo(d, cfg)); });
+    r.querySelectorAll("[data-area]").forEach((c) => c.addEventListener("change", () => { const f = this._form; f.areas = [...r.querySelectorAll("[data-area]:checked")].map((x) => x.dataset.area); }));
+    r.querySelector("[data-file]")?.addEventListener("change", async (e) => { const file = e.target.files?.[0], f = this._form; if (!file) return;
+      try { const o = readScreenFile(await file.text()); f.file = o; f.fileName = file.name; f.err = ""; if (!f.title) f.title = o.title || ""; if (o.icon) f.icon = o.icon; } catch (err) { f.file = null; f.err = err.message || "This file could not be read."; }
+      this._draw(); });
+    q("[data-down]", (e) => { const d = list[+e.currentTarget.dataset.down], blob = new Blob([screenFile(d.title, d.icon, d.card)], { type: "application/json" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${slug(d.title) || "screen"}.roost-screen.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+    q("[data-edit]", (e) => { const d = list[+e.currentTarget.dataset.edit]; this._builder(d.card, (cfg) => this._saveTo(d, cfg), d.url_path); });
     q("[data-open]", (e) => { const d = list[+e.currentTarget.dataset.open]; history.pushState(null, "", `/${d.url_path}`); window.dispatchEvent(new CustomEvent("location-changed")); });
     q("[data-del]", async (e) => {
       const i = +e.currentTarget.dataset.del;

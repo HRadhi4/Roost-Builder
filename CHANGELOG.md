@@ -1,5 +1,21 @@
 # Changes
 
+## 0.6.0
+
+- **Ready-made screens:** Home overview, Kitchen, Entrance, Bedroom and Majlis, filled with your own devices (from the room with that name when you have one).
+- **Build from your rooms:** pick your rooms and each gets half the screen (the room, its switches, and its AC, curtain or TV), two rooms a page.
+- **One tap for the other direction:** a tall screen with nothing on it offers "Make it from landscape" (and the other way round); also in the Arrange menu.
+- **Cards never sit on each other:** a card let go over another goes to the nearest free place, a card pulled bigger stops where it still fits, and blue guide lines show when its edges line up with another card.
+- **Move a card to another page, or copy it to another screen** made with Roost Builder (onto the first page with room, or a new page).
+- **Lock a card** so it cannot be moved or resized by accident.
+- **Show a card only sometimes:** at some hours, for some people, or while a device is in a state.
+- **Your work is kept as you go:** if the builder closes before you save, it offers to bring your changes back next time.
+- **A warning before saving** lists cards that still need a device chosen; tap one to fix it.
+- **Share a screen as a file:** download it from the Roost Builder page, and start a new screen "From a file".
+- **Screen saver:** a big clock (or a clock on your photos) after a few minutes untouched; a touch brings the cards back.
+- **On a phone** the settings are a sheet at the bottom (tap its handle for bigger or smaller), and the resize corner is bigger on touch screens.
+- Everything new is in Arabic too.
+
 ## 0.5.1
 
 - **There is always a way out of a wall screen.** A wall screen sometimes hid Home Assistant's side bar before Roost Cards had loaded, and then the full screen button could not bring it back. It now waits for Roost Cards, so the button always works.

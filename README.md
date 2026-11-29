@@ -14,7 +14,11 @@ It is made for [Roost Cards](https://github.com/HRadhi4/Roost-card): the builder
 - **Drag and drop.** Every card is shown as a live picture of the whole card working, in a pretend home, so you see what it does even before you have the device. Drag one onto the screen, or tap it to place it in the first free space. The card follows your finger smoothly and snaps to the grid when you let go, so it lines up.
 - **Resize by the corner.** Tap a card and pull its yellow corner. Or use the Smaller, Bigger and Fill buttons.
 - **Keep cards together.** Hold Ctrl or Shift and tap two or more cards, then keep them in one column, one row, a grid or one swipe card. They move as one, and their sizes follow when you resize the group. A group can be opened to reorder its cards, take one out, split it again, or choose whether its cards stretch or keep their own height.
-- **Start from a dashboard you have.** Copy one of your dashboards and its Roost Cards are placed on the screen for you, the same way round.
+- **Start from a dashboard you have**, a **ready-made screen** (Home overview, Kitchen, Entrance, Bedroom, Majlis) filled with your own devices, **your rooms** (each room gets half the screen), or **a file** someone shared.
+- **One tap for the other direction.** An empty tall screen offers to lay out your landscape cards for it (and the other way round).
+- **Cards never sit on each other.** A card let go over another goes to the nearest free place; blue guide lines show when edges line up.
+- **Move or copy** a card to another page or another screen, **lock** a card so it cannot move by accident, and **show a card only sometimes** (some hours, some people, or while a device is in a state).
+- **Nothing lost:** your work is kept as you go, and a warning before saving lists cards that still need a device.
 - **Pages.** Add pages and swipe between them on the wall; a marker (dots, lines or numbers) shows where you are. A navigation bar can show on every page.
 - **A floating navigation bar.** Roost Nav floats over the screen: drag it to a corner, a side, the top, the bottom or the middle.
 - **One menu.** With nothing selected you see all your cards. Tap a card on the screen and the same menu shows that card's settings. Tap outside and the cards come back.
@@ -23,6 +27,8 @@ It is made for [Roost Cards](https://github.com/HRadhi4/Roost-card): the builder
 - **A background behind the cards.** Home Assistant's own, six ready-made ones (Night sky, Dusk, Ocean, Forest, Sand, Cloud), one colour, or your own picture, which you can darken and soften so the cards stand out.
 - **Wall screen.** Hide Home Assistant's top bar and side bar on this page, so the screen shows only your cards. They come back while you edit. There is always a way back: the full screen button of your navigation bar, or, if the screen has none that everyone can see, a small floating button in the corner you choose.
 - **Dim at night.** Pick the hours and how dark. A touch brightens it for half a minute.
+- **Screen saver.** A big clock, or a clock on your photos, after a few minutes untouched.
+- **Share a screen as a file** from the Roost Builder page.
 - **Space between cards**, from none to roomy.
 - **Duplicate** a card, **Undo** and **Redo**. On a keyboard: arrows move the tapped card, Delete removes it, Ctrl+Z and Ctrl+Y undo and redo.
 - **Icons with names.** The buttons are icons; rest the pointer on one (or press and hold it on a touch screen) to see what it does.
