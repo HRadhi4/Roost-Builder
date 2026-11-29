@@ -672,7 +672,7 @@ class RoostDashboardBuilder extends HTMLElement {
     am.querySelectorAll("[data-arv]").forEach((b) => b.addEventListener("click", () => { shut(); this._arrange(b.dataset.arv); }));
     am.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); shut(); ab.focus(); } });
     if (!this._dlg.__am) { this._dlg.__am = true; this._dlg.addEventListener("pointerdown", (e) => { const m = this.shadowRoot.querySelector(".amenu"), k = this.shadowRoot.querySelector("[data-arr]");
-      if (m && !m.hidden && !e.composedPath().includes(m) && !e.composedPath().includes(k)) { m.hidden = true; k?.setAttribute("aria-expanded", "false"); } }); }
+      if (m && !m.hidden && !e.composedPath().includes(m) && !e.composedPath().includes(k)) { m.hidden = true; k?.setAttribute("aria-expanded", "false"); } }, true); }
     bar.querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", () => ({
       rotate: () => { this._dir = this._dir === "land" ? "port" : "land"; this._bar(); this._stage(); this._panel(); },
       undo: () => this._step(this._undo, this._redo), redo: () => this._step(this._redo, this._undo), close: () => this._close(),
