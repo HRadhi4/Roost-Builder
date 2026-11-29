@@ -369,6 +369,111 @@ DEFS.push(["roost-builder-screen-editor", RoostDashboardEditor]);
 
 // ------------------------------------------------------------------ the builder
 // only Roost Cards: the builder uses the Roost Cards installed in Home Assistant, never Home Assistant's own cards
+
+// ------------------------------------------------------------------ the pretend home for the card pictures
+// The little pictures in the card list show each card fully working: a pretend home with lights, an AC, curtains,
+// a TV, people, scenes, sensors with history and a weather forecast, whatever this Home Assistant has.
+// Nothing here can change a real device: taps and services go nowhere.
+const SAMPLE_CARDS = /^(custom:)?roost-(fan|lock|camera|timer|air|water-heater|doorbell|laundry|garage|flow|irrigation|ev|plant|printer|tank|pool|pet|nursery|network|grocy|family|vacuum|remote|wifi|announce|kitchen|kids|deliveries|fridge|activity|backup|values|batteries|logbook|notes)$/;
+let demoStates = null;
+const demoMake = () => {
+  const t = (m) => new Date(Date.now() - m * 60e3).toISOString(), at = (h, m) => { const d = new Date(); d.setHours(h, m, 0, 0); if (d < new Date()) d.setDate(d.getDate() + 1); return d.toISOString(); };
+  const st = (entity_id, state, attributes = {}, ago = 40) => ({ entity_id, state: String(state), attributes, last_changed: t(ago), last_updated: t(ago), context: { id: "demo" } });
+  const L = { supported_color_modes: ["hs", "color_temp"], min_color_temp_kelvin: 2700, max_color_temp_kelvin: 6500 };
+  const list = [
+    st("light.demo_living", "on", { ...L, friendly_name: "Living room", color_mode: "hs", brightness: 204, hs_color: [36, 62], rgb_color: [255, 196, 120], icon: "mdi:sofa" }, 25),
+    st("light.demo_kitchen", "on", { ...L, friendly_name: "Kitchen", color_mode: "color_temp", brightness: 230, color_temp_kelvin: 4000 }),
+    st("light.demo_bedroom", "off", { ...L, friendly_name: "Bedroom" }, 180),
+    st("light.demo_majlis", "on", { ...L, friendly_name: "Majlis", color_mode: "hs", brightness: 150, hs_color: [270, 55], rgb_color: [178, 120, 255] }),
+    st("switch.demo_tv_plug", "on", { friendly_name: "TV plug", icon: "mdi:television" }),
+    st("switch.demo_coffee", "off", { friendly_name: "Coffee machine", icon: "mdi:coffee-maker" }, 300),
+    st("switch.demo_router", "on", { friendly_name: "Wi-Fi router", icon: "mdi:router-wireless" }, 900),
+    st("fan.demo_ceiling", "on", { friendly_name: "Ceiling fan", percentage: 66, percentage_step: 33.33, preset_modes: ["Breeze", "Sleep"], preset_mode: "Breeze", oscillating: false, supported_features: 63 }),
+    st("climate.demo_living_ac", "cool", { friendly_name: "Living room AC", hvac_modes: ["off", "cool", "dry", "fan_only", "auto"], hvac_action: "cooling", temperature: 22, current_temperature: 25, current_humidity: 46, min_temp: 16, max_temp: 30, target_temp_step: 1, fan_modes: ["auto", "low", "medium", "high"], fan_mode: "auto", supported_features: 393 }),
+    st("climate.demo_bedroom_ac", "off", { friendly_name: "Bedroom AC", hvac_modes: ["off", "cool", "dry", "fan_only"], temperature: 24, current_temperature: 26, min_temp: 16, max_temp: 30, supported_features: 393 }),
+    st("cover.demo_curtain", "open", { friendly_name: "Living room curtain", current_position: 70, device_class: "curtain", supported_features: 15 }),
+    st("cover.demo_blinds", "closed", { friendly_name: "Bedroom blinds", current_position: 0, device_class: "blind", supported_features: 15 }),
+    st("media_player.demo_tv", "playing", { friendly_name: "Living room TV", media_title: "Evening news", app_name: "TV", volume_level: 0.35, is_volume_muted: false, source: "TV", source_list: ["TV", "Netflix", "YouTube", "HDMI 1"], supported_features: 152463, device_class: "tv" }),
+    st("scene.demo_good_night", "unknown", { friendly_name: "Good night", icon: "mdi:weather-night" }),
+    st("scene.demo_movie", "unknown", { friendly_name: "Movie time", icon: "mdi:movie-open" }),
+    st("script.demo_leave_home", "off", { friendly_name: "Leave home", icon: "mdi:exit-run" }),
+    st("scene.demo_morning", "unknown", { friendly_name: "Good morning", icon: "mdi:weather-sunny" }),
+    st("alarm_control_panel.demo_home", "disarmed", { friendly_name: "Home alarm", code_format: null, supported_features: 31 }),
+    st("person.demo_saeed", "home", { friendly_name: "Saeed" }), st("person.demo_layla", "Work", { friendly_name: "Layla" }, 120), st("person.demo_daniel", "not_home", { friendly_name: "Daniel" }, 60),
+    st("weather.demo_home", "partlycloudy", { friendly_name: "Home", temperature: 26, temperature_unit: "°C", humidity: 58, wind_speed: 14, wind_speed_unit: "km/h", pressure: 1012, pressure_unit: "hPa", wind_bearing: 320, uv_index: 6, supported_features: 3 }),
+    st("sun.sun", "above_horizon", { friendly_name: "Sun", next_rising: at(5, 58), next_setting: at(17, 2), elevation: 42, azimuth: 160 }),
+    st("sensor.demo_living_temperature", "24.6", { friendly_name: "Living room temperature", unit_of_measurement: "°C", device_class: "temperature", state_class: "measurement" }),
+    st("sensor.demo_living_humidity", "48", { friendly_name: "Living room humidity", unit_of_measurement: "%", device_class: "humidity", state_class: "measurement" }),
+    st("sensor.demo_bedroom_temperature", "26.2", { friendly_name: "Bedroom temperature", unit_of_measurement: "°C", device_class: "temperature", state_class: "measurement" }),
+    st("sensor.demo_tv_power", "85", { friendly_name: "TV power", unit_of_measurement: "W", device_class: "power", state_class: "measurement" }),
+    st("sensor.demo_ac_power", "1240", { friendly_name: "AC power", unit_of_measurement: "W", device_class: "power", state_class: "measurement" }),
+    st("sensor.demo_fridge_power", "140", { friendly_name: "Fridge power", unit_of_measurement: "W", device_class: "power", state_class: "measurement" }),
+    st("sensor.demo_washer_power", "380", { friendly_name: "Washer power", unit_of_measurement: "W", device_class: "power", state_class: "measurement" }),
+    st("sensor.demo_voltage", "234", { friendly_name: "Voltage", unit_of_measurement: "V", device_class: "voltage", state_class: "measurement" }),
+    st("sensor.demo_energy", "342.5", { friendly_name: "Home energy", unit_of_measurement: "kWh", device_class: "energy", state_class: "total_increasing" }),
+    st("sensor.demo_phone_battery", "76", { friendly_name: "Phone battery", unit_of_measurement: "%", device_class: "battery" }),
+    ...[["fajr", 4, 32], ["dhuhr", 11, 32], ["asr", 14, 41], ["maghrib", 17, 4], ["isha", 18, 34]].map(([n, h, m]) => st(`sensor.demo_${n}_prayer`, at(h, m), { friendly_name: n[0].toUpperCase() + n.slice(1), device_class: "timestamp" })),
+    st("binary_sensor.demo_front_door", "off", { friendly_name: "Front door", device_class: "door" }, 90),
+    st("binary_sensor.demo_living_motion", "on", { friendly_name: "Living room motion", device_class: "motion" }, 2),
+    st("lock.demo_front_door", "locked", { friendly_name: "Front door lock" }),
+    st("vacuum.demo_robot", "docked", { friendly_name: "Robot vacuum", battery_level: 86, status: "Charging", fan_speed: "Balanced", fan_speed_list: ["Quiet", "Balanced", "Turbo"], supported_features: 32764 }),
+    ...[["Lights at sunset", "on"], ["AC when home", "on"], ["Night mode", "on"], ["Holiday", "off"]].map(([n, v], i) => st(`automation.demo_${i}`, v, { friendly_name: n, last_triggered: t(30 + i * 90) })),
+    st("input_boolean.demo_guests", "off", { friendly_name: "Guest mode", icon: "mdi:account-heart" }),
+    st("todo.demo_shopping", "3", { friendly_name: "Shopping", supported_features: 15 }),
+    st("calendar.demo_family", "off", { friendly_name: "Family", message: "School pickup", start_time: at(13, 30) }),
+  ];
+  return Object.fromEntries(list.map((x) => [x.entity_id, x]));
+};
+// numbers for the little graphs: a gentle day-long wave around the value now
+const demoSeries = (id, from, to, n = 48) => { const v = Number(demoStates[id]?.state); const base = Number.isFinite(v) ? v : 1;
+  return Array.from({ length: n }, (_, i) => { const tt = from + ((to - from) * i) / (n - 1); return { t: tt, v: +(base * (1 + 0.18 * Math.sin(i / 5 + id.length) + 0.06 * Math.sin(i * 1.7))).toFixed(2) }; }); };
+const demoWS = (real, m) => {
+  const now = Date.now(), from = m.start_time ? Date.parse(m.start_time) : now - 864e5, to = m.end_time ? Date.parse(m.end_time) : now;
+  if (m.type === "history/history_during_period") return Object.fromEntries((m.entity_ids || []).filter((i) => demoStates[i]).map((i) => [i, Number.isFinite(Number(demoStates[i].state)) ? demoSeries(i, from, to).map((p) => ({ s: String(p.v), lu: p.t / 1000 })) : [{ s: demoStates[i].state, lu: from / 1000 }]]));
+  if (m.type === "recorder/statistics_during_period") return Object.fromEntries((m.statistic_ids || []).map((i) => [i, demoSeries(i, from, to, 24).map((p) => ({ start: p.t, end: p.t + 36e5, mean: p.v, min: p.v * 0.9, max: p.v * 1.1, change: +(p.v / 40).toFixed(2) }))]));
+  if (m.type === "recorder/statistic_during_period") return { change: 12.4, mean: 1.2, max: 3.1, min: 0.2 };
+  if (m.type === "logbook/get_events") return [["binary_sensor.demo_front_door", "on", 12], ["light.demo_living", "on", 25], ["person.demo_layla", "Work", 120], ["climate.demo_living_ac", "cool", 160]].map(([entity_id, state, ago]) => ({ entity_id, state, when: (now - ago * 60e3) / 1000, name: demoStates[entity_id]?.attributes.friendly_name }));
+  if (/^frontend\/get_(icons|translations|themes)|^get_config$|^manifest\//.test(m.type || "")) return real.callWS(m);
+  return [];
+};
+const DEMO_HASS = new WeakMap();
+const demoHass = (real) => {
+  if (!real) return real;
+  real = real.__raw || real;
+  if (DEMO_HASS.has(real)) return DEMO_HASS.get(real);
+  demoStates ||= demoMake();
+  const h = Object.assign(Object.create(real), real); h.__raw = undefined; DEMO_HASS.set(real, h);
+  const ids = Object.keys(demoStates), area = (id) => (/living|tv|curtain|majlis/.test(id) ? "demo_living" : /bedroom|blinds/.test(id) ? "demo_bedroom" : /kitchen|coffee|fridge/.test(id) ? "demo_kitchen" : null);
+  h.states = demoStates;
+  h.entities = Object.fromEntries(ids.map((id) => [id, { entity_id: id, area_id: area(id), device_id: null, platform: "demo", hidden: false, entity_category: null }]));
+  h.areas = { demo_living: { area_id: "demo_living", name: "Living room", icon: "mdi:sofa" }, demo_bedroom: { area_id: "demo_bedroom", name: "Bedroom", icon: "mdi:bed-king" }, demo_kitchen: { area_id: "demo_kitchen", name: "Kitchen", icon: "mdi:stove" } };
+  h.devices = {};
+  h.user = { ...(real.user || {}), is_admin: false };
+  h.callService = () => Promise.resolve();
+  h.callWS = (m) => Promise.resolve(demoWS(real, m));
+  h.callApi = (method, path) => {
+    if (/^calendars\//.test(path)) { const d = (hh, mm) => { const x = new Date(); x.setHours(hh, mm, 0, 0); return x.toISOString(); };
+      return Promise.resolve([{ summary: "School pickup", start: { dateTime: d(13, 30) }, end: { dateTime: d(14, 0) } }, { summary: "Dinner with family", start: { dateTime: d(19, 0) }, end: { dateTime: d(21, 0) } }]); }
+    if (/^history\/period/.test(path)) { const id = decodeURIComponent((path.match(/filter_entity_id=([^&]+)/) || [])[1] || ""); return Promise.resolve([demoSeries(id, Date.now() - 864e5, Date.now()).map((p) => ({ entity_id: id, state: String(p.v), last_changed: new Date(p.t).toISOString() }))]); }
+    return Promise.resolve([]);
+  };
+  const rc = real.connection;
+  h.connection = { haVersion: rc?.haVersion, connected: true, options: rc?.options, addEventListener() {}, removeEventListener() {},
+    sendMessagePromise: (m) => Promise.resolve(demoWS(real, m)),
+    subscribeEvents: () => Promise.resolve(() => {}),
+    subscribeMessage: (cb, m) => {
+      setTimeout(() => {
+        if (m?.type === "weather/subscribe_forecast") cb({ forecast: Array.from({ length: m.forecast_type === "hourly" ? 12 : 7 }, (_, i) => ({ datetime: new Date(Date.now() + (m.forecast_type === "hourly" ? i * 36e5 : i * 864e5)).toISOString(), condition: ["sunny", "partlycloudy", "cloudy", "sunny", "rainy", "partlycloudy", "sunny"][i % 7], temperature: 27 + (i % 3), templow: 19 + (i % 2), precipitation_probability: [0, 10, 20, 0, 60, 10, 0][i % 7] })) });
+        else if (m?.type === "todo/item/subscribe") cb({ items: [["Milk", "needs_action"], ["Bread", "needs_action"], ["Dates", "needs_action"], ["Coffee", "completed"]].map(([summary, status], i) => ({ uid: `d${i}`, summary, status })) });
+      }, 0);
+      return Promise.resolve(() => {});
+    } };
+  return h;
+};
+// how big a card is drawn before it is shrunk into its picture: as wide as it would be on a dashboard
+const naturalSize = (el) => { let g = {}; try { g = el.getGridOptions?.() || {}; } catch (e) { g = {}; }
+  const cols = g.columns === "full" ? 24 : Number(g.columns) || 12, rows = Number(g.rows);
+  return { w: Math.max(150, Math.min(760, Math.round((cols / 12) * 480))), h: Number.isFinite(rows) && rows > 0 ? rows * 56 + (rows - 1) * 8 : 0 }; };
 const isRoostCard = (type) => /^(custom:)?roost-/.test(type || "") && !/^(custom:)?roost-(dashboard|builder|atelier)/.test(type || "");
 class RoostDashboardBuilder extends HTMLElement {
   constructor() { super(); this.attachShadow({ mode: "open" }); this._dir = "land"; this._sel = null; this._tab = "cards"; this._undo = []; this._redo = []; this._live = new Map(); this._q = ""; }
@@ -461,8 +566,8 @@ class RoostDashboardBuilder extends HTMLElement {
       .stk{display:flex;flex-direction:column;gap:6px}.si{display:flex;gap:6px;align-items:center}.si .sn{flex:1;min-width:0;text-align:start;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);overflow-wrap:anywhere}.si.op .sn{border-color:var(--accent)}.sb{width:40px;height:44px;border-radius:10px;border:1px solid var(--line2);background:var(--panel)}.sb:disabled{opacity:.35}.ed2{border-left:3px solid var(--accent);padding-left:8px}
       .spots{display:grid;grid-template-columns:repeat(3,48px);gap:6px;justify-content:center}.sp{width:48px;height:48px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);font-size:18px}.sp[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:#fff}
       .tile{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:16px;border:1px solid var(--line);background:var(--soft);text-align:start;touch-action:none}
-      .tile .pv{position:relative;height:96px;border-radius:12px;overflow:hidden;background:var(--primary-background-color,#1A1F3D);pointer-events:none}
-      .tile .pv>*{position:absolute;left:0;top:0;width:320px;transform:scale(.5);transform-origin:0 0}.tile .pv>.nt,.w .cd>.nt{position:absolute;inset:0;width:auto;transform:none;display:flex;align-items:center;justify-content:center;padding:8px;text-align:center;font-size:12px;color:var(--muted)}
+      .tile .pv{position:relative;height:120px;border-radius:12px;overflow:hidden;background:var(--primary-background-color,#1A1F3D);pointer-events:none}
+      .tile .pv>.nat{position:absolute;left:0;top:0;transform-origin:0 0;display:flex;flex-direction:column}.tile .pv>.nat>*{flex:1 1 auto;min-height:0}.tile .pv>.nt,.w .cd>.nt{position:absolute;inset:0;width:auto;transform:none;display:flex;align-items:center;justify-content:center;padding:8px;text-align:center;font-size:12px;color:var(--muted)}
       .tile b{font-size:14px;padding:0 4px}.tile span.d{font-size:12px;color:var(--muted);padding:0 4px 4px}
       .box{padding:14px;border-radius:16px;background:var(--bg);display:flex;flex-direction:column;gap:10px}
       .row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:8px 12px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);color:var(--muted);text-align:start}
@@ -645,11 +750,15 @@ class RoostDashboardBuilder extends HTMLElement {
 
   // every card this Home Assistant has: custom ones say so themselves, plus a few of Home Assistant's own
   async _catalog() {
-    const hass = this._hass, ids = Object.keys(hass?.states || {}), out = [];
+    const hass = this._hass, ids = Object.keys(hass?.states || {}), out = [], dh = demoHass(hass), dids = Object.keys(dh?.states || {});
     for (const cc of window.customCards || []) {
       if (!isRoostCard(cc?.type)) continue;
-      let stub = {}; try { const cls = customElements.get(cc.type); if (cls?.getStubConfig) stub = (await cls.getStubConfig(hass, ids, ids)) || {}; } catch (e) { stub = {}; }
-      out.push({ name: cc.name || cc.type, desc: cc.description || "", config: { ...stub, type: `custom:${cc.type}` } });
+      let stub = {}, demo = {}; const cls = customElements.get(cc.type);
+      try { if (cls?.getStubConfig) stub = (await cls.getStubConfig(hass, ids, ids)) || {}; } catch (e) { stub = {}; }
+      // the picture uses the pretend home (or the card's own sample devices), so it always shows the whole card
+      if (SAMPLE_CARDS.test(cc.type)) demo = { ...(cc.type === "roost-ev" ? stub : {}), sample: true };
+      else { try { if (cls?.getStubConfig) demo = (await cls.getStubConfig(dh, dids, dids)) || {}; } catch (e) { demo = { ...stub }; } }
+      out.push({ name: cc.name || cc.type, desc: cc.description || "", config: { ...stub, type: `custom:${cc.type}` }, demo: { ...demo, type: `custom:${cc.type}` } });
     }
     this._cat = out;
   }
@@ -832,11 +941,16 @@ class RoostDashboardBuilder extends HTMLElement {
     tiles.innerHTML = this._cat ? list.map((x, i) => `<button class="tile" data-i="${i}"><span class="pv"></span><b>${esc(x.name)}</b><span class="d">${esc(x.desc)}</span></button>`).join("") || (this._cat.length ? '<span style="color:var(--muted)">No card with that name.</span>' : '<span style="color:var(--muted)">Roost Builder uses <b>Roost Cards</b>, and they are not installed. In HACS search for Roost Cards, download it, then open the builder again.</span>') : '<span style="color:var(--muted)">Finding your cards…</span>';
     // the little pictures are the real cards, made only when they scroll into view
     const io = new IntersectionObserver((es) => es.forEach(async (en) => { if (!en.isIntersecting) return; io.unobserve(en.target); const it = list[Number(en.target.dataset.i)]; if (!it) return;
-      const el = await makeCard(it.config, this._hass, true), pv = en.target.querySelector(".pv"); if (!pv) return; pv.appendChild(el);
-      // the little picture fits its tile, in the middle
-      const fit = () => { const h = el.offsetHeight, W = pv.clientWidth, H = pv.clientHeight; if (!h || !W) return; const k = Math.min(W / 320, H / h);
-        el.style.transform = `translate(${(W - 320 * k) / 2}px,${Math.max(0, (H - h * k) / 2)}px) scale(${k})`; };
-      [300, 1200, 3000].forEach((t) => setTimeout(fit, t)); noteIfEmpty(el, pv); }), { root: this.$(".side"), rootMargin: "200px" });
+      const pv = en.target.querySelector(".pv"); if (!pv) return;
+      const el = await makeCard(it.demo || it.config, demoHass(this._hass), true);
+      // drawn at the size it has on a dashboard, then shrunk to fit its picture whole, in the middle
+      const box = document.createElement("div"); box.className = "nat"; pv.appendChild(box); box.appendChild(el);
+      const sz = naturalSize(el); box.style.width = `${sz.w}px`; if (sz.h) box.style.height = `${sz.h}px`;
+      const fit = () => { const w = box.offsetWidth, h = box.offsetHeight, W = pv.clientWidth, H = pv.clientHeight; if (!w || !h || !W) return;
+        // a long thin card (a row of chips) is drawn narrower once, so it wraps and reads at a size you can see
+        if (!box.dataset.narrow && w > 320 && h / w < 0.2) { box.dataset.narrow = "1"; box.style.width = "320px"; return; }
+        const k = Math.min(W / w, H / h, 1); box.style.transform = `translate(${(W - w * k) / 2}px,${(H - h * k) / 2}px) scale(${k})`; };
+      new ResizeObserver(fit).observe(box); fit(); noteIfEmpty(el, pv); }), { root: this.$(".side"), rootMargin: "200px" });
     tiles.querySelectorAll(".tile").forEach((b) => { io.observe(b); this._tileDrag(b, list[Number(b.dataset.i)]); });
   }
 
