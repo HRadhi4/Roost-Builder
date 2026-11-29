@@ -51,22 +51,26 @@ It is made for [Roost Cards](https://github.com/HRadhi4/Roost-card): the builder
 
 ## Install
 
+> [!IMPORTANT]
+> **Install [Roost Cards](https://github.com/HRadhi4/Roost-card) first.** Roost Builder builds screens out of Roost Cards, so without them the builder has no cards to place. Roost Cards is in the HACS store: open HACS, search **Roost Cards**, press **Download**, and reload the page.
+
 Roost Builder is an integration: it adds the **Roost Builder** page to the sidebar.
 
 ### With HACS
 
-1. Open HACS in Home Assistant.
-2. Open the menu (three dots) and choose **Custom repositories**.
-3. Paste `https://github.com/HRadhi4/Roost-Builder`, choose **Integration** as the type, and press **Add**.
-4. Find **Roost Builder** in the list and press **Download**.
-5. Restart Home Assistant.
-6. **Settings → Devices & services → Add integration →** search **Roost Builder** → **Submit**.
-7. **Roost Builder** appears in the sidebar (for admins).
+1. Make sure **Roost Cards** is installed (see above).
+2. Open HACS in Home Assistant.
+3. Open the menu (three dots) and choose **Custom repositories**.
+4. Paste `https://github.com/HRadhi4/Roost-Builder`, choose **Integration** as the type, and press **Add**.
+5. Find **Roost Builder** in the list and press **Download**.
+6. Restart Home Assistant.
+7. **Settings → Devices & services → Add integration →** search **Roost Builder** → **Submit**.
+8. **Roost Builder** appears in the sidebar (for admins).
 
 ### By hand
 
 1. Copy the `custom_components/roost_builder` folder into your Home Assistant `config/custom_components` folder.
-2. Restart Home Assistant, then add the integration as in steps 6 and 7 above.
+2. Restart Home Assistant, then add the integration as in steps 7 and 8 above.
 
 ## Use it
 

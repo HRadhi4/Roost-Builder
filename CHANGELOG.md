@@ -3,6 +3,7 @@
 ## 0.7.2
 
 - Passes Home Assistant's own checks again (the ESP32 panel part now says it works together with ESPHome and the add-on system).
+- The install guide says plainly to install Roost Cards first.
 
 ## 0.7.1
 
