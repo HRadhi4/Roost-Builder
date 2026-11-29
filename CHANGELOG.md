@@ -2,6 +2,7 @@
 
 ## Next
 
+- **Round screens** (a round TFT on an ESP32): new screen sizes Round 240, 360, 466 and 480, or turn on **Round screen** under Screen for your own size. The builder shows the circle, and the cards and bars stay inside it.
 - **On small screens cards are never cut off.** On a screen under 700 px (an ESP32 panel, a phone), a card too tall for its place is shown smaller, whole, on the wall and in the builder alike. Under Screen you can choose: Automatic, Gets smaller (always), or Scrolls inside.
 - **A bottom navigation bar can float over the cards.** Pick it in the bar's settings under "While the cards scroll": **Fixed, cards stop above it** (as before, with a little gap) or **Floats over the cards**, where the cards run on under the bar and can be scrolled up past it so nothing stays hidden, like the tab bar of a phone app.
 
