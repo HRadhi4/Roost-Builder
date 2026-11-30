@@ -12,6 +12,6 @@ for part in text.split("\n## ")[1:]:
         break
 print(notes or f"Roost Builder {version}")
 print()
-print("**Update:** in HACS open Roost Builder and tap Update. Then restart Home Assistant."
+print("**Update:** in HACS open Roost Builder and tap Update, then restart Home Assistant. Roost Builder needs Roost Cards installed.")
 print()
 print("All versions: [CHANGELOG.md](CHANGELOG.md)")
