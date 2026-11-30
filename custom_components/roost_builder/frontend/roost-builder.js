@@ -272,6 +272,7 @@ const swapIcons = (root) => {
   const fix = (el) => { const v = el.getAttribute("icon"); const r = v && roostIconOf(v); if (r) el.setAttribute("icon", r); };
   const scan = (n) => { if (n.nodeType !== 1) return; if (n.localName === "ha-icon") fix(n); n.querySelectorAll?.("ha-icon[icon^='mdi:']").forEach(fix); };
   const all = () => root.querySelectorAll("ha-icon[icon^='mdi:']").forEach(fix);
+  root._roostRescan = all;
   all(); if (!window.RoostIcons) [1500, 5000, 12000].forEach((t) => setTimeout(all, t));
   new MutationObserver((list) => { for (const m of list) { if (m.type === "attributes") fix(m.target); else m.addedNodes.forEach(scan); } })
     .observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["icon"] });
@@ -681,7 +682,7 @@ class RoostDashboardBuilder extends HTMLElement {
       .seg button ha-icon{--mdc-icon-size:22px}.icr{display:flex;flex-wrap:wrap;gap:8px}.hd{display:flex;align-items:center;gap:10px}.hd h2{margin:0}
       .sb ha-icon{--mdc-icon-size:18px}.pgbar button ha-icon{--mdc-icon-size:18px;vertical-align:middle}
       .btn.go{border:0;background:var(--accent);color:#fff;font-weight:600}
-      .seg{display:inline-flex;padding:4px;gap:4px;border-radius:14px;background:var(--chip)}
+      .seg{display:inline-flex;flex-wrap:wrap;max-width:100%;box-sizing:border-box;padding:4px;gap:4px;border-radius:14px;background:var(--chip)}
       .seg button{min-height:36px;padding:0 14px;border-radius:10px;border:0;background:transparent;color:var(--muted);font-weight:600}
       .seg button[aria-pressed=true]{background:var(--panel);color:var(--text);box-shadow:0 1px 3px rgba(26,31,61,.2)}
       .main{flex:1;min-height:0;display:flex}
@@ -724,7 +725,7 @@ class RoostDashboardBuilder extends HTMLElement {
 .pcols{flex:1;min-height:0;display:grid;grid-template-columns:260px minmax(0,1fr) 340px}.ppal,.pprop{overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background:var(--panel)}.ppal{border-inline-end:1px solid var(--line)}.pprop{border-inline-start:1px solid var(--line)}
 .pbl{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pbl .row{min-height:52px;cursor:grab}.pprev{overflow:auto;padding:24px 16px;display:flex;flex-direction:column;align-items:stretch;gap:12px;background:repeating-linear-gradient(45deg,var(--soft) 0 12px,var(--bg) 12px 24px)}.pprev>.mu{text-align:center}
 .pempty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:40px 12px;color:var(--muted)}.pempty ha-icon{--mdc-icon-size:40px;color:var(--accent)}.pprop .seg button{min-height:40px}
-@media (max-width:900px){.pcols{grid-template-columns:1fr;overflow:auto}.ppal,.pprop{border:0;overflow:visible}.pprev{overflow:visible;min-height:320px}.pbl{grid-template-columns:repeat(3,1fr)}}.esp .lnk{all:unset;cursor:pointer;color:var(--accent);font-size:13px;text-decoration:underline;align-self:flex-start;padding:6px 0}.esp .lnk:focus-visible{outline:2px solid var(--accent)}.espf{display:flex;flex-direction:column;gap:8px}.espf:empty{display:none}.ef{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:12px;background:var(--soft);border:1px solid var(--line2)}.ef ha-icon{--mdc-icon-size:24px;color:var(--accent);flex:0 0 auto}.ef>div{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}.pb{height:8px;border-radius:4px;background:var(--chip);overflow:hidden}.pb i{display:block;height:100%;background:var(--accent);transition:width .12s}
+@media (max-width:900px){.pcols{grid-template-columns:minmax(0,1fr);overflow:auto;overflow-x:hidden}.pcols>*{min-width:0;max-width:100%;box-sizing:border-box}.ppal,.pprop{border:0;overflow:visible}.pprev{overflow:visible;min-height:320px}.pbl{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}}.esp .lnk{all:unset;cursor:pointer;color:var(--accent);font-size:13px;text-decoration:underline;align-self:flex-start;padding:6px 0}.esp .lnk:focus-visible{outline:2px solid var(--accent)}.espf{display:flex;flex-direction:column;gap:8px}.espf:empty{display:none}.ef{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:12px;background:var(--soft);border:1px solid var(--line2)}.ef ha-icon{--mdc-icon-size:24px;color:var(--accent);flex:0 0 auto}.ef>div{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}.pb{height:8px;border-radius:4px;background:var(--chip);overflow:hidden}.pb i{display:block;height:100%;background:var(--accent);transition:width .12s}
       .gl{position:absolute;background:#38BDF8;pointer-events:none;z-index:5;border-radius:1px;box-shadow:0 0 6px rgba(56,189,248,.8)}
       .w.lk .rz{display:none!important}.w.lk .ov{cursor:default}.w.lk::after{content:"";position:absolute;top:6px;inset-inline-end:6px;width:22px;height:22px;border-radius:7px;z-index:2;pointer-events:none;
         background:rgba(20,23,43,.75) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 17a2 2 0 0 0 2-2 2 2 0 0 0-2-2 2 2 0 0 0-2 2 2 2 0 0 0 2 2m6-9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2h1V6a5 5 0 0 1 5-5 5 5 0 0 1 5 5v2zm-6-5a3 3 0 0 0-3 3v2h6V6a3 3 0 0 0-3-3'/%3E%3C/svg%3E") center/14px no-repeat}
@@ -1379,7 +1380,7 @@ class RoostDashboardBuilder extends HTMLElement {
     if (!PB) { host.innerHTML = `<div class="pbar"><b>Design the pop-up</b><span class="pgap"></span><button class="btn" data-pc="cancel">Close</button></div><div class="pempty"><b>Roost Cards needs an update</b><span class="mu">Update Roost Cards to make your own pop-ups.</span></div>`;
       host.querySelector("[data-pc]").addEventListener("click", () => host.remove()); localize(host, this._ar); return; }
     const BL = [["title", "Title", "mdi:format-title"], ["text", "Text", "mdi:text"], ["icon", "Icon", "mdi:emoticon-outline"], ["button", "Button", "mdi:gesture-tap-button"], ["switch", "Switch", "mdi:toggle-switch-outline"],
-      ["slider", "Slider", "mdi:tune-variant"], ["value", "Value", "mdi:numeric"], ["picture", "Picture", "mdi:image-outline"], ["space", "Space", "mdi:arrow-expand-vertical"], ["card", "Roost card", "mdi:card-outline"]];
+      ["slider", "Slider", "roost:dimmer"], ["value", "Value", "mdi:numeric"], ["picture", "Picture", "mdi:image-outline"], ["space", "Space", "mdi:arrow-expand-vertical"], ["card", "Roost card", "mdi:card-outline"]];
     host.innerHTML = `<div class="pbar"><ha-icon icon="mdi:card-bulleted-settings-outline"></ha-icon><b>Design the pop-up</b><span class="mu">· ${esc(nm)}</span><span class="pgap"></span>
         <button class="btn" data-pc="try"><ha-icon icon="mdi:play-outline"></ha-icon> Try it</button><button class="btn" data-pc="cancel">Cancel</button><button class="btn go" data-pc="done">Done</button></div>
       <div class="pcols"><div class="ppal"><b>Blocks</b><span class="mu">Drag one onto the pop-up, or tap it to add it at the end.</span>
@@ -2105,7 +2106,9 @@ const copyView = async (hass, view, preset) => {
 
 class RoostBuilderPanel extends HTMLElement {
   constructor() { super(); swapIcons(this.attachShadow({ mode: "open" })); this._list = null; this._form = null; this._ask = null; }
-  set hass(h) { const first = !this._hass; this._hass = h; if (this._b?.isConnected) this._b.hass = h; if (first) { this._draw(); this._load(); } }
+  set hass(h) { const first = !this._hass; this._hass = h; if (this._b?.isConnected) this._b.hass = h;
+    // Roost Cards brings the icon pack: load it now, so this page is drawn with Roost icons too
+    if (first) { this._draw(); this._load(); ensureLovelace(h).then(() => this.shadowRoot._roostRescan?.()); } }
   get hass() { return this._hass; }
   set narrow(n) { if (this._narrow !== n) { this._narrow = n; if (this._hass) this._draw(); } }
   set panel(p) { this._panel = p; }

@@ -4,6 +4,8 @@
 ## Next
 
 - **Roost icons:** the builder's own buttons and labels are drawn with the Roost icon pack (thin lines), the same icons as Roost Cards. Icons you pick for your screens and cards stay exactly as chosen.
+- **Fixed:** on a phone the pop-up designer was wider than the screen, so a third of the blocks (Icon, Slider, Space) and the end of some lines were hidden. It now fits.
+- **Fixed:** on tablets the Page marker buttons (Dots, Lines, Numbers, None) could run past the edge of the side panel. Buttons in a row now wrap when there is no room.
 ## 0.7.2
 
 - Passes Home Assistant's own checks again (the ESP32 panel part now says it works together with ESPHome and the add-on system).
