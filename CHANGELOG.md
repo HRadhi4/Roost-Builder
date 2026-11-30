@@ -1,5 +1,9 @@
 # Changes
 
+
+## Next
+
+- **Roost icons:** the builder's own buttons and labels are drawn with the Roost icon pack (thin lines), the same icons as Roost Cards. Icons you pick for your screens and cards stay exactly as chosen.
 ## 0.7.2
 
 - Passes Home Assistant's own checks again (the ESP32 panel part now says it works together with ESPHome and the add-on system).

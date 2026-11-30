@@ -265,6 +265,18 @@ const stackName = (card, lower) => { const l = card?.cards || [], k = l.length, 
   const t = `${k > 1 && parts.every((v) => Math.abs(v - 1 / k) < 0.001) ? "A row" : parts.every((v) => v < 1) ? "A grid" : "A column"} of ${k} cards`; return lower ? t[0].toLowerCase() + t.slice(1) : t; };
 // a card's items when it joins a column: a group gives its own cards (a row inside stays a row), any other card is itself
 const itemsOf = (c) => (c.card?.type === STACK ? (c.card.cards || []).map(clone) : [{ card: clone(c.card) }]);
+// The builder's own icons are drawn from the Roost icon pack (it comes with Roost Cards). Only the builder's buttons and
+// labels change: icons you pick for your screens and cards are kept exactly as chosen.
+const roostIconOf = (icon) => { const m = /^mdi:(.+)$/.exec(String(icon || "")); const r = m && window.RoostIcons?.map?.[m[1]]; return r ? `roost:${r}` : null; };
+const swapIcons = (root) => {
+  const fix = (el) => { const v = el.getAttribute("icon"); const r = v && roostIconOf(v); if (r) el.setAttribute("icon", r); };
+  const scan = (n) => { if (n.nodeType !== 1) return; if (n.localName === "ha-icon") fix(n); n.querySelectorAll?.("ha-icon[icon^='mdi:']").forEach(fix); };
+  const all = () => root.querySelectorAll("ha-icon[icon^='mdi:']").forEach(fix);
+  all(); if (!window.RoostIcons) [1500, 5000, 12000].forEach((t) => setTimeout(all, t));
+  new MutationObserver((list) => { for (const m of list) { if (m.type === "attributes") fix(m.target); else m.addedNodes.forEach(scan); } })
+    .observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["icon"] });
+};
+
 class RoostBuilderStack extends HTMLElement {
   constructor() { super(); this.attachShadow({ mode: "open" }); this._els = []; }
   setConfig(c) { if (!c || !Array.isArray(c.cards)) throw new Error("No cards"); const j = JSON.stringify(c); if (j === this._j) return; this._j = j; this._c = c; this._build(); }
@@ -613,7 +625,7 @@ const naturalSize = (el) => { let g = {}; try { g = el.getGridOptions?.() || {};
 const NO_POP = ["roost-nav", "roost-top-bar", "roost-page", "roost-fullscreen", "roost-title", "roost-theme", "roost-popup", "roost-swipe"];
 const isRoostCard = (type) => /^(custom:)?roost-/.test(type || "") && !/^(custom:)?roost-(dashboard|builder|atelier)/.test(type || "");
 class RoostDashboardBuilder extends HTMLElement {
-  constructor() { super(); this.attachShadow({ mode: "open" }); this._dir = "land"; this._sel = null; this._tab = "cards"; this._undo = []; this._redo = []; this._live = new Map(); this._q = ""; }
+  constructor() { super(); swapIcons(this.attachShadow({ mode: "open" })); this._dir = "land"; this._sel = null; this._tab = "cards"; this._undo = []; this._redo = []; this._live = new Map(); this._q = ""; }
   set config(c) { this._cfg = clone({ gap: 12, screen: { preset: "auto" }, cards: [], ...c }); useGrid(this._cfg); this._cfg.type = c.type || "custom:roost-builder-screen";
     // all pages while editing; "cards" is always the page in view
     this._cfg.__pages = pagesOf(this._cfg).map((cards) => ({ cards })); delete this._cfg.pages; this._pg = 0; this._cfg.cards = this._cfg.__pages[0].cards;
@@ -2092,7 +2104,7 @@ const copyView = async (hass, view, preset) => {
 };
 
 class RoostBuilderPanel extends HTMLElement {
-  constructor() { super(); this.attachShadow({ mode: "open" }); this._list = null; this._form = null; this._ask = null; }
+  constructor() { super(); swapIcons(this.attachShadow({ mode: "open" })); this._list = null; this._form = null; this._ask = null; }
   set hass(h) { const first = !this._hass; this._hass = h; if (this._b?.isConnected) this._b.hass = h; if (first) { this._draw(); this._load(); } }
   get hass() { return this._hass; }
   set narrow(n) { if (this._narrow !== n) { this._narrow = n; if (this._hass) this._draw(); } }
