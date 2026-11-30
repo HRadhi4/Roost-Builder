@@ -1,7 +1,7 @@
 # Changes
 
 
-## Next
+## 0.8.0
 
 - **Roost icons:** the builder's own buttons and labels are drawn with the Roost icon pack (thin lines), the same icons as Roost Cards. Icons you pick for your screens and cards stay exactly as chosen.
 - **Fixed:** on a phone the pop-up designer was wider than the screen, so a third of the blocks (Icon, Slider, Space) and the end of some lines were hidden. It now fits.
