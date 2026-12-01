@@ -1,6 +1,10 @@
 # Changes
 
 
+## Not released yet
+
+- **Fill the whole screen.** A new switch on every card: the card takes the whole screen, sits in the middle and is made as big as the screen allows. Made for one card on a small or round screen (a dial, a clock, a gauge, one big button). "Space around it" sets the margin. Tiles and the greeting card are centred when it is turned on. It also works in the file made for ESP32 screens.
+
 ## 0.8.0
 
 - **Roost icons:** the builder's own buttons and labels are drawn with the Roost icon pack (thin lines), the same icons as Roost Cards. Icons you pick for your screens and cards stay exactly as chosen.
