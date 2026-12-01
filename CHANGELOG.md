@@ -3,6 +3,9 @@
 
 ## Not released yet
 
+- **All cards look like:** one choice in the Screen tab gives every card on the screen the same background: window glass, frosted glass or clear.
+- **Menu button:** it opens Home Assistant's menu beside the builder instead of leaving it.
+- **A card's box gets shorter** when a setting takes part of the card away.
 - **Fill the whole screen.** A new switch on every card: the card takes the whole screen, sits in the middle and is made as big as the screen allows. Made for one card on a small or round screen (a dial, a clock, a gauge, one big button). "Space around it" sets the margin. Tiles and the greeting card are centred when it is turned on. It also works in the file made for ESP32 screens.
 
 ## 0.8.0
