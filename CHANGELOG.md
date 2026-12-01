@@ -3,6 +3,7 @@
 
 ## Not released yet
 
+- **Glass style for the whole screen:** Smoked, Milky, Liquid, Crystal or Tinted, next to "All cards look like".
 - **Twelve soft blurry backgrounds** in the Background tab, made for window glass cards.
 - **Pop-up editor: "How it arrives" and "Feel of the movement"** pick the movement a pop-up opens with and how bouncy it is.
 - **Cards inside a stack** now follow "All cards look like".
