@@ -766,7 +766,7 @@ class RoostDashboardBuilder extends HTMLElement {
       .bad{border-color:var(--badline);background:var(--badbg);color:var(--bad)}
       .ghost{position:fixed;z-index:10;pointer-events:none;padding:8px 14px;border-radius:12px;background:var(--accent);color:#fff;font-weight:600;transform:translate(-50%,-120%)}
       .ed{border-radius:12px;background:var(--panel);padding:8px}
-      .main,.stage,.side{min-width:0;max-width:100%}.side{overflow-x:hidden}dialog{overflow:hidden}
+      .main,.stage,.side{min-width:0;max-width:100%}.side{overflow-x:hidden}dialog{overflow:hidden}dialog.aside{inset-inline-start:var(--aside,256px);width:calc(100vw - var(--aside,256px));z-index:100}
       .tiles>*{min-width:0;overflow:hidden}
       @media (max-width:760px){.main{flex-direction:column}.stage{flex:1 1 auto;min-height:30vh;padding:10px}
         .sidew{display:flex!important;flex-direction:column;flex:none;height:46vh;position:relative;border-top:1px solid var(--line);border-radius:20px 20px 0 0;background:var(--panel);box-shadow:0 -12px 30px -18px rgba(0,0,0,.4);padding-top:26px;transition:height .12s}
@@ -834,7 +834,7 @@ class RoostDashboardBuilder extends HTMLElement {
       if (m && !m.hidden && !e.composedPath().includes(m) && !e.composedPath().includes(k)) { m.hidden = true; k?.setAttribute("aria-expanded", "false"); } }, true); }
     bar.querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", () => ({
       rotate: () => { this._dir = this._dir === "land" ? "port" : "land"; this._bar(); this._stage(); this._panel(); },
-      undo: () => this._step(this._undo, this._redo), redo: () => this._step(this._redo, this._undo), close: () => { this._dropDraft(); this._close(); }, back: () => this._leave(false), menu: () => this._leave(true),
+      undo: () => this._step(this._undo, this._redo), redo: () => this._step(this._redo, this._undo), close: () => { this._dropDraft(); this._close(); }, back: () => this._leave(false), menu: () => this._menu(),
       save: () => this._save(),
     })[b.dataset.a]()));
   }
@@ -844,8 +844,33 @@ class RoostDashboardBuilder extends HTMLElement {
     if (search) setTimeout(() => this.$('.side input[aria-label="Search cards"]')?.focus(), 30);
   }
 
-  _close() { try { this._dlg.close(); } catch (e) { /* not open */ } this.remove(); }
-  // Back, or Home Assistant's menu: leave the builder, asking first when there are changes not saved yet
+  _close() { if (this._menuOn) { this._menuOn = false; window.removeEventListener("location-changed", this._menuNav); window.removeEventListener("popstate", this._menuNav); } try { this._dlg.close(); } catch (e) { /* not open */ } this.remove(); }
+  // Home Assistant's menu: the builder moves aside and the menu opens beside it. The work stays as it is; a tap back
+  // on the builder closes the menu, and choosing a page in the menu leaves the builder (asking first when there are changes)
+  _menu() {
+    if (this._menuOn) return this._menuOff();
+    const main = document.querySelector("home-assistant")?.shadowRoot?.querySelector("home-assistant-main"); if (!main) return this._leave(true);
+    const bar = () => main.shadowRoot?.querySelector("ha-sidebar")?.getBoundingClientRect(), edge = (r) => (r && r.width > 0 ? (getComputedStyle(this._dlg).direction === "rtl" ? innerWidth - r.left : r.right) : 0);
+    this._menuOn = true; this._menuOpened = edge(bar()) <= 0;
+    try { this._dlg.close(); } catch (e) { /* not open */ } this._dlg.show(); this._dlg.classList.add("aside");
+    if (this._menuOpened) setTimeout(() => main.dispatchEvent(new CustomEvent("hass-toggle-menu", { detail: { open: true }, bubbles: true, composed: true })), 30);
+    const fit = () => { const w = edge(bar()); if (this._menuOn && w > 0) this._dlg.style.setProperty("--aside", `${Math.round(w)}px`); };
+    fit(); [200, 450].forEach((t) => setTimeout(fit, t));
+    // the menu can also be closed from its own side (its close button, Esc): the builder then takes the whole screen again
+    clearInterval(this._menuWatch); const t0 = Date.now(); this._menuWatch = setInterval(() => { if (!this._menuOn || !this.isConnected) return clearInterval(this._menuWatch); if (this._menuOpened && Date.now() - t0 > 900 && edge(bar()) <= 0) this._menuOff(true); }, 300);
+    this._menuNav = () => { this._menuOff(true); this._leave(false); };
+    window.addEventListener("location-changed", this._menuNav); window.addEventListener("popstate", this._menuNav);
+    this._menuTap = (e) => { if (e.target.closest?.('[data-a="menu"]')) return; this._menuOff(); };
+    this._dlg.addEventListener("pointerdown", this._menuTap, true);
+  }
+  _menuOff(keep) {
+    if (!this._menuOn) return; this._menuOn = false; clearInterval(this._menuWatch);
+    window.removeEventListener("location-changed", this._menuNav); window.removeEventListener("popstate", this._menuNav); this._dlg.removeEventListener("pointerdown", this._menuTap, true);
+    this._dlg.classList.remove("aside"); this._dlg.style.removeProperty("--aside");
+    try { this._dlg.close(); } catch (e) { /* not open */ } this._dlg.showModal?.();
+    if (!keep && this._menuOpened) document.querySelector("home-assistant")?.shadowRoot?.querySelector("home-assistant-main")?.dispatchEvent(new CustomEvent("hass-toggle-menu", { detail: { open: false }, bubbles: true, composed: true }));
+  }
+  // Back: leave the builder, asking first when there are changes not saved yet
   _leave(menu) {
     const go = () => { if (menu) { const main = document.querySelector("home-assistant")?.shadowRoot?.querySelector("home-assistant-main");
       setTimeout(() => main?.dispatchEvent(new CustomEvent("hass-toggle-menu", { detail: { open: true }, bubbles: true, composed: true })), 50); } };
