@@ -844,6 +844,13 @@ class RoostDashboardBuilder extends HTMLElement {
     if (search) setTimeout(() => this.$('.side input[aria-label="Search cards"]')?.focus(), 30);
   }
 
+  // how many rows of the grid a card needs at the width it has now, measured at its own height (not stretched, not shrunk)
+  _rowsOf(el) {
+    const cd = el?.parentElement, G = this._G; if (!cd || !G || !cd.clientWidth) return 0;
+    const keep = el.style.cssText; Object.assign(el.style, { zoom: "1", flex: "none", alignSelf: "flex-start", minHeight: "0", minWidth: "0", height: "auto", width: `${cd.clientWidth}px` });
+    const h = el.offsetHeight; el.style.cssText = keep;
+    return h ? Math.max(1, Math.ceil((h + G.gap - 2) / (G.ch + G.gap))) : 0;
+  }
   _close() { if (this._menuOn) { this._menuOn = false; window.removeEventListener("location-changed", this._menuNav); window.removeEventListener("popstate", this._menuNav); } try { this._dlg.close(); } catch (e) { /* not open */ } this.remove(); }
   // Home Assistant's menu: the builder moves aside and the menu opens beside it. The work stays as it is; a tap back
   // on the builder closes the menu, and choosing a page in the menu leaves the builder (asking first when there are changes)
@@ -1317,8 +1324,11 @@ class RoostDashboardBuilder extends HTMLElement {
     try { ed.hass = freshHass(this._hass); if (!form) { ed.lovelace = { views: [] }; ed.setConfig(sel.card); } } catch (e) { /* editor refuses */ }
     let t = 0;
     ed.addEventListener("config-changed", (ev) => { ev.stopPropagation(); const cfg = ev.detail?.config; if (!cfg) return; clearTimeout(t);
-      t = setTimeout(() => { if (JSON.stringify(cfg) === JSON.stringify(sel.card)) return; if (write) { sel.card = cfg; if (form) ed.data = cfg; write(cfg); return; } this._push(); sel.card = cfg; if (form) ed.data = cfg; this._bar(); const rec = this._live.get(sel.id);
-        try { rec.el.setConfig(cfg); rec.j = JSON.stringify(cfg); } catch (e) { this._stage(); } }, 250); });
+      t = setTimeout(() => { if (JSON.stringify(cfg) === JSON.stringify(sel.card)) return; if (write) { sel.card = cfg; if (form) ed.data = cfg; write(cfg); return; } this._push(); const d = this._dir, rec = this._live.get(sel.id), snug = sel[d] && !sel.float && !sel.full && !sel.own_height, was = snug ? this._rowsOf(rec?.el) : 0;
+        sel.card = cfg; if (form) ed.data = cfg; this._bar();
+        try { rec.el.setConfig(cfg); rec.j = JSON.stringify(cfg); } catch (e) { this._stage(); }
+        // a setting that takes something out of the card (a button, a row, the picture) makes its box shorter by as much
+        if (was) setTimeout(() => { const now = this._rowsOf(this._live.get(sel.id)?.el); if (now && now < was && sel[d] && sel[d].h >= was && this._sel === sel.id) { sel[d].h = Math.max(now, sel[d].h - (was - now)); this._stage(); } }, 500); }, 250); });
     box.innerHTML = ""; box.appendChild(ed);
   }
 
