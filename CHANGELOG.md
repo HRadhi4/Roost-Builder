@@ -4,7 +4,7 @@
 ## Not released yet
 
 - **Twelve soft blurry backgrounds** in the Background tab, made for window glass cards.
-- **Pop-up editor: "How it arrives"** picks the movement a pop-up opens with.
+- **Pop-up editor: "How it arrives" and "Feel of the movement"** pick the movement a pop-up opens with and how bouncy it is.
 - **Cards inside a stack** now follow "All cards look like".
 - **All cards look like:** one choice in the Screen tab gives every card on the screen the same background: window glass, frosted glass or clear.
 - **Menu button:** it opens Home Assistant's menu beside the builder instead of leaving it.
