@@ -65,7 +65,10 @@ const noteIfEmpty = (el, box) => setTimeout(() => { if (!el.isConnected || el.ge
   const n = document.createElement("span"); n.className = "nt"; n.textContent = "This card shows only when it is needed"; box.appendChild(n); }, 1500);
 const freshHass = (h) => document.querySelector("home-assistant")?.hass || h;
 // One look for every card on a screen ("Window glass", "Frosted glass"); a card that has its own background setting keeps it
-const lookOf = (card, all) => (all && all !== "own" && isRoostCard(card?.type) && !NO_POP.includes(String(card.type).replace(/^custom:/, "")) && !card.surface ? { ...card, surface: all } : card);
+const lookOf = (card, all) => { const t = String(card?.type || "").replace(/^custom:/, "");
+  if (!all || all === "own" || !isRoostCard(card?.type) || card.surface) return card;
+  if (t === "roost-nav" || t === "roost-top-bar") return all === "glass" && (!card.background || card.background === "glass") ? { ...card, surface: all } : card; // the bars turn to window glass too
+  return NO_POP.includes(t) ? card : { ...card, surface: all }; };
 const makeCard = async (config, hass, still) => {
   await ensureLovelace(hass);
   let el;
