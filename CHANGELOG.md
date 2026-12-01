@@ -1,8 +1,9 @@
 # Changes
 
 
-## Not released yet
+## 0.9.0
 
+- **Movement** in the Screen tab: Lively, Calm or Off for every card on the screen.
 - **Glass style for the whole screen:** Smoked, Milky, Liquid, Crystal or Tinted, next to "All cards look like".
 - **Twelve soft blurry backgrounds** in the Background tab, made for window glass cards.
 - **Pop-up editor: "How it arrives" and "Feel of the movement"** pick the movement a pop-up opens with and how bouncy it is.

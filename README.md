@@ -118,6 +118,20 @@ The preset sizes are starting points. If your screen is different, choose **My o
 
 Select a card and press **Design its pop-up**. Drag blocks from the list onto the picture of the pop-up: a title, text, an icon, a button, a switch, a slider, a value, a picture, some space, or a whole Roost card (with its own settings). Drag a block to move it, and tap it to change its words, icon, device, colour and width (a quarter, half, three quarters or full). A button can do anything a card tap can: switch a device, run a scene or a script, call any action, or open a page or a link, and it can close the pop-up after. **Try it** opens the real pop-up; **Done** keeps it. On the dashboard the pop-up opens when the card is held. Its colours, font and roundness are in the card's own settings, under Pop-up.
 
+In the pop-up editor, **How it arrives** picks the movement it opens with (automatic, up, grow, side, soft or none), and **Feel of the movement** makes it bouncy, jelly-like or smooth.
+
+## Glass, backgrounds and movement
+
+In the **Screen** tab:
+
+- **All cards look like** gives every card on the screen the same background: window glass, frosted glass or clear.
+- **Glass style** gives the frosted glass one look for the whole screen: Smoked, Milky, Liquid, Crystal or Tinted.
+- **Movement** sets how much the cards move: Lively, Calm or Off.
+
+The **Background** tab has twelve soft blurry backgrounds made for glass cards, next to the plain colours and your own picture.
+
+A one-minute look at the builder: [Roost Builder on YouTube](https://youtu.be/DS0TAddc4oQ).
+
 ## ESP32 panels
 
 An ESP32 touch panel has no browser, so it cannot open a dashboard. Roost Builder can instead turn a screen into an ESPHome file, and the panel then runs the screen on its own.
