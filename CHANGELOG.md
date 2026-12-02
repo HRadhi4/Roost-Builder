@@ -1,6 +1,10 @@
 # Changes
 
 
+## 0.9.1
+
+- The two new cards, **Roost Backup** and **Roost Photos**, have their Arabic descriptions in the card list.
+
 ## 0.9.0
 
 - **Movement** in the Screen tab: Lively, Calm or Off for every card on the screen.
