@@ -1,6 +1,10 @@
 # Changes
 
 
+## 0.9.2
+
+- **Roost Nav's task bar look on a screen.** Give the navigation bar the Task bar look and it runs the whole length of the edge you put it on: across the top or bottom, or down the left or right side, and the cards make room for it. The island shape keeps a small gap from the edge. Needs Roost Cards 1.42.1 or newer.
+
 ## 0.9.1
 
 - The two new cards, **Roost Backup** and **Roost Photos**, have their Arabic descriptions in the card list.

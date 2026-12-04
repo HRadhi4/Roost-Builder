@@ -1,5 +1,5 @@
 /* Roost Builder: build a wall screen by dragging cards onto it. GPL-3.0 licence. */
-const RD_VERSION = "0.9.1";
+const RD_VERSION = "0.9.2";
 // two grids: simple (12 × 8) and fine (24 × 16, for small strips and rows of buttons)
 const GRIDS = { simple: { land: { cols: 12, rows: 8 }, port: { cols: 8, rows: 12 } }, fine: { land: { cols: 24, rows: 16 }, port: { cols: 16, rows: 24 } } };
 const gridOf = (cfg) => GRIDS[cfg?.grid === "fine" ? "fine" : "simple"];
@@ -161,6 +161,9 @@ const flat = (cards, dir) => cards.filter((c) => c[dir] && !c.float);
 const floatBox = (card, at, W, H, gap, ins = 0) => {
   if (ins > 0) { const r = floatBox(card, at, W - 2 * ins, H - 2 * ins, gap); return { ...r, l: r.l + ins, t: r.t + ins }; }
   const a = SPOT_NAMES[at] ? at : "bottom", n = Math.max(1, (card?.items || []).length || 3), side = a === "left" || a === "right";
+  // Roost Nav's task bar look runs the whole length of its edge: across the top or bottom, or down a side
+  if (card?.look === "taskbar") { const pad = card.tb_shape === "island" || card.tb_shape === "floating" ? 12 : 0, th = Math.max(40, Number(card?.bar_height) || 54) + 4, tw = 64;
+    return side ? { l: a === "left" ? pad : W - tw - pad, t: pad, w: tw, h: H - 2 * pad } : { l: pad, t: a.startsWith("top") ? pad : a.startsWith("bottom") ? H - th - pad : (H - th) / 2, w: W - 2 * pad, h: th }; }
   const m = side ? (card?.rail_style === "full" ? 24 : 16) : 14; // the same distance from the edge as Roost Nav keeps when pinned
   const lab = card?.show_labels !== false, bh = Math.max(40, Number(card?.bar_height) || 54); // Roost Nav's own bar height
   const full = side && card?.rail_style === "full";
@@ -175,7 +178,8 @@ const floatNav = (x, grid = GRID) => { if (x.float || !FLOATS.test(x.card?.type 
 const roomFor = (cards, dir, W, H, gap, ins = 0) => {
   const pad = { l: 0, r: 0, t: 0, b: 0 }, m = Math.max(12, Number(gap) || 0);
   for (const x of cards) { const p = x[dir]; if (!x.float || !p || x.card?.push_content === false) continue;
-    const r = floatBox(x.card, p.at, W, H, gap, ins), k = { left: "l", right: "r", top: "t", bottom: "b" }[p.at]; if (!k) continue;
+    const edge = x.card?.look === "taskbar" ? (/^top/.test(p.at) ? "top" : /^bottom/.test(p.at) ? "bottom" : p.at) : p.at; // a task bar in a corner spot still spans its edge
+    const r = floatBox(x.card, p.at, W, H, gap, ins), k = { left: "l", right: "r", top: "t", bottom: "b" }[edge]; if (!k) continue;
     // as much room as Roost Nav leaves on a dashboard: just past the rail, or the bar's height and a little more
     pad[k] = Math.max(pad[k], k === "l" ? r.l + r.w + 4 : k === "r" ? W - r.l + 4 : k === "t" ? r.t + r.h + 14 : H - r.t + 14) - (Number(gap) || 0); }
   // on a round screen every side keeps at least the space outside the square in the circle
