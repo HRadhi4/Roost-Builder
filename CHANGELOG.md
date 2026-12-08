@@ -1,5 +1,19 @@
 # Changes
 
+## Not released yet
+
+- **A friendlier pop-up designer.**
+  - On a phone or a small tablet it has three tabs (Add, Pop-up and Look), and the chosen block's settings open right under the pop-up instead of far down the page.
+  - Each block in the list says what it does, and adding one takes you straight to it.
+  - **Fill it for me** adds the usual controls for the card's device in one tap.
+  - The chosen block gets its own buttons right above it: move up, move down, duplicate and delete.
+  - Blocks can be dragged with a finger too: hold a block for a moment, or drag the chosen block straight away. A line shows where it will land.
+  - **Undo and Redo** (also Ctrl+Z and Ctrl+Y); Delete removes the chosen block and Esc lets go of it.
+  - A block that still needs something (a device, a card or a picture) says so on the pop-up.
+  - Cancel asks for a second tap before it throws your changes away.
+  - The settings boxes now follow the builder's light or dark look, so every label can be read.
+- **Fixed:** with a scroll bar on the page (Windows), the right edge of the builder was cut off.
+
 ## 0.9.3
 
 Changes asked for in the review for the HACS store.
