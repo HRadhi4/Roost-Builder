@@ -1,5 +1,14 @@
 # Changes
 
+## 0.9.3
+
+Changes asked for in the review for the HACS store.
+
+- **Your ESPHome files are left alone.** Roost Builder no longer writes to ESPHome's `secrets.yaml`. When the Secrets have no Wi-Fi, the Wi-Fi you type is kept in Roost Builder's own file, `roost_builder/wifi.yaml`, and only Roost Builder's panels use it. A panel file is only replaced when Roost Builder made it; if ESPHome already has another file with that name, you are asked for another name.
+- **Your devices' options are left alone.** Roost Builder lets a panel's buttons work only on the panel it has just added to Home Assistant. A device you had added yourself, or another device with the same name, is never changed: the builder tells you where to allow its buttons.
+- **Dashboards are saved only by their own editor.** The pencil on a screen now opens it on the Roost Builder page, which saves only the dashboards it made (read again just before saving). A screen card on one of your own dashboards is saved through that dashboard's card editor. "Copy it to another screen" is now **Copy it for another screen**: open the other screen and tap **Paste the copied card** in Cards.
+- **The USB flasher has its source in the repository:** `flash/flash.js`, a `package.json` and `package-lock.json` pinning esptool-js 0.7.1 and pako 2.2.0, and `npm run build:flash`. GitHub checks that `roost-flash.js` matches its source on every change and before every release.
+
 
 ## 0.9.2
 

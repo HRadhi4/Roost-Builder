@@ -28,6 +28,10 @@ NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,30}$")
 ADDON = "5c53de3b_esphome"
 JOBS = "roost_builder_esp_jobs"
 SECRET = re.compile(r"^(wifi_ssid|wifi_password):", re.M)
+MARK = "# Made by Roost Builder"
+# The Wi-Fi typed in Roost Builder is kept in a file of its own, in a folder ESPHome does not list as a device.
+# A panel file includes it; ESPHome's secrets.yaml is only ever read, never written.
+WIFI_FILE = "roost_builder/wifi.yaml"
 
 
 def _folder(hass: HomeAssistant) -> Path:
@@ -35,28 +39,48 @@ def _folder(hass: HomeAssistant) -> Path:
 
 
 def _q(value: str) -> str:
-    """A value for secrets.yaml, always in double quotes."""
+    """A YAML value, always in double quotes."""
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def _wifi_known(folder: Path) -> bool:
+def _mine(path: Path) -> bool:
+    """A file Roost Builder made (it starts with the marker)."""
+    try:
+        with path.open(encoding="utf-8") as fh:
+            return fh.readline().startswith(MARK)
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
+def _wifi_known(folder: Path) -> str:
+    """Where a panel's Wi-Fi comes from: 'secrets' (ESPHome's own secrets), 'roost' (Roost Builder's file) or ''."""
     secrets = folder / "secrets.yaml"
-    words = secrets.read_text(encoding="utf-8") if secrets.exists() else ""
-    return len(set(SECRET.findall(words))) == 2
+    try:
+        words = secrets.read_text(encoding="utf-8") if secrets.exists() else ""
+    except (OSError, UnicodeDecodeError):
+        words = ""
+    if len(set(SECRET.findall(words))) == 2:
+        return "secrets"
+    return "roost" if _mine(folder / WIFI_FILE) else ""
 
 
-def _write(folder: Path, name: str, text: str, replace: bool, ssid: str | None, password: str | None) -> dict:
-    """Write the panel's file (and the Wi-Fi, when given) into ESPHome's folder."""
+def _write(folder: Path, name: str, text: str, ssid: str | None, password: str | None) -> dict:
+    """Write the panel's file (and Roost Builder's own Wi-Fi file, when a Wi-Fi is given) into ESPHome's folder.
+
+    Only files Roost Builder made are ever replaced; secrets.yaml is never touched.
+    """
     folder.mkdir(parents=True, exist_ok=True)
-    if ssid:
-        secrets = folder / "secrets.yaml"
-        old = secrets.read_text(encoding="utf-8") if secrets.exists() else ""
-        keep = [line for line in old.splitlines() if not SECRET.match(line)]
-        keep += [f"wifi_ssid: {_q(ssid)}", f"wifi_password: {_q(password or '')}"]
-        secrets.write_text("\n".join(keep).strip("\n") + "\n", encoding="utf-8")
     target = folder / f"{name}.yaml"
-    if target.exists() and not replace and not target.read_text(encoding="utf-8").startswith("# Made by Roost Builder"):
-        return {"saved": False, "exists": True, "file": target.name, "wifi": _wifi_known(folder)}
+    if target.exists() and not _mine(target):
+        return {"saved": False, "exists": True, "foreign": True, "file": target.name, "wifi": _wifi_known(folder)}
+    if ssid:
+        wifi = folder / WIFI_FILE
+        if wifi.exists() and not _mine(wifi):
+            return {"saved": False, "exists": True, "foreign": True, "file": WIFI_FILE, "wifi": _wifi_known(folder)}
+        wifi.parent.mkdir(parents=True, exist_ok=True)
+        tmp = wifi.parent / ".wifi.roost.tmp"
+        tmp.write_text(f"{MARK}: the Wi-Fi for its panels. Change it in Roost Builder (Change the Wi-Fi).\nssid: {_q(ssid)}\npassword: {_q(password or '')}\n", encoding="utf-8")
+        tmp.replace(wifi)
     tmp = folder / f".{name}.roost.tmp"
     tmp.write_text(text, encoding="utf-8")
     tmp.replace(target)
@@ -219,7 +243,7 @@ class FirmwareView(HomeAssistantView):
         vol.Required("type"): "roost_builder/esphome_save",
         vol.Required("name"): str,
         vol.Required("yaml"): vol.All(str, vol.Length(max=600_000)),
-        vol.Optional("replace", default=False): bool,
+        vol.Optional("replace", default=False): bool,  # no longer used: a file Roost Builder did not make is never replaced
         vol.Optional("wifi_ssid"): vol.All(str, vol.Length(min=1, max=64), vol.Match(r"^[^\x00-\x1f\x7f]*$")),
         vol.Optional("wifi_password"): vol.All(str, vol.Length(max=64), vol.Match(r"^[^\x00-\x1f\x7f]*$")),
     }
@@ -232,8 +256,11 @@ async def ws_save(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
     if not NAME.match(name):
         connection.send_error(msg["id"], "bad_name", "Use small letters, numbers and dashes.")
         return
+    if not msg["yaml"].startswith(MARK):
+        connection.send_error(msg["id"], "not_roost", "Only panel files made by Roost Builder are saved.")
+        return
     try:
-        res = await hass.async_add_executor_job(_write, _folder(hass), name, msg["yaml"], msg["replace"], msg.get("wifi_ssid"), msg.get("wifi_password"))
+        res = await hass.async_add_executor_job(_write, _folder(hass), name, msg["yaml"], msg.get("wifi_ssid"), msg.get("wifi_password"))
     except OSError as err:
         connection.send_error(msg["id"], "write_failed", str(err))
         return
@@ -248,10 +275,12 @@ async def ws_status(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     name = msg["name"] if NAME.match(msg["name"]) else ""
     folder = _folder(hass)
 
-    def files() -> tuple[bool, bool]:
-        return _wifi_known(folder), bool(name) and (folder / f"{name}.yaml").exists()
+    def files() -> tuple[str, bool, bool]:
+        target = folder / f"{name}.yaml"
+        exists = bool(name) and target.exists()
+        return _wifi_known(folder), exists, exists and not _mine(target)
 
-    wifi, exists = await hass.async_add_executor_job(files)
+    wifi, exists, foreign = await hass.async_add_executor_job(files)
     dash = await _dashboard(hass)
     entry = _entry_for(hass, name) if name else None
     connection.send_result(msg["id"], {
@@ -259,6 +288,7 @@ async def ws_status(hass: HomeAssistant, connection: websocket_api.ActiveConnect
         "addon": _addon_state(hass),
         "wifi": wifi,
         "exists": exists,
+        "foreign": foreign,
         "added": entry is not None,
         "job": _job_out(_job(hass, name)) if name else None,
     })
@@ -287,33 +317,41 @@ async def ws_build(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_add(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
-    """Add the panel to Home Assistant once it is on the Wi-Fi, and let its buttons work.
+    """Add the panel to Home Assistant once it is on the Wi-Fi.
 
-    Returns {"added": True} when done, or {"added": False} while the panel cannot be found yet.
+    Returns {"added": True, "actions": bool} when it is in Home Assistant, or {"added": False} while it cannot be
+    found yet. Its buttons are allowed to work only on the entry this call has just made; an entry that was already
+    there (made by the person, or another device with the same name) is never changed: "actions" then says whether
+    the person still has to allow them in the device's options.
     """
     name = msg["name"]
     if not NAME.match(name):
         connection.send_error(msg["id"], "bad_name", "Use small letters, numbers and dashes.")
         return
     entry = _entry_for(hass, name)
-    if entry is None:
-        flow = None
-        try:
-            flow = await hass.config_entries.flow.async_init("esphome", context={"source": "user"}, data={"host": f"{name}.local", "port": 6053})
-        except Exception as err:  # noqa: BLE001  (the panel is not on the Wi-Fi yet)
-            _LOGGER.debug("Panel %s not reachable yet: %s", name, err)
-        if flow and flow.get("type") != "create_entry" and flow.get("flow_id"):
-            hass.config_entries.flow.async_abort(flow["flow_id"])
-        entry = _entry_for(hass, name)
-        if entry is None and flow and flow.get("type") == "create_entry":
-            entry = flow.get("result")
-    if entry is None:
+    if entry is not None:
+        connection.send_result(msg["id"], {"added": True, "title": entry.title, "actions": bool(entry.options.get("allow_service_calls"))})
+        return
+    flow = None
+    try:
+        flow = await hass.config_entries.flow.async_init("esphome", context={"source": "user"}, data={"host": f"{name}.local", "port": 6053})
+    except Exception as err:  # noqa: BLE001  (the panel is not on the Wi-Fi yet)
+        _LOGGER.debug("Panel %s not reachable yet: %s", name, err)
+    if not flow:
         connection.send_result(msg["id"], {"added": False})
         return
-    # the panel's buttons press things in Home Assistant: that is what it is for
-    if not entry.options.get("allow_service_calls"):
-        hass.config_entries.async_update_entry(entry, options={**entry.options, "allow_service_calls": True})
-    connection.send_result(msg["id"], {"added": True, "title": entry.title})
+    if flow.get("type") != "create_entry":
+        if flow.get("flow_id"):
+            hass.config_entries.flow.async_abort(flow["flow_id"])
+        connection.send_result(msg["id"], {"added": False})
+        return
+    made = flow.get("result")
+    if made is None or made.domain != "esphome":
+        connection.send_result(msg["id"], {"added": False})
+        return
+    # the entry Roost Builder has just made for its own panel: the panel's buttons press things in Home Assistant
+    hass.config_entries.async_update_entry(made, options={**made.options, "allow_service_calls": True})
+    connection.send_result(msg["id"], {"added": True, "title": made.title, "actions": True})
 
 
 def async_setup_esp(hass: HomeAssistant) -> None:

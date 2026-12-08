@@ -1,0 +1,23 @@
+{
+  "name": "roost-builder",
+  "private": true,
+  "description": "Build tools for Roost Builder. Home Assistant only needs the files in custom_components/roost_builder.",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "build:flash": "node flash/build.mjs",
+    "check:flash": "node flash/build.mjs && git diff --exit-code -- custom_components/roost_builder/frontend/roost-flash.js"
+  },
+  "dependencies": {
+    "esptool-js": "0.7.1",
+    "pako": "2.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "overrides": {
+    "esptool-js": {
+      "pako": "$pako"
+    }
+  }
+}

@@ -25,3 +25,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: home-assistant/actions/hassfest@master
+  flash:
+    name: Flash bundle matches its source
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      # rebuilds roost-flash.js from flash/flash.js with the pinned esptool-js and pako, and fails if it differs
+      - run: npm run check:flash

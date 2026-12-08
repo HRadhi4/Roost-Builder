@@ -17,7 +17,7 @@ It is made for [Roost Cards](https://github.com/HRadhi4/Roost-card): the builder
 - **Start from a dashboard you have**, a **ready-made screen** (Home overview, Kitchen, Entrance, Bedroom, Majlis) filled with your own devices, **your rooms** (each room gets half the screen), or **a file** someone shared.
 - **One tap for the other direction.** An empty tall screen offers to lay out your landscape cards for it (and the other way round).
 - **Cards never sit on each other.** A card let go over another goes to the nearest free place; blue guide lines show when edges line up.
-- **Move or copy** a card to another page or another screen, **lock** a card so it cannot move by accident, and **show a card only sometimes** (some hours, some people, or while a device is in a state).
+- **Move or copy** a card to another page, or copy it and paste it on another screen, **lock** a card so it cannot move by accident, and **show a card only sometimes** (some hours, some people, or while a device is in a state).
 - **Nothing lost:** your work is kept as you go, and a warning before saving lists cards that still need a device.
 - **Pages.** Add pages and swipe between them on the wall; a marker (dots, lines or numbers) shows where you are. A navigation bar can show on every page.
 - **A floating navigation bar.** Roost Nav floats over the screen: drag it to a corner, a side, the top, the bottom or the middle. At the bottom it can keep its own space (cards stop just above it) or float over the cards, which then scroll up past it.
@@ -99,7 +99,7 @@ On a keyboard:
 | **Ctrl** or **Shift** + tap | Choose several cards, then keep them in one column, one row, a grid or one swipe card |
 | Ctrl+Z / Ctrl+Y | Undo / redo |
 
-To change a screen later, press **Edit** next to it in Roost Builder, or the faint pencil in the corner of the screen itself.
+To change a screen later, press **Edit** next to it in Roost Builder, or the faint pencil in the corner of the screen itself (it opens the screen in Roost Builder). A screen card you put on one of your own dashboards is changed from that dashboard's card editor: open the card's settings and press **Open the builder**. Roost Builder saves only the dashboards it made, never your other dashboards.
 
 ## Which screens work
 
@@ -138,11 +138,13 @@ An ESP32 touch panel has no browser, so it cannot open a dashboard. Roost Builde
 
 1. In the builder, open **Screen** and go to **ESP32 panel**. Pick your panel, and press **Use the panel's size** to arrange the cards for it.
 2. Press **Put it on my panel**. If ESPHome is not there yet, the builder sends you to add the ESPHome app first.
-3. The first time it asks for your Wi-Fi name and password, then the ESPHome app makes the panel's software (5 to 20 minutes the first time; you can close the page meanwhile).
+3. If ESPHome's Secrets already have `wifi_ssid` and `wifi_password`, the panel uses them. Otherwise it asks for your Wi-Fi name and password and keeps them in a file of its own, `roost_builder/wifi.yaml` in the ESPHome folder; your `secrets.yaml` and your other ESPHome files are never changed. Then the ESPHome app makes the panel's software (5 to 20 minutes the first time; you can close the page meanwhile).
 4. Plug the panel into the computer with a USB cable and press **Connect**. This step needs Chrome or Edge on a computer, with Home Assistant opened at its https address (for example your Home Assistant Cloud link).
-5. The panel starts, joins your Wi-Fi, and Roost Builder adds it to Home Assistant and lets its buttons work. Next time, **Update my panel** sends changes over Wi-Fi, with no cable.
+5. The panel starts, joins your Wi-Fi, and Roost Builder adds it to Home Assistant and lets its buttons work. If you had already added the panel yourself, Roost Builder leaves its settings alone and tells you where to allow its buttons. Next time, **Update my panel** sends changes over Wi-Fi, with no cable.
 
 You can also press **Download the file instead** and install it yourself from ESPHome.
+
+Roost Builder only writes `<panel name>.yaml` files it made itself (they start with `# Made by Roost Builder`). If ESPHome already has a file with that name, it asks you for another name.
 
 The Sonoff NSPanel (the square one) cannot show a Roost screen: its screen has its own separate chip (a Nextion), which ESPHome cannot draw on. The NSPanel Pro runs Android, so open the screen in its browser like on a tablet.
 
@@ -164,6 +166,17 @@ On the panel each card becomes a simple tile for its device: tap to switch a lig
 - For a picture background, put the picture in Home Assistant's **www** folder and write `/local/` and its name, for example `/local/wall.jpg`.
 - The settings shown for a card are that card's own settings, exactly as in Home Assistant.
 - The pictures in the card list use pretend devices; nothing in them can switch a real device. A card you place on the screen uses your own devices.
+
+## Building
+
+Home Assistant only needs the files in `custom_components/roost_builder`. One of them, `frontend/roost-flash.js`, is built: it is the code that puts a panel's software on an ESP32 over USB (`flash/flash.js`) together with [esptool-js](https://github.com/espressif/esptool-js) and [pako](https://github.com/nodeca/pako), at the versions pinned in `package-lock.json`. To build it again:
+
+```
+npm ci
+npm run build:flash
+```
+
+`npm run check:flash` builds it and fails if the result differs from the file in the repository. GitHub runs this check on every change and before every release.
 
 ## Licence
 
