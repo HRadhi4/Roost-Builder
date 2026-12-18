@@ -165,7 +165,7 @@ const flat = (cards, dir) => cards.filter((c) => c[dir] && !c.float);
 const floatBox = (card, at, W, H, gap, ins = 0) => {
   if (ins > 0) { const r = floatBox(card, at, W - 2 * ins, H - 2 * ins, gap); return { ...r, l: r.l + ins, t: r.t + ins }; }
   const a = SPOT_NAMES[at] ? at : "bottom", n = Math.max(1, (card?.items || []).length || 3), side = a === "left" || a === "right";
-  if (FLOAT_CARD.test(card?.type || "")) { const [fw, fh] = FLOAT_SIZES[card.float_size] || FLOAT_SIZES.medium, m = 14, col0 = card.deck === "column", row0 = card.deck === "row";
+  if (FLOAT_CARD.test(card?.type || "")) { const [fw, fh] = FLOAT_SIZES[card.float_size] || FLOAT_SIZES.medium, m = 24, col0 = card.deck === "column", row0 = card.deck === "row"; // 24: the same distance from the edge as a full-height side rail, so both sides match;
     // all at once: one under another takes the height of the screen, side by side takes its width
     const w = row0 ? W - 2 * m : Math.min(W - 2 * m, col0 ? Math.round(fw * 0.9) : fw), h = col0 ? H - 2 * m : Math.max(140, Math.min(H - 2 * m, Math.round(H * fh)));
     const col = a.includes("left") ? 0 : a.includes("right") ? 2 : 1, row = a.startsWith("top") ? 0 : a.startsWith("bottom") ? 2 : 1;
@@ -1947,10 +1947,10 @@ const TEMPLATES = {
       items: [{ icon: "mdi:phone", app_color: "blue", path: "#" }, { icon: "mdi:map-marker", app_color: "green", path: "#map" }, { icon: "mdi:music", app_color: "green", path: "#music" }, { icon: "mdi:home", app_color: "purple", path: "#home" }] }],
   ], { nav: false, background: { kind: "preset", preset: "drive" }, preset: "car" }],
   carmap: ["Car: map", "mdi:map-marker-path", null, [
-    ["roost-map", 0, 0, 24, 16, { background: "map", entities: "@people", zoom: 14, buttons_side: "start", inset_start: 96 }],
-    ["float", "left", { type: "custom:roost-nav", layout: "rail", rail_style: "full", show_labels: false, background: "solid",
+    ["roost-map", 0, 0, 24, 16, { background: "map", entities: "@people", zoom: 14, buttons_side: "start", inset_start: 86 }],
+    ["float", "left", { type: "custom:roost-nav", layout: "rail", rail_style: "full", show_labels: false, background: "solid", push_content: false,
       items: [{ icon: "mdi:map-marker", app_color: "white", path: "#map" }, { icon: "mdi:music", app_color: "green", path: "#music" }, { icon: "mdi:phone", app_color: "white", path: "#" }, { icon: "mdi:dots-grid", path: "#home", bottom: true }] }],
-    ["float", "right", { type: "custom:roost-float", deck: "column", place: "end", buttons: false, float_size: "medium", surface: "own",
+    ["float", "right", { type: "custom:roost-float", deck: "column", place: "end", spread: true, buttons: false, float_size: "medium", surface: "own",
       cards: [{ type: "custom:roost-alerts", look: "card", ha_notes: true, batteries: false, title: "Messages", max: 1 }, { type: "custom:roost-media", entity: "@media_player", style: "cover" }],
       show_when: [{ card: 2, entity: "@media_player", state: "playing, paused" }] }],
   ], { nav: false, preset: "carwide" }],
