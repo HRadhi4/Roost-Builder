@@ -24,7 +24,7 @@ It is made for [Roost Cards](https://github.com/HRadhi4/Roost-card): the builder
 - **One menu.** With nothing selected you see all your cards. Tap a card on the screen and the same menu shows that card's settings. Tap outside and the cards come back.
 - **Turn the screen.** Landscape and portrait each keep their own cards, sizes and places. Hide a card in one direction and keep it in the other.
 - **One-tap arrangements** from the Arrange menu: ¾ + ¼, half + half, ⅔ + ⅓, or an even grid.
-- **Car screen.** A ready-made screen for a screen in the car, with car screen sizes and three pages: home over an evening sky, a map with everyone on it and messages and music floating on the side, and music. Every button opens a page, the cards panel or full screen. [How it is made](https://github.com/HRadhi4/Roost-card/blob/main/docs/tutorials/25-car-screens.md).
+- **Car screen.** A ready-made screen for a screen in the car, with car screen sizes and three pages: home over an evening sky (your car, the garage, what needs you and the home AC), a map with everyone on it and messages and music floating on the side, and music. Every button opens a page, the cards panel or full screen. [How it is made](https://github.com/HRadhi4/Roost-card/blob/main/docs/tutorials/25-car-screens.md).
 
   <img src="https://raw.githubusercontent.com/HRadhi4/Roost-card/main/docs/gifs/car-map.gif" width="720" alt="The car map screen">
 - **A background behind the cards.** Home Assistant's own, six ready-made ones (Night sky, Dusk, Ocean, Forest, Sand, Cloud), one colour, or your own picture, which you can darken and soften so the cards stand out.
