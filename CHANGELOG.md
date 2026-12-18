@@ -2,6 +2,7 @@
 
 ## Not released yet
 
+- **Roost Float on a screen.** Roost Cards' new floating cards float over a screen like the navigation bar does: pick one of the nine spots and **Small**, **Medium** or **Large**. While you edit the screen all its cards show; on the wall screen only the ones that are wanted. It never pushes the other cards aside.
 - **A friendlier pop-up designer.**
   - On a phone or a small tablet it has three tabs (Add, Pop-up and Look), and the chosen block's settings open right under the pop-up instead of far down the page.
   - Each block in the list says what it does, and adding one takes you straight to it.
