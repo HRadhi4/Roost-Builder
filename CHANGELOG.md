@@ -2,7 +2,7 @@
 
 ## Not released yet
 
-- **Car screens.** Two ready-made screens, **Car: home screen** and **Car: map**, two new screen sizes (**Car screen** 1280 × 720 and **Wide car screen** 1920 × 720) and a new background, **Evening drive**. Ready-made screens now fill in your own devices. A Roost Float showing all its cards at once takes the height (or width) of the screen. On the car map, the messages are as big as the music, and the grid button opens a cards panel with the air conditioner, switches and the weather.
+- **Car screen.** A ready-made **Car screen** with three pages (home, map and music), two new screen sizes (**Car screen** 1280 × 720 and **Wide car screen** 1920 × 720) and a new background, **Evening drive**. The dock and the side bar open the pages, the cards panel and full screen; there are no buttons that do nothing. On the map the messages are as big as the music. Ready-made screens now fill in your own devices and can have several pages.
 - **Roost Float on a screen.** Roost Cards' new floating cards float over a screen like the navigation bar does: pick one of the nine spots and **Small**, **Medium** or **Large**. While you edit the screen all its cards show; on the wall screen only the ones that are wanted. It never pushes the other cards aside.
 - **A friendlier pop-up designer.**
   - On a phone or a small tablet it has three tabs (Add, Pop-up and Look), and the chosen block's settings open right under the pop-up instead of far down the page.
