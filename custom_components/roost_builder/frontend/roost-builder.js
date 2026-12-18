@@ -1949,7 +1949,7 @@ const TEMPLATES = {
   carmap: ["Car: map", "mdi:map-marker-path", null, [
     ["roost-map", 0, 0, 24, 16, { background: "map", entities: "@people", zoom: 14, buttons_side: "start", inset_start: 86 }],
     ["float", "left", { type: "custom:roost-nav", layout: "rail", rail_style: "full", show_labels: false, background: "solid", push_content: false,
-      items: [{ icon: "mdi:map-marker", app_color: "white", path: "#map" }, { icon: "mdi:music", app_color: "green", path: "#music" }, { icon: "mdi:phone", app_color: "white", path: "#" }, { icon: "mdi:dots-grid", name: "Cards", action: "drawer", bottom: true }],
+      items: [{ icon: "mdi:map-marker", app_color: "white", path: "#map" }, { icon: "mdi:music", app_color: "green", path: "#music" }, { icon: "mdi:phone", app_color: "white", path: "#" }, { icon: "mdi:fullscreen", name: "Full screen", action: "fullscreen", bottom: true }, { icon: "roost:side-panel", name: "Cards", action: "drawer", bottom: true }],
       drawer_title: "Cards", drawer_cards: [{ type: "custom:roost-thermostat", entity: "@climate", style: "simple" }, { type: "custom:roost-buttons", look: "list", title: "Your home", title_icon: "mdi:home-outline", items: ["@switch", "@switch"] }, { type: "custom:roost-weather", entity: "@weather" }] }],
     ["float", "right", { type: "custom:roost-float", deck: "column", place: "end", spread: true, same_size: true, buttons: false, float_size: "medium", surface: "own",
       cards: [{ type: "custom:roost-alerts", look: "card", ha_notes: true, batteries: false, title: "Messages", max: 2 }, { type: "custom:roost-media", entity: "@media_player", style: "cover" }],

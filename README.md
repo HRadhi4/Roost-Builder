@@ -14,7 +14,7 @@ It is made for [Roost Cards](https://github.com/HRadhi4/Roost-card): the builder
 - **Drag and drop.** Every card is shown as a live picture of the whole card working, in a pretend home, so you see what it does even before you have the device. Drag one onto the screen, or tap it to place it in the first free space. The card follows your finger smoothly and snaps to the grid when you let go, so it lines up.
 - **Resize by the corner.** Tap a card and pull its yellow corner. Or use the Smaller, Bigger and Fill buttons.
 - **Keep cards together.** Hold Ctrl or Shift and tap two or more cards, then keep them in one column, one row, a grid or one swipe card. They move as one, and their sizes follow when you resize the group. A group can be opened to reorder its cards, take one out, split it again, or choose whether its cards stretch or keep their own height.
-- **Start from a dashboard you have**, a **ready-made screen** (Home overview, Kitchen, Entrance, Bedroom, Majlis) filled with your own devices, **your rooms** (each room gets half the screen), or **a file** someone shared.
+- **Start from a dashboard you have**, a **ready-made screen** (Home overview, Kitchen, Entrance, Bedroom, Majlis, and two car screens: a home screen and a map) filled with your own devices, **your rooms** (each room gets half the screen), or **a file** someone shared.
 - **One tap for the other direction.** An empty tall screen offers to lay out your landscape cards for it (and the other way round).
 - **Cards never sit on each other.** A card let go over another goes to the nearest free place; blue guide lines show when edges line up.
 - **Move or copy** a card to another page, or copy it and paste it on another screen, **lock** a card so it cannot move by accident, and **show a card only sometimes** (some hours, some people, or while a device is in a state).
@@ -24,6 +24,9 @@ It is made for [Roost Cards](https://github.com/HRadhi4/Roost-card): the builder
 - **One menu.** With nothing selected you see all your cards. Tap a card on the screen and the same menu shows that card's settings. Tap outside and the cards come back.
 - **Turn the screen.** Landscape and portrait each keep their own cards, sizes and places. Hide a card in one direction and keep it in the other.
 - **One-tap arrangements** from the Arrange menu: ¾ + ¼, half + half, ⅔ + ⅓, or an even grid.
+- **Car screens.** Two ready-made screens for a screen in the car, with car screen sizes: a home screen over an evening sky, and a map with everyone on it, messages and music floating on the side, and a cards panel beside the side bar. [How they are made](https://github.com/HRadhi4/Roost-card/blob/main/docs/tutorials/25-car-screens.md).
+
+  <img src="https://raw.githubusercontent.com/HRadhi4/Roost-card/main/docs/gifs/car-map.gif" width="720" alt="The car map screen">
 - **A background behind the cards.** Home Assistant's own, six ready-made ones (Night sky, Dusk, Ocean, Forest, Sand, Cloud), one colour, or your own picture, which you can darken and soften so the cards stand out.
 - **Wall screen.** Hide Home Assistant's top bar and side bar on this page, so the screen shows only your cards. They come back while you edit. There is always a way back: the full screen button of your navigation bar, or, if the screen has none that everyone can see, a small floating button in the corner you choose.
 - **Dim at night.** Pick the hours and how dark. A touch brightens it for half a minute.
