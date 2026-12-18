@@ -1938,7 +1938,7 @@ const TEMPLATES = {
   // the car screens: everything floats over a picture or a map (each card is [type, x, y, w, h, its settings], or ["float", spot, card])
   car: ["Car: home screen", "mdi:car", null, [
     ["roost-clock", 0, 0, 9, 4, { face: "digital", seconds: false, frame: false, align: "left", size: "large", date_format: "long" }],
-    ["roost-chips", 19, 0, 5, 2, { entities: ["@weather"], background: "glass", align: "center" }],
+    ["roost-chips", 18, 0, 6, 3, { entities: ["@weather"], align: "end", size: "large" }],
     ["roost-thermostat", 0, 8, 5, 6, { entity: "@climate", style: "simple" }],
     ["roost-media", 5, 8, 7, 6, { entity: "@media_player", style: "player" }],
     ["roost-buttons", 12, 8, 5, 6, { look: "list", title: "Your home", title_icon: "mdi:home-outline", items: ["@switch", "@switch"] }],
@@ -1947,7 +1947,7 @@ const TEMPLATES = {
       items: [{ icon: "mdi:phone", app_color: "blue", path: "#" }, { icon: "mdi:map-marker", app_color: "green", path: "#map" }, { icon: "mdi:music", app_color: "green", path: "#music" }, { icon: "mdi:home", app_color: "purple", path: "#home" }] }],
   ], { nav: false, background: { kind: "preset", preset: "drive" }, preset: "car" }],
   carmap: ["Car: map", "mdi:map-marker-path", null, [
-    ["roost-map", 0, 0, 24, 16, { entities: ["@person"], follow: "@person", zoom: 16, trip: "@travel", battery: "@battery", buttons_side: "start", inset_start: 96 }],
+    ["roost-map", 0, 0, 24, 16, { background: "map", entities: "@people", zoom: 14, buttons_side: "start", inset_start: 96 }],
     ["float", "left", { type: "custom:roost-nav", layout: "rail", rail_style: "full", show_labels: false, background: "solid",
       items: [{ icon: "mdi:map-marker", app_color: "white", path: "#map" }, { icon: "mdi:music", app_color: "green", path: "#music" }, { icon: "mdi:phone", app_color: "white", path: "#" }, { icon: "mdi:dots-grid", path: "#home", bottom: true }] }],
     ["float", "right", { type: "custom:roost-float", deck: "column", place: "end", buttons: false, float_size: "medium", surface: "own",
@@ -1974,6 +1974,7 @@ const fillIn = (v, hass, used) => {
   if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fillIn(x, hass, used)]));
   if (typeof v !== "string" || !v.startsWith("@")) return v;
   const want = v.slice(1), ids = Object.keys(hass.states);
+  if (want === "people") return ids.filter((x) => x.startsWith("person."));
   const test = { travel: (id) => id.startsWith("sensor.") && /travel|waze|commute/i.test(id), battery: (id) => id.startsWith("sensor.") && hass.states[id].attributes?.device_class === "battery" && /car|ev|vehicle/i.test(id), switch: (id) => SWITCHY.test(id) }[want] || ((id) => id.startsWith(`${want}.`));
   // the same "@media_player" means the same player everywhere in the screen; each "@switch" is another switch
   if (want !== "switch" && used.has(v)) return used.get(v);
