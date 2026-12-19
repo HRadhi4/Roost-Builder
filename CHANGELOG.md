@@ -1,7 +1,8 @@
 # Changes
 
-## Not released yet
+## 0.10.0
 
+- **Changing a card's style no longer shrinks its box.** Picking a much shorter style (for example the thermostat's Simple look) used to make the card's box shorter and leave a hole in the screen; going back then squeezed the card. The box now stays as you sized it. Taking out a button or a row still makes the box shorter, as before.
 - **Pop-up designer tidied.** The chosen block's buttons (move, copy, delete) now sit under the pop-up, so they no longer cover the block above or the hint. Size and line-up choices no longer cut their words on a phone, and the **Fill it for me** button has room between its icon and words.
 - **Keeping cards together never covers other cards.** If other cards sit between the ones you chose, the group takes the free part of that space.
 - **A new page for the project**, with real recordings of building a screen, changing a card, designing a pop-up and the same home on seven different screens.

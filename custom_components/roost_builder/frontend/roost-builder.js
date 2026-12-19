@@ -1,5 +1,5 @@
 /* Roost Builder: build a wall screen by dragging cards onto it. GPL-3.0 licence. */
-const RD_VERSION = "0.9.3";
+const RD_VERSION = "0.10.0";
 // two grids: simple (12 × 8) and fine (24 × 16, for small strips and rows of buttons)
 const GRIDS = { simple: { land: { cols: 12, rows: 8 }, port: { cols: 8, rows: 12 } }, fine: { land: { cols: 24, rows: 16 }, port: { cols: 16, rows: 24 } } };
 const gridOf = (cfg) => GRIDS[cfg?.grid === "fine" ? "fine" : "simple"];
@@ -1406,7 +1406,9 @@ class RoostDashboardBuilder extends HTMLElement {
         sel.card = cfg; if (form) ed.data = cfg; this._bar();
         try { rec.el.setConfig(lookOf(cfg, this._cfg.cards_surface, this._cfg.cards_glass)); rec.j = JSON.stringify(cfg); } catch (e) { this._stage(); }
         // a setting that takes something out of the card (a button, a row, the picture) makes its box shorter by as much
-        if (was) setTimeout(() => { const now = this._rowsOf(this._live.get(sel.id)?.el); if (now && now < was && sel[d] && sel[d].h >= was && this._sel === sel.id) { sel[d].h = Math.max(now, sel[d].h - (was - now)); this._stage(); } }, 500); }, 250); });
+        // (a whole new style that makes the card much shorter leaves the box alone: shrinking it would tear a hole in the screen,
+        // and going back to the taller style would squeeze the card into the smaller box)
+        if (was) setTimeout(() => { const now = this._rowsOf(this._live.get(sel.id)?.el); if (now && now < was && now >= was * 0.6 && sel[d] && sel[d].h >= was && this._sel === sel.id) { sel[d].h = Math.max(now, sel[d].h - (was - now)); this._stage(); } }, 500); }, 250); });
     box.innerHTML = ""; box.appendChild(ed);
   }
 
