@@ -2059,7 +2059,8 @@ const stubFor = async (type, hs, all) => {
   return { ...c, type: `custom:${type}` };
 };
 const SWITCHY = /^(light|switch|fan|input_boolean)\./;
-const navCard = async (hass) => ({ id: uid(), float: true, all_pages: true, card: await stubFor("roost-nav", hass, hass), land: { at: "left" }, port: { at: "bottom" } });
+// a ready-made screen starts with a wide task bar at the bottom, with a name under every button (a small side rail was hard to read and to press)
+const navCard = async (hass) => ({ id: uid(), float: true, all_pages: true, card: { ...(await stubFor("roost-nav", hass, hass)), look: "taskbar", layout: "bar", show_labels: true, bar_height: 68, icon_size: 26 }, land: { at: "bottom" }, port: { at: "bottom" } });
 // the car-style kiosk's side bar: shortcuts to cards (each one changes the card on the right in place), the cards panel and
 // full screen; nothing that only looks like a button, and no pages to open
 const CAR_SHORTCUTS = [{ icon: "mdi:music", name: "Music", action: "show", slot: "side", card: 1, app_color: "pink" },

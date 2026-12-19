@@ -2,6 +2,7 @@
 
 ## Not released yet
 
+- **A friendlier bar on ready-made screens.** They now start with a wide task bar along the bottom, with a name beside every button, the weather and the time, in place of the small side rail.
 - **Tidier ready-made screens.** Home overview, Kitchen, Entrance, Bedroom and Majlis are laid out again so no card is cut off or left half empty, and a card that is a little too tall shrinks to fit its box. Home overview is now a clean grid of your switches beside the clock, the weather and who is home.
 - **One map card.** Roost Family Map is now a look inside Roost Map, so the card list shows one map card. Screens that already use the old card keep working.
 - **A way out of full screen on the main page.** Roost Builder's main page now has a full screen button next to **New dashboard**: it hides Home Assistant's top and side bars, and brings them back. Before, bars hidden from a screen could not be brought back from this page.
