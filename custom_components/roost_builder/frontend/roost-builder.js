@@ -787,7 +787,7 @@ class RoostDashboardBuilder extends HTMLElement {
 .ptabs{display:none;margin:8px 12px 0}
 .padd,.plook{display:flex;flex-direction:column;gap:10px}.ped[data-left=add] .plook,.ped[data-left=look] .padd{display:none}
 .pbl{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.pblk{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border-radius:14px;border:1px solid var(--line2);background:var(--panel);text-align:start;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}.pblk:hover{border-color:var(--accent)}.pblk:focus-visible{outline:2px solid var(--accent)}.pblk ha-icon{flex:none;width:36px;height:36px;border-radius:10px;background:var(--chip);display:flex;align-items:center;justify-content:center;--mdc-icon-size:20px;color:var(--accent)}.pblk span{min-width:0}.pblk b{display:block;font-weight:600}.pblk small{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
-.pfill{justify-content:center;min-height:48px}
+.btn.pfill{justify-content:center;min-height:48px;gap:8px}.btn.pfill ha-icon{margin-inline-end:8px}
 .pseg{display:flex;flex-wrap:wrap;gap:4px}.pseg button{flex:1 1 auto;min-height:40px}
 .pprev{overflow:auto;padding:56px 16px 24px;display:flex;flex-direction:column;align-items:stretch;gap:12px;background:repeating-linear-gradient(45deg,var(--soft) 0 12px,var(--bg) 12px 24px);min-width:0}.pprev>.mu{text-align:center}.pin{display:none}
 .pprop .hd{display:flex;align-items:flex-start;gap:10px}.pprop .hd>ha-icon{flex:none;margin-top:2px}.pprop .hd>div{flex:1;min-width:0}.pprop .hd h2{margin:0;font-size:20px}.pprop .hd .mu{font-size:13px}
@@ -1348,7 +1348,9 @@ class RoostDashboardBuilder extends HTMLElement {
     const d = this._dir, o = d === "land" ? "port" : "land", box = (k) => { const r = picked.map((c) => c[k]).filter(Boolean); if (r.length !== picked.length) return null;
       const x = Math.min(...r.map((p) => p.x)), y = Math.min(...r.map((p) => p.y)); return { x, y, w: Math.max(...r.map((p) => p.x + p.w)) - x, h: Math.max(...r.map((p) => p.y + p.h)) - y }; };
     const order = [...picked].sort((a, b) => { const p = a[d], q = b[d]; if (!p || !q) return 0; return row ? p.x - q.x || p.y - q.y : p.y - q.y || p.x - q.x; });
-    const n = order.length, at = box(d) || freeSpot(this._cfg.cards, d, 4 * unit(), 3 * unit());
+    // the group takes the space its cards had; if other cards sit between them, it takes the biggest part of that space that is free
+    const others = this._cfg.cards.filter((c) => !order.includes(c)), fitBox = (k) => { const b = box(k); if (!b) return null; const first = order[0][k] || b; return placeNear(others, k, b, null, true, { ...first }) || { ...first }; };
+    const n = order.length, at = fitBox(d) || freeSpot(this._cfg.cards, d, 4 * unit(), 3 * unit());
     // a grid: as many across as fit evenly (2 for 4 cards, 3 for 6 or 9), the cards read in order, row by row
     const across = Math.max(1, Math.ceil(Math.sqrt(n))), gap = Number(this._cfg.gap) || 0;
     // cards that kept their own height stay that tall in the group (as on the dashboard they came from); others share its space
@@ -1359,7 +1361,7 @@ class RoostDashboardBuilder extends HTMLElement {
     // cards split from a group with space at its sides give that space back to the new group
     const pads = new Set(order.map((c) => Number(c.pad) || 0)), pad = pads.size === 1 ? [...pads][0] : 0;
     if (pad > 0 && how !== "swipe") card.inset = pad;
-    const g = { id: uid(), card, [d]: at, [o]: box(o), ...(own && how !== "swipe" && how !== "grid" ? { own_height: true } : {}) };
+    const g = { id: uid(), card, [d]: at, [o]: fitBox(o), ...(own && how !== "swipe" && how !== "grid" ? { own_height: true } : {}) };
     const gone = new Set(picked); this._cfg.cards = this._cfg.cards.filter((c) => !gone.has(c)).concat(g);
     if (!g[o]) g[o] = freeSpot(this._cfg.cards, o, 4 * unit(), 3 * unit(), g.id);
     this._multi?.clear(); this._sel = g.id; this._bar(); this._stage(); this._panel();
@@ -1570,7 +1572,7 @@ class RoostDashboardBuilder extends HTMLElement {
       host.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === st.tab)));
       host.querySelectorAll("[data-left]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.left === st.left))); };
     const bar = () => { host.querySelector('[data-pc="undo"]').disabled = !hist.length; host.querySelector('[data-pc="redo"]').disabled = !fut.length;
-      host.querySelector(".phint").textContent = st.items.length ? (st.i >= 0 ? (this._ar ? "اسحب الكتلة لتحريكها، أو استخدم الأزرار فوقها." : "Drag the block to move it, or use the buttons above it.") : (this._ar ? "اضغط كتلة لتغييرها." : "Tap a block to change it.")) : ""; };
+      host.querySelector(".phint").textContent = st.items.length ? (st.i >= 0 ? (this._ar ? "اسحب الكتلة لتحريكها، أو استخدم الأزرار تحت النافذة." : "Drag the block to move it, or use the buttons under the pop-up.") : (this._ar ? "اضغط كتلة لتغييرها." : "Tap a block to change it.")) : ""; host.querySelector(".phint").style.marginTop = st.items.length && st.i >= 0 ? "60px" : ""; };
     let pd = null;
     const draw = () => {
       const kept = [...root.querySelectorAll(".pb-card>*")];
@@ -1600,14 +1602,15 @@ class RoostDashboardBuilder extends HTMLElement {
         b.addEventListener("pointerdown", (e) => grab(e, { move: i }));
         b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); if (pd?.moved) return; pick(i); }); });
       root.querySelector(".sh").addEventListener("click", (e) => { if (!e.composedPath().some((x) => x.classList?.contains("pb") || x.classList?.contains("tools"))) { st.i = -1; draw(); props(); } });
-      // the chosen block's own buttons, right above it
+      // the chosen block's own buttons, under the pop-up
       const sb = root.querySelector(".pb.sel");
       if (sb) { const t = document.createElement("div"); t.className = "tools"; t.setAttribute("role", "toolbar");
         const L = (en) => (this._ar ? trS(en) || en : en);
         t.innerHTML = `<button data-t="-1" aria-label="${L("Move earlier")}" title="${L("Move earlier")}" ${st.i === 0 ? "disabled" : ""}><ha-icon icon="mdi:arrow-up"></ha-icon></button><button data-t="1" aria-label="${L("Move later")}" title="${L("Move later")}" ${st.i === st.items.length - 1 ? "disabled" : ""}><ha-icon icon="mdi:arrow-down"></ha-icon></button><button data-t="dup" aria-label="${L("Duplicate")}" title="${L("Duplicate")}"><ha-icon icon="mdi:content-copy"></ha-icon></button><button class="del" data-t="del" aria-label="${L("Delete this block")}" title="${L("Delete this block")}"><ha-icon icon="mdi:delete-outline"></ha-icon></button>`;
         const wrap = root.querySelector(".wrap"); wrap.appendChild(t);
         const r = sb.getBoundingClientRect(), w = wrap.getBoundingClientRect(), tw = 4 * 36 + 3 * 4 + 8;
-        const up = r.top - w.top - 46; t.style.top = `${up < -4 ? r.bottom - w.top + 6 : up}px`; t.style.left = `${Math.max(0, Math.min(w.width - tw, r.right - w.left - tw))}px`;
+        // under the whole pop-up, in the middle: it never covers a block or the hint
+        const sh = root.querySelector(".sh").getBoundingClientRect(); t.style.top = `${sh.bottom - w.top + 10}px`; t.style.left = `${Math.max(0, (w.width - tw) / 2)}px`;
         t.querySelectorAll("button").forEach((x) => x.addEventListener("click", (e) => { e.stopPropagation(); act(x.dataset.t); })); }
       localize(root, this._ar); bar();
     };
@@ -1649,8 +1652,8 @@ class RoostDashboardBuilder extends HTMLElement {
     const COLS = [["none", "Normal"], ["purple", "Purple"], ["blue", "Blue"], ["teal", "Teal"], ["green", "Green"], ["amber", "Amber"], ["coral", "Coral"], ["pink", "Pink"], ["slate", "Slate"]].map(([value, label]) => ({ value, label }));
     const SLIDE = ["light", "cover", "fan", "media_player", "climate", "input_number", "number"];
     const SCHEMA = {
-      title: [{ name: "text", label: "Words", selector: { text: {} } }, { name: "size", label: "Size", selector: { select: { mode: "box", options: [{ value: "s", label: "Small" }, { value: "normal", label: "Normal" }, { value: "l", label: "Big" }] } } }, { name: "align", label: "Line up", selector: { select: { mode: "box", options: [{ value: "start", label: "Start" }, { value: "center", label: "Middle" }, { value: "end", label: "End" }] } } }],
-      icon: [{ name: "icon", label: "Icon", selector: { icon: {} } }, { name: "color", label: "Colour", selector: { select: { mode: "dropdown", options: COLS } } }, { name: "size", label: "Size", selector: { select: { mode: "box", options: [{ value: "normal", label: "Normal" }, { value: "big", label: "Big" }] } } }],
+      title: [{ name: "text", label: "Words", selector: { text: {} } }, { name: "size", label: "Size", selector: { select: { mode: "dropdown", options: [{ value: "s", label: "Small" }, { value: "normal", label: "Normal" }, { value: "l", label: "Big" }] } } }, { name: "align", label: "Line up", selector: { select: { mode: "dropdown", options: [{ value: "start", label: "Start" }, { value: "center", label: "Middle" }, { value: "end", label: "End" }] } } }],
+      icon: [{ name: "icon", label: "Icon", selector: { icon: {} } }, { name: "color", label: "Colour", selector: { select: { mode: "dropdown", options: COLS } } }, { name: "size", label: "Size", selector: { select: { mode: "dropdown", options: [{ value: "normal", label: "Normal" }, { value: "big", label: "Big" }] } } }],
       button: [{ name: "text", label: "Words on it", selector: { text: {} } }, { name: "icon", label: "Icon", selector: { icon: {} } }, { name: "color", label: "Colour", selector: { select: { mode: "dropdown", options: COLS } } },
         { name: "entity", label: "Its device (for Switch on or off)", selector: ents() }, { name: "tap_action", label: "What it does when tapped", selector: { ui_action: {} } }, { name: "close", label: "Close the pop-up after", selector: { boolean: {} } }],
       switch: [{ name: "entity", label: "Device", selector: ents() }, { name: "text", label: "Name (empty: the device's name)", selector: { text: {} } }, { name: "icon", label: "Icon", selector: { icon: {} } }],

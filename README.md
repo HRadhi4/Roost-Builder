@@ -1,56 +1,117 @@
-<p align="center"><img src="docs/images/logo.png" width="160" alt="Roost Builder logo: the Roost rooster in a hard hat with a hammer, in front of a screen of cards"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/logo.png" width="140" alt="Roost Builder logo: the Roost rooster in a hard hat with a hammer, in front of a screen of cards"></p>
 
-# Roost Builder
+<h1 align="center">Roost Builder</h1>
 
-Build a wall screen for Home Assistant by dragging cards onto it. Pick your screen, drop cards where you want them, pull a corner to resize, and save.
+<p align="center"><b>One home. Any screen you can imagine.</b><br>
+Build wall screens for Home Assistant by dragging cards. No code, no YAML, no limits on the look.</p>
 
-It is made for [Roost Cards](https://github.com/HRadhi4/Roost-card): the builder lists and places the Roost Cards you have installed.
+<p align="center">
+<a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-Integration-41BDF5.svg" alt="HACS"></a>
+<a href="https://github.com/HRadhi4/Roost-Builder/releases/latest"><img src="https://img.shields.io/github/v/release/HRadhi4/Roost-Builder?color=6D4BFF" alt="Release"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0-2BC4A8" alt="Licence"></a>
+<a href="https://ko-fi.com/hradhi4"><img src="https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?logo=kofi&logoColor=white" alt="Support on Ko-fi"></a>
+</p>
 
-![A screen built with Roost Builder](docs/images/screen-landscape.png)
+<p align="center">
+<a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=HRadhi4&repository=Roost-Builder&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open Roost Builder in HACS"></a>
+</p>
 
-## What it does
+<p align="center"><img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/one-home-eight-screens.gif" width="100%" alt="The same home shown as eight different screens: light glass, aurora glass, warm sand, Orbit, River, Deck, Sky and a car-style kiosk"></p>
+
+<p align="center"><i>Every frame above is the same home, the same devices and the same builder. Only the screen changed.</i></p>
+
+| **10 ready-made screens** | **88 cards to place** | **19 backgrounds** | **0 lines of code** |
+| :---: | :---: | :---: | :---: |
+| Start from one, or from nothing | Every [Roost Card](https://github.com/HRadhi4/Roost-card) you have installed | Soft glows, skies, colours or your own picture | You drag, it saves |
+
+## From an empty page to the wall in a minute
+
+<p align="center"><img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/build-a-screen.gif" width="100%" alt="Making a new screen: choosing the screen and a ready-made start, the builder opening filled with devices, then the saved screen live"></p>
+
+1. **Pick your screen.** Tablet, phone, Echo Show, Shelly Wall Display, NSPanel Pro, an ESP32 panel, or "This screen", which measures the one in your hand.
+2. **Pick a start.** A ready-made screen, your own rooms, a dashboard you already have, or an empty page. It opens filled with **your own devices**.
+3. **Save.** The screen is now its own dashboard. Open it on the wall.
+
+## You are the designer
+
+Nothing is fixed. Every card can move, grow, change its look and open its own pop-up.
+
+| Drag, resize, turn | Change any card |
+| :---: | :---: |
+| <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/drag-resize-turn.gif" alt="Dragging three cards onto an empty screen, pulling their corners to resize, then turning the screen to portrait"> | <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/edit-a-card.gif" alt="Tapping a card: its settings open beside it, the style changes, then dark and light"> |
+| Drag a card in. Pull its corner. Turn the screen: wide and tall each keep their own layout. | Tap a card and its settings open beside it. Styles are picked by picture, colours by dot. |
+
+| Design a card's own pop-up | Keep cards together |
+| :---: | :---: |
+| <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/design-a-popup.gif" alt="The pop-up designer: Fill it for me adds the usual controls, more blocks are added, the pop-up is set to open in the middle, then tried"> | <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/keep-together.gif" alt="Keeping two cards together in one column"> |
+| **Fill it for me** adds the usual controls. Add your own blocks, choose where it opens and how it moves, then **Try it**. | Choose a few cards and keep them as a column, a row, a grid or one swipe card. They move as one. |
+
+## Ten ready-made starts, endless finishes
+
+Each of these is a real screen on a real Home Assistant, made in Roost Builder. The first three began as the ready-made Home overview, Majlis and Bedroom screens and were given a new background and glass cards in a few taps. The rest are ready-made as you see them.
+
+| <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/screens/light-glass.jpg" alt="Light glass: a real screen built with Roost Builder"><br><b>Light glass</b> | <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/screens/aurora-glass.jpg" alt="Aurora glass: a real screen built with Roost Builder"><br><b>Aurora glass</b> | <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/screens/warm-sand.jpg" alt="Warm sand: a real screen built with Roost Builder"><br><b>Warm sand</b> | <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/screens/orbit.jpg" alt="Orbit: a real screen built with Roost Builder"><br><b>Orbit</b> |
+| :---: | :---: | :---: | :---: |
+| <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/screens/river.jpg" alt="River: a real screen built with Roost Builder"><br><b>River</b> | <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/screens/deck.jpg" alt="Deck: a real screen built with Roost Builder"><br><b>Deck</b> | <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/screens/sky.jpg" alt="Sky: a real screen built with Roost Builder"><br><b>Sky</b> | <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/screens/car-style-kiosk.jpg" alt="Car-style kiosk: a real screen built with Roost Builder"><br><b>Car-style kiosk</b> |
+
+Mix them freely: **4** card backgrounds (solid, window glass, frosted glass, clear) × **5** glass styles × **19** ready backgrounds, a colour or your own picture × **light or dark** × a bar at the bottom, the side or nowhere. That is before you move a single card.
+
+## Everything it does
+
+<details>
+<summary><b>Building a screen</b></summary>
 
 - **Starts from your screen.** Choose "This screen" and it measures the screen you are on, or pick Echo Show 5, 8 or 15, Shelly Wall Display, Sonoff NSPanel Pro, an ESP32 screen, a tablet, a phone, or type your own size.
 - **Drag and drop.** Every card is shown as a live picture of the whole card working, in a pretend home, so you see what it does even before you have the device. Drag one onto the screen, or tap it to place it in the first free space. The card follows your finger smoothly and snaps to the grid when you let go, so it lines up.
 - **Resize by the corner.** Tap a card and pull its yellow corner. Or use the Smaller, Bigger and Fill buttons.
 - **Keep cards together.** Hold Ctrl or Shift and tap two or more cards, then keep them in one column, one row, a grid or one swipe card. They move as one, and their sizes follow when you resize the group. A group can be opened to reorder its cards, take one out, split it again, or choose whether its cards stretch or keep their own height.
-- **Start from a dashboard you have**, a **ready-made screen** (Home overview, Kitchen, Entrance, Bedroom, Majlis, a one-screen Car-style kiosk, and three whole-screen layouts in their own colours: Orbit, River and Deck, and Sky, the home under a lifelike sky) filled with your own devices, **your rooms** (each room gets half the screen), or **a file** someone shared.
-- **One tap for the other direction.** An empty tall screen offers to lay out your landscape cards for it (and the other way round).
 - **Cards never sit on each other.** A card let go over another goes to the nearest free place; blue guide lines show when edges line up.
-- **Move or copy** a card to another page, or copy it and paste it on another screen, **lock** a card so it cannot move by accident, and **show a card only sometimes** (some hours, some people, or while a device is in a state).
-- **Nothing lost:** your work is kept as you go, and a warning before saving lists cards that still need a device.
-- **Pages.** Add pages and swipe between them on the wall; a marker (dots, lines or numbers) shows where you are. A navigation bar can show on every page.
-- **A floating navigation bar.** Roost Nav floats over the screen: drag it to a corner, a side, the top, the bottom or the middle. At the bottom it can keep its own space (cards stop just above it) or float over the cards, which then scroll up past it.
 - **One menu.** With nothing selected you see all your cards. Tap a card on the screen and the same menu shows that card's settings. Tap outside and the cards come back.
-- **Turn the screen.** Landscape and portrait each keep their own cards, sizes and places. Hide a card in one direction and keep it in the other.
 - **One-tap arrangements** from the Arrange menu: ¾ + ¼, half + half, ⅔ + ⅓, or an even grid.
-- **Car-style kiosk.** A ready-made one-screen kiosk for a tablet or wall screen, inspired by car dashboards, in wide screen sizes: a map with everyone on it fills the screen, and the side bar's buttons change the card on the right in place (the music with messages dropping in above it, your car, your home). No pages; the side panel button opens your cards, and full screen hides Home Assistant's bars.
-
-  <img src="https://raw.githubusercontent.com/HRadhi4/Roost-card/main/docs/gifs/car-map.gif" width="720" alt="The car map screen">
-- **A background behind the cards.** Home Assistant's own, six ready-made ones (Night sky, Dusk, Ocean, Forest, Sand, Cloud), one colour, or your own picture, which you can darken and soften so the cards stand out.
-- **Wall screen.** Hide Home Assistant's top bar and side bar on this page, so the screen shows only your cards. They come back while you edit. There is always a way back: the full screen button of your navigation bar, or, if the screen has none that everyone can see, a small floating button in the corner you choose.
-- **Dim at night.** Pick the hours and how dark. A touch brightens it for half a minute.
-- **Screen saver.** A big clock, or a clock on your photos, after a few minutes untouched.
-- **Share a screen as a file** from the Roost Builder page.
 - **Space between cards**, from none to roomy.
 - **Duplicate** a card, **Undo** and **Redo**. On a keyboard: arrows move the tapped card, Delete removes it, Ctrl+Z and Ctrl+Y undo and redo.
 - **Icons with names.** The buttons are icons; rest the pointer on one (or press and hold it on a touch screen) to see what it does.
+
+</details>
+
+<details>
+<summary><b>Starting points</b></summary>
+
+- **Start from a dashboard you have**, a **ready-made screen** (Home overview, Kitchen, Entrance, Bedroom, Majlis, a one-screen Car-style kiosk, and three whole-screen layouts in their own colours: Orbit, River and Deck, and Sky, the home under a lifelike sky) filled with your own devices, **your rooms** (each room gets half the screen), or **a file** someone shared.
+- **One tap for the other direction.** An empty tall screen offers to lay out your landscape cards for it (and the other way round).
+- **Car-style kiosk.** A ready-made one-screen kiosk for a tablet or wall screen, inspired by car dashboards, in wide screen sizes: a map with everyone on it fills the screen, and the side bar's buttons change the card on the right in place (the music with messages dropping in above it, your car, your home). No pages; the side panel button opens your cards, and full screen hides Home Assistant's bars.
+
+</details>
+
+<details>
+<summary><b>Pages, bars and turning the screen</b></summary>
+
+- **Move or copy** a card to another page, or copy it and paste it on another screen, **lock** a card so it cannot move by accident, and **show a card only sometimes** (some hours, some people, or while a device is in a state).
+- **Pages.** Add pages and swipe between them on the wall; a marker (dots, lines or numbers) shows where you are. A navigation bar can show on every page.
+- **A floating navigation bar.** Roost Nav floats over the screen: drag it to a corner, a side, the top, the bottom or the middle. At the bottom it can keep its own space (cards stop just above it) or float over the cards, which then scroll up past it.
+- **Turn the screen.** Landscape and portrait each keep their own cards, sizes and places. Hide a card in one direction and keep it in the other.
+
+</details>
+
+<details>
+<summary><b>On the wall</b></summary>
+
+- **A background behind the cards.** Home Assistant's own, nineteen ready-made ones (from Night sky and Aurora to the light Peach and Sky), one colour, or your own picture, which you can darken and soften so the cards stand out.
+- **Wall screen.** Hide Home Assistant's top bar and side bar on this page, so the screen shows only your cards. They come back while you edit. There is always a way back: the full screen button of your navigation bar, or, if the screen has none that everyone can see, a small floating button in the corner you choose.
+- **Dim at night.** Pick the hours and how dark. A touch brightens it for half a minute.
+- **Screen saver.** A big clock, or a clock on your photos, after a few minutes untouched.
+
+</details>
+
+<details>
+<summary><b>Safe and shareable</b></summary>
+
+- **Nothing lost:** your work is kept as you go, and a warning before saving lists cards that still need a device.
+- **Share a screen as a file** from the Roost Builder page.
 - **Arabic**, right to left, when Home Assistant or the Roost language button is set to Arabic. Cards keep the places you gave them.
 - **Light and dark**, following your device.
 
-![Keeping two cards together in one column](docs/images/keep-together.gif)
-
-| All your cards, as live pictures | A card's settings | Portrait keeps its own arrangement |
-| --- | --- | --- |
-| ![The builder with the list of cards](docs/images/builder-cards-light.png) | ![A selected card and its settings](docs/images/builder-selected.png) | ![The portrait arrangement](docs/images/builder-portrait.png) |
-
-| Background | Screen settings | On the wall |
-| --- | --- | --- |
-| ![Picking a background](docs/images/builder-background.png) | ![Space, wall screen and night dimming](docs/images/builder-screen.png) | ![The finished screen with a Dusk background](docs/images/wall-screen.png) |
-
-| The Arrange menu | In Arabic | In dark mode |
-| --- | --- | --- |
-| ![The Arrange menu](docs/images/builder-arrange.png) | ![The builder in Arabic](docs/images/builder-arabic.png) | ![The builder in dark mode](docs/images/builder-cards-dark.png) |
+</details>
 
 ## Install
 
@@ -75,17 +136,13 @@ Roost Builder is an integration: it adds the **Roost Builder** page to the sideb
 
 ## Use it
 
-| Your screens | A new screen |
-| --- | --- |
-| ![Roost Builder with two screens](docs/images/roost-builder.png) | ![Making a new screen](docs/images/roost-builder-new.png) |
-
 Roost Builder uses **[Roost Cards](https://github.com/HRadhi4/Roost-card)**, so install Roost Cards from HACS first.
 
 1. Open **Roost Builder** in the sidebar and press **New dashboard**.
 2. Give it a name (for example *Kitchen screen*), pick an icon and the screen it is for. To start from one of your dashboards, choose it under **Start from**. Press **Create and open the builder**.
 3. Drag cards from the right onto the screen. Tap a card to change it; pull its yellow corner to resize.
 4. To keep cards together, hold **Ctrl** or **Shift**, tap them, and pick a column, a row, a grid or a swipe card.
-5. The **Roost Nav** navigation bar floats over the screen: drag it to a corner, a side, the top, the bottom or the middle (on the sides it becomes a rail). Turn on **Show it on every page** to have it on all pages.
+5. A ready-made screen starts with a wide task bar along the bottom, with a name beside every button. The **Roost Nav** navigation bar floats over the screen: drag it to a corner, a side, the top, the bottom or the middle (on the sides it becomes a rail). Turn on **Show it on every page** to have it on all pages.
 6. Need more than one screenful? Press **+** beside **Page 1** above the screen. On the wall screen you swipe between pages; the marker at the bottom (dots, lines or numbers) shows where you are.
 7. Press the **portrait** button at the top to arrange the tall version.
 8. With no card tapped, the menu on the right has three tabs: **Cards**, **Background** and **Screen** (grid, pages and their marker, fit to the screen, space between cards, wall screen, night dimming).
