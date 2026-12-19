@@ -3,6 +3,7 @@
 ## Not released yet
 
 - **A way out of full screen on the main page.** Roost Builder's main page now has a full screen button next to **New dashboard**: it hides Home Assistant's top and side bars, and brings them back. Before, bars hidden from a screen could not be brought back from this page.
+- **A ready-made Sky screen.** Start a new dashboard from **Sky** and the whole screen is Roost Sky, for a tablet and a phone.
 - **Roost Sky on a screen.** Roost Cards' new whole-screen card, the home under a lifelike sky with each room as a star, fills a Builder screen: add **Roost Sky** and let it **grow into the empty space**. Its rooms come from your home's areas by themselves. It needs the newest Roost Cards.
 - **Three new ready-made screens**, each for a tablet and a phone and each in its own colours: **Orbit** (a dial with your cards around it), **River** (your day as one line) and **Deck** (your rooms as stacked sheets). They need the newest Roost Cards.
 - **Colours of this screen.** Pick one colour scheme for a whole screen (graphite, paper, sand, ink, deep sea or shore), or one for each page with the hour it starts. The background can follow the scheme.

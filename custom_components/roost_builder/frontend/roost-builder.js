@@ -2041,6 +2041,11 @@ const TEMPLATES = {
         { type: "custom:roost-weather", entity: "@weather" }, { type: "custom:roost-map", background: "map", entities: "@people", zoom: 16 }, { type: "custom:roost-people", entities: "@people" }, { type: "custom:roost-now", look: "list", hide_calm: false },
       ] }, { x: 0, y: 0, w: 16, h: 24 }],
   ], { nav: false, background: { kind: "scheme" }, preset: "tablet", pager: "none", scheme: "sea" }],
+  // Sky: no bar and no pages. One Roost Sky fills the screen: the home under a lifelike sky, each room a star. Its
+  // rooms come from the home's areas by themselves, so the card needs no settings here.
+  sky: ["Sky", "mdi:weather-night", null, [
+    ["roost-sky", 0, 0, 24, 16, {}, { x: 0, y: 0, w: 16, h: 24 }],
+  ], { nav: false, background: { kind: "scheme" }, preset: "tablet", pager: "none" }],
   majlis: ["Majlis", "mdi:sofa", /majlis|مجلس|living|صالة|lounge/i, [["roost-clock", 0, 0, 8, 5], ["roost-prayer", 8, 0, 16, 5], ["roost-thermostat", 0, 5, 8, 11], ["roost-light", 8, 5, 8, 6], ["roost-media", 16, 5, 8, 6], ["roost-scenes", 8, 11, 16, 5]]],
 };
 const areaOf = (hass, id) => { const e = hass.entities?.[id]; return e?.area_id || hass.devices?.[e?.device_id]?.area_id || null; };
