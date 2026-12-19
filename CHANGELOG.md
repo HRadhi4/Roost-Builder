@@ -4,7 +4,7 @@
 
 - **Pop-up designer tidied.** The chosen block's buttons (move, copy, delete) now sit under the pop-up, so they no longer cover the block above or the hint. Size and line-up choices no longer cut their words on a phone, and the **Fill it for me** button has room between its icon and words.
 - **Keeping cards together never covers other cards.** If other cards sit between the ones you chose, the group takes the free part of that space.
-- **A new page for the project**, with real recordings of building a screen, changing a card, designing a pop-up and the same home on eight different screens.
+- **A new page for the project**, with real recordings of building a screen, changing a card, designing a pop-up and the same home on seven different screens.
 - **A friendlier bar on ready-made screens.** They now start with a wide task bar along the bottom, with a name beside every button, the weather and the time, in place of the small side rail.
 - **Tidier ready-made screens.** Home overview, Kitchen, Entrance, Bedroom and Majlis are laid out again so no card is cut off or left half empty, and a card that is a little too tall shrinks to fit its box. Home overview is now a clean grid of your switches beside the clock, the weather and who is home.
 - **One map card.** Roost Family Map is now a look inside Roost Map, so the card list shows one map card. Screens that already use the old card keep working.

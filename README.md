@@ -16,7 +16,7 @@ Build wall screens for Home Assistant by dragging cards. No code, no YAML, no li
 <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=HRadhi4&repository=Roost-Builder&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open Roost Builder in HACS"></a>
 </p>
 
-<p align="center"><img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/one-home-eight-screens.gif" width="100%" alt="The same home shown as eight different screens: light glass, aurora glass, warm sand, Orbit, River, Deck, Sky and a car-style kiosk"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/one-home-many-screens.gif" width="100%" alt="The same home shown as seven different screens: light glass, aurora glass, warm sand, Orbit, River, Deck and Sky"></p>
 
 <p align="center"><i>Every frame above is the same home, the same devices and the same builder. Only the screen changed.</i></p>
 
@@ -52,7 +52,7 @@ Each of these is a real screen on a real Home Assistant, made in Roost Builder. 
 
 | <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/screens/light-glass.jpg" alt="Light glass: a real screen built with Roost Builder"><br><b>Light glass</b> | <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/screens/aurora-glass.jpg" alt="Aurora glass: a real screen built with Roost Builder"><br><b>Aurora glass</b> | <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/screens/warm-sand.jpg" alt="Warm sand: a real screen built with Roost Builder"><br><b>Warm sand</b> | <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/screens/orbit.jpg" alt="Orbit: a real screen built with Roost Builder"><br><b>Orbit</b> |
 | :---: | :---: | :---: | :---: |
-| <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/screens/river.jpg" alt="River: a real screen built with Roost Builder"><br><b>River</b> | <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/screens/deck.jpg" alt="Deck: a real screen built with Roost Builder"><br><b>Deck</b> | <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/screens/sky.jpg" alt="Sky: a real screen built with Roost Builder"><br><b>Sky</b> | <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/screens/car-style-kiosk.jpg" alt="Car-style kiosk: a real screen built with Roost Builder"><br><b>Car-style kiosk</b> |
+| <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/screens/river.jpg" alt="River: a real screen built with Roost Builder"><br><b>River</b> | <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/screens/deck.jpg" alt="Deck: a real screen built with Roost Builder"><br><b>Deck</b> | <img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/screens/sky.jpg" alt="Sky: a real screen built with Roost Builder"><br><b>Sky</b> |
 
 Mix them freely: **4** card backgrounds (solid, window glass, frosted glass, clear) × **5** glass styles × **19** ready backgrounds, a colour or your own picture × **light or dark** × a bar at the bottom, the side or nowhere. That is before you move a single card.
 
