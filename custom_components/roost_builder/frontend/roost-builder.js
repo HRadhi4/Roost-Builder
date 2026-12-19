@@ -1977,10 +1977,10 @@ const layoutOther = (cards, from, to, grids, ss) => {
 
 // Ready-made screens: which cards, and where on the wide screen (fine grid, 24 × 16)
 const TEMPLATES = {
-  home: ["Home overview", "mdi:home", null, [["roost-hero", 0, 0, 16, 5], ["roost-clock", 16, 0, 8, 5], ["roost-scenes", 0, 5, 16, 3], ["roost-room-list", 0, 8, 16, 8], ["roost-weather", 16, 5, 8, 6], ["roost-people", 16, 11, 8, 5]]],
-  kitchen: ["Kitchen", "mdi:stove", /kitchen|مطبخ/i, [["roost-clock", 0, 0, 8, 5], ["roost-weather", 8, 0, 8, 5], ["roost-timer", 16, 0, 8, 8], ["roost-todo", 0, 5, 8, 11], ["tile", 8, 5, 4, 4], ["tile", 12, 5, 4, 4], ["tile", 8, 9, 4, 4], ["tile", 12, 9, 4, 4], ["roost-media", 16, 8, 8, 8]]],
-  entrance: ["Entrance", "mdi:door", /entr|hall|door|مدخل|ممر/i, [["roost-doorbell", 0, 0, 12, 10], ["roost-lock", 12, 0, 6, 5], ["roost-people", 18, 0, 6, 5], ["roost-alarm", 12, 5, 12, 11], ["roost-now", 0, 10, 12, 6]]],
-  bedroom: ["Bedroom", "mdi:bed-king", /bed|نوم/i, [["roost-clock", 0, 0, 8, 6], ["roost-sleep", 8, 0, 8, 6], ["roost-weather", 16, 0, 8, 6], ["roost-light", 0, 6, 8, 10], ["roost-thermostat", 8, 6, 8, 10], ["roost-curtain", 16, 6, 8, 10]]],
+  home: ["Home overview", "mdi:home", null, [["roost-hero", 0, 0, 16, 5], ["roost-clock", 16, 0, 8, 5], ["tile", 0, 5, 4, 5], ["tile", 4, 5, 4, 5], ["tile", 8, 5, 4, 5], ["tile", 12, 5, 4, 5], ["tile", 0, 10, 4, 6], ["tile", 4, 10, 4, 6], ["tile", 8, 10, 4, 6], ["tile", 12, 10, 4, 6], ["roost-people", 16, 5, 8, 3], ["roost-weather", 16, 8, 8, 8]], { fit: true }],
+  kitchen: ["Kitchen", "mdi:stove", /kitchen|مطبخ/i, [["roost-clock", 0, 0, 8, 5], ["roost-weather", 8, 0, 8, 5], ["roost-timer", 16, 0, 8, 8], ["roost-todo", 0, 5, 8, 11], ["tile", 8, 5, 4, 4], ["tile", 12, 5, 4, 4], ["tile", 8, 9, 4, 4], ["tile", 12, 9, 4, 4], ["tile", 8, 13, 4, 3], ["tile", 12, 13, 4, 3], ["roost-media", 16, 8, 8, 8]], { fit: true }],
+  entrance: ["Entrance", "mdi:door", /entr|hall|door|مدخل|ممر/i, [["roost-doorbell", 0, 0, 12, 8], ["roost-now", 0, 8, 12, 3], ["tile", 0, 11, 4, 5], ["tile", 4, 11, 4, 5], ["tile", 8, 11, 4, 5], ["roost-lock", 12, 0, 6, 5], ["roost-people", 18, 0, 6, 5], ["roost-alarm", 12, 5, 12, 4], ["roost-weather", 12, 9, 6, 7], ["roost-clock", 18, 9, 6, 7]], { fit: true }],
+  bedroom: ["Bedroom", "mdi:bed-king", /bed|نوم/i, [["roost-clock", 0, 0, 8, 6], ["roost-sleep", 8, 0, 8, 6], ["roost-weather", 16, 0, 8, 6], ["roost-light", 0, 6, 8, 7], ["tile", 0, 13, 4, 3], ["tile", 4, 13, 4, 3], ["roost-thermostat", 8, 6, 8, 10], ["roost-curtain", 16, 6, 8, 7], ["tile", 16, 13, 4, 3], ["tile", 20, 13, 4, 3]], { fit: true }],
   // the car-style kiosk: three pages (home, map, music), each button opens one of them; everything floats over a picture or a map
   // (each card is [type, x, y, w, h, its settings], or ["float", spot, card]; "@climate" and so on become your own devices)
   car: ["Car-style kiosk", "mdi:car", null, [
@@ -2046,7 +2046,7 @@ const TEMPLATES = {
   sky: ["Sky", "mdi:weather-night", null, [
     ["roost-sky", 0, 0, 24, 16, {}, { x: 0, y: 0, w: 16, h: 24 }],
   ], { nav: false, background: { kind: "scheme" }, preset: "tablet", pager: "none" }],
-  majlis: ["Majlis", "mdi:sofa", /majlis|مجلس|living|صالة|lounge/i, [["roost-clock", 0, 0, 8, 5], ["roost-prayer", 8, 0, 16, 5], ["roost-thermostat", 0, 5, 8, 11], ["roost-light", 8, 5, 8, 6], ["roost-media", 16, 5, 8, 6], ["roost-scenes", 8, 11, 16, 5]]],
+  majlis: ["Majlis", "mdi:sofa", /majlis|مجلس|living|صالة|lounge/i, [["roost-clock", 0, 0, 8, 6], ["roost-thermostat", 0, 6, 8, 10], ["roost-prayer", 8, 0, 8, 10], ["roost-light", 8, 10, 8, 6], ["roost-media", 16, 0, 8, 8], ["roost-curtain", 16, 8, 8, 5], ["tile", 16, 13, 4, 3], ["tile", 20, 13, 4, 3]], { fit: true }],
 };
 const areaOf = (hass, id) => { const e = hass.entities?.[id]; return e?.area_id || hass.devices?.[e?.device_id]?.area_id || null; };
 const inAreas = (hass, ids) => { const keep = new Set(ids); const h = Object.assign(Object.create(hass), hass); h.states = Object.fromEntries(Object.entries(hass.states).filter(([id]) => keep.has(areaOf(hass, id)))); return h; };
@@ -2120,7 +2120,7 @@ const makeTemplate = async (hass, key, preset) => {
   };
   const cards = await build(items), more = [];
   for (const pg of opts.pages || []) more.push({ cards: await build(pg) });
-  const cfg = { type: "custom:roost-builder-screen", screen: { preset: opts.preset && (!preset || preset === "auto") ? opts.preset : preset }, grid: "fine", gap: 12, cards, ...(more.length ? { pages: more } : {}), ...(opts.background ? { background: opts.background } : {}), ...(opts.pager ? { pager: opts.pager } : {}) };
+  const cfg = { type: "custom:roost-builder-screen", screen: { preset: opts.preset && (!preset || preset === "auto") ? opts.preset : preset }, grid: "fine", gap: 12, cards, ...(more.length ? { pages: more } : {}), ...(opts.background ? { background: opts.background } : {}), ...(opts.pager ? { pager: opts.pager } : {}), ...(opts.fit ? { fit: true } : {}) };
   more.forEach((pg) => layoutOther(pg.cards, "land", "port", GRIDS.fine, screenSize(cfg)));
   layoutOther(cards, "land", "port", GRIDS.fine, screenSize(cfg));
   // a template can say where each card goes on a tall phone screen itself
