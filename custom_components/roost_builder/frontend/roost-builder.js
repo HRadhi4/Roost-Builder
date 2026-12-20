@@ -2621,7 +2621,7 @@ class RoostBuilderPanel extends HTMLElement {
       ${list == null ? '<p class="lead">Loading your dashboards…</p>' : !list.length && !f ? `<div class="empty"><ha-icon icon="mdi:monitor-dashboard" style="--mdc-icon-size:40px"></ha-icon><div>No Roost dashboards yet.</div><button class="btn main" data-new><ha-icon icon="mdi:plus"></ha-icon>New dashboard</button></div>`
         : `<div class="grid">${list.map((d, i) => { const sz = screenSize(d.card), n = (d.card.cards || []).length;
           return `<div class="d"><div class="dh"><span class="ic"><ha-icon icon="${esc(d.icon || "mdi:monitor-dashboard")}"></ha-icon></span><div class="dt"><b>${esc(d.title)}</b><span>${esc(sz.name)} · ${n} card${n === 1 ? "" : "s"}</span></div></div>
-            <div class="acts">${ib("mdi:pencil", "Edit in Roost Builder", `data-edit="${i}"`, "main")}${ib("mdi:open-in-app", "Open the dashboard", `data-open="${i}"`)}${ib("mdi:download", "Save it as a file, to keep or share", `data-down="${i}"`)}
+            <div class="acts">${ib("mdi:pencil", "Edit in Roost Builder", `data-edit="${i}"`, "main")}${ib("mdi:television-play", "Open the dashboard", `data-open="${i}"`)}${ib("mdi:download", "Save it as a file, to keep or share", `data-down="${i}"`)}
             ${this._ask === i ? `<button class="btn bad" data-del="${i}"><ha-icon icon="mdi:delete-outline"></ha-icon>Tap again to delete</button>` : ib("mdi:delete-outline", "Delete the dashboard", `data-del="${i}"`, "bad")}</div></div>`; }).join("")}</div>`}
     </div>`;
     const q = (sel, fn) => r.querySelectorAll(sel).forEach((b) => b.addEventListener("click", fn));

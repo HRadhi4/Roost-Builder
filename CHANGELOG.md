@@ -1,5 +1,9 @@
 # Changes
 
+## Not released yet
+
+- **A clearer Open button.** On the main page, the button that opens a dashboard now shows a screen with a play mark, in place of the box with an arrow.
+
 ## 0.10.0
 
 - **Changing a card's style no longer shrinks its box.** Picking a much shorter style (for example the thermostat's Simple look) used to make the card's box shorter and leave a hole in the screen; going back then squeezed the card. The box now stays as you sized it. Taking out a button or a row still makes the box shorter, as before.
