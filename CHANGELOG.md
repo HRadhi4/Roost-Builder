@@ -2,6 +2,10 @@
 
 ## Not released yet
 
+- **A card that fills the screen fills it in both directions.** Adding Roost Sky, Orbit, River or Deck to an empty page now gives it the whole screen, wide and tall. Before, the direction you were not editing got a small box in the corner, so the card showed squashed on the other screen.
+- **New cards start at a size that suits them.** Each card starts at the width it asks for and the height it needs (a thermostat is no longer cut off), the other direction takes the same share of its screen, and it keeps following the size you give the card until you place it there yourself.
+- **A full page never gets a card on top of another.** A card added to a full page goes on a new page, as pasting already did.
+- **Ready-made Sky, Orbit, River and Deck screens keep the screen you picked**, such as "This screen", in place of always a tablet.
 - **A clearer Open button.** On the main page, the button that opens a dashboard now shows a screen with a play mark, in place of the box with an arrow.
 
 ## 0.10.0

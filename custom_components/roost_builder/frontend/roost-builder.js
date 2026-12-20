@@ -1136,7 +1136,7 @@ class RoostDashboardBuilder extends HTMLElement {
       const up = () => { h.removeEventListener("pointermove", mv); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up);
         if (raf) { cancelAnimationFrame(raf); frame(); } gh?.remove(); w.parentNode?.querySelectorAll(".gl").forEach((n) => n.remove()); w.classList.remove("drag"); w.style.transform = "";
         const changed = moved && (p.x !== p0.x || p.y !== p0.y || p.w !== p0.w || p.h !== p0.h);
-        if (changed) { this._push(); x[d] = p; this._bar(); const r = G.px(p); w.style.left = `${r.l}px`; w.style.top = `${r.t}px`; w.style.width = `${r.w}px`; w.style.height = `${r.h}px`; this._clash(); if (fitOn(this._cfg, G.W, G.H)) setTimeout(() => { const cd = w.querySelector(".cd"); fitCell(cd, cd?.firstElementChild); }, 250); }
+        if (changed) { this._push(); x[d] = p; this._auto?.delete(`${x.id}:${d}`); this._follow(x, d); this._bar(); const r = G.px(p); w.style.left = `${r.l}px`; w.style.top = `${r.t}px`; w.style.width = `${r.w}px`; w.style.height = `${r.h}px`; this._clash(); if (fitOn(this._cfg, G.W, G.H)) setTimeout(() => { const cd = w.querySelector(".cd"); fitCell(cd, cd?.firstElementChild); }, 250); }
         if (changed || newSel) this._panel(); };
       h.addEventListener("pointermove", mv); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
     });
@@ -1159,12 +1159,50 @@ class RoostDashboardBuilder extends HTMLElement {
     this._cat = out;
   }
 
+  // How big a new card starts: the share of the screen the card itself asks for (a card that fills the screen, like
+  // Roost Sky, Orbit, River or Deck, starts as the whole screen on an empty page), never the same small box for every card.
+  _startSize(type, k) {
+    const g = GRID[k], u = unit(); let want = null;
+    try { const C = customElements.get(String(type).replace(/^custom:/, "")); want = C?.prototype?.getGridOptions?.call({ _config: {} }) || null; } catch (e) { want = null; }
+    if (want?.columns === "full") return { full: true, w: g.cols, h: g.rows };
+    const share = Number(want?.columns) > 0 ? Math.min(12, Number(want.columns)) / 12 : 1 / 3;
+    // on a tall screen a card is as wide as the screen at most; on a wide one, half of a full-width Sections card is plenty
+    const w = Math.max(2 * u, Math.min(g.cols, Math.round(g.cols * (k === "port" ? Math.min(1, share * 2) : share / 2) )));
+    return { w, h: Math.max(2 * u, Math.min(g.rows, k === "port" ? Math.round(g.rows / 4) : 3 * u)) };
+  }
+  // the same card in the other direction takes the same share of that screen
+  _mirror(p, from, to) { const a = GRID[from], b = GRID[to]; return { w: Math.max(1, Math.min(b.cols, Math.round((p.w * b.cols) / a.cols))), h: Math.max(1, Math.min(b.rows, Math.round((p.h * b.rows) / a.rows))) }; }
+  // while a card has not been placed by hand in the other direction, it follows the size it is given here
+  _follow(x, d) {
+    const o = d === "land" ? "port" : "land"; if (!x || x.float || !x[d] || !this._auto?.has(`${x.id}:${o}`)) return;
+    const g = GRID[o], m = this._mirror(x[d], d, o), all = x[d].w >= GRID[d].cols && x[d].h >= GRID[d].rows;
+    x[o] = all ? { x: 0, y: 0, w: g.cols, h: g.rows } : freeSpot(this._cfg.cards.filter((c) => c !== x), o, m.w, m.h);
+  }
+
   _add(item, at) {
     this._push(); const d = this._dir, o = d === "land" ? "port" : "land";
     const card = { id: uid(), card: clone(item.config), land: null, port: null };
     if (FLOATS.test(card.card.type || "")) { card.float = true; card.all_pages = true; card[d] = { at: at ? spotAt(at.x + at.w / 2, at.y + at.h / 2, GRID[d].cols, GRID[d].rows) : "bottom" }; card[o] = { at: "bottom" }; }
-    else { const u = unit(); card[d] = at ? placeNear(this._cfg.cards, d, { ...at }, card.id, false) : freeSpot(this._cfg.cards, d, 4 * u, 3 * u); card[o] = freeSpot(this._cfg.cards, o, 4 * u, 3 * u); }
+    else {
+      const sz = this._startSize(card.card.type, d), empty = !flat(this._cfg.cards, d).some((c) => c[d] && !c.float);
+      if (sz.full && empty) { card[d] = { x: 0, y: 0, w: GRID[d].cols, h: GRID[d].rows }; card[o] = { x: 0, y: 0, w: GRID[o].cols, h: GRID[o].rows }; }
+      else {
+        // no free room for it on this page: it goes on a new page, as pasting does, never on top of other cards
+        const so = this._startSize(card.card.type, o), clash = (k, r) => flat(this._cfg.cards, k).some((c) => overlap(c[k], r));
+        const fits = () => (at || !clash(d, freeSpot(this._cfg.cards, d, sz.w, sz.h))) && !clash(o, freeSpot(this._cfg.cards, o, so.w, so.h));
+        if (!fits()) { this._sync(); const pages = this._cfg.__pages; pages.push({ cards: pages[0].cards.filter((x) => x.all_pages) }); this._goPg(pages.length - 1); at = null; }
+        if (sz.full && !flat(this._cfg.cards, d).length) { card[d] = { x: 0, y: 0, w: GRID[d].cols, h: GRID[d].rows }; card[o] = { x: 0, y: 0, w: GRID[o].cols, h: GRID[o].rows }; }
+        else { card[d] = at ? placeNear(this._cfg.cards, d, { ...at }, card.id, false) : freeSpot(this._cfg.cards, d, sz.w, sz.h); card[o] = freeSpot(this._cfg.cards, o, so.w, so.h); }
+      }
+      (this._auto ||= new Set()).add(`${card.id}:${o}`);
+    }
     this._cfg.cards.push(card); this._sel = card.id; this._bar(); this._stage(); this._panel();
+    // once it is drawn: a card taller than its start box (a thermostat, a media player) gets the height it needs, here and in the other direction
+    if (!card.float && !card[d]?.full) setTimeout(() => {
+      const need = this._rowsOf(this._live.get(card.id)?.el), p = card[d]; if (!need || !p || need <= p.h || !this._cfg.cards.includes(card)) return;
+      const grow = (k, rows) => { const q = card[k], r = { ...q, h: Math.min(GRID[k].rows - q.y, rows) }; if (r.h > q.h && !flat(this._cfg.cards, k).some((c) => c !== card && overlap(c[k], r))) card[k] = r; };
+      grow(d, need); grow(o, Math.round((card[d].h * GRID[o].rows) / GRID[d].rows) + (o === "land" ? 1 : 0)); this._stage();
+    }, 450);
   }
 
   // a card copied on another screen: the same share of the screen, in the first free place of this page
@@ -1262,7 +1300,7 @@ class RoostDashboardBuilder extends HTMLElement {
         const others = this._cfg.cards.filter((c) => c !== sel && c[d]).map((c) => c[d]), ok = (r) => r.x >= 0 && r.y >= 0 && r.x + r.w <= g.cols && r.y + r.h <= g.rows && !others.some((o) => overlap(o, r));
         let grew = true; while (grew) { grew = false; for (const t of [{ w: 1 }, { h: 1 }, { x: -1, w: 1 }, { y: -1, h: 1 }]) { const r = { x: p.x + (t.x || 0), y: p.y + (t.y || 0), w: p.w + (t.w || 0), h: p.h + (t.h || 0) }; if (ok(r)) { Object.assign(p, r); grew = true; } } }
       } else { p.w = Math.max(1, Math.min(g.cols - p.x, p.w + Number(v))); p.h = Math.max(1, Math.min(g.rows - p.y, p.h + Number(v))); }
-      re();
+      this._auto?.delete(`${sel.id}:${d}`); this._follow(sel, d); re();
     }));
     // when it shows
     const setWhen = (w) => { this._push(); if (w) sel.when = w; else delete sel.when; this._bar(); this._stage(); this._panel(); };
@@ -2018,7 +2056,7 @@ const TEMPLATES = {
         { type: "custom:roost-people", entities: "@people" }, { type: "custom:roost-map", background: "map", entities: "@people", zoom: 16 },
         { type: "custom:roost-vacuum", entity: "@vacuum" }, { type: "custom:roost-todo", entity: "@todo" },
       ] }, { x: 0, y: 0, w: 16, h: 24 }],
-  ], { nav: false, background: { kind: "scheme" }, preset: "tablet", pager: "none", scheme: "graphite" }],
+  ], { nav: false, background: { kind: "scheme" }, pager: "none", scheme: "graphite" }],
   // River: no bar and no pages. One Roost River fills the screen: the day as a line, with every card at the time of
   // day it matters and a marker for now. It wears the sand and ink colour scheme.
   river: ["River", "mdi:timeline-clock-outline", null, [
@@ -2032,7 +2070,7 @@ const TEMPLATES = {
         { type: "custom:roost-media", entity: "@media_player", style: "cover" }, { type: "custom:roost-fan", entity: "@fan" }, { type: "custom:roost-alarm", entity: "@alarm_control_panel" },
         { type: "custom:roost-buttons", look: "list", title: "Lights", title_icon: "mdi:lightbulb-group-outline", items: ["@light1", "@light2", "@light3", "@light4"] },
       ] }, { x: 0, y: 0, w: 16, h: 24 }],
-  ], { nav: false, background: { kind: "scheme" }, preset: "tablet", pager: "none", scheme: "sand" }],
+  ], { nav: false, background: { kind: "scheme" }, pager: "none", scheme: "sand" }],
   // Deck: no bar and no pages. One Roost Deck fills the screen: a sheet for each room, stacked like folders; the one
   // in front shows its cards and the others peek out at the edge. It wears the deep sea and coral colour scheme.
   deck: ["Deck", "mdi:cards-outline", null, [
@@ -2045,12 +2083,12 @@ const TEMPLATES = {
         { type: "custom:roost-lock", entity: "@lock" }, { type: "custom:roost-garage", entity: "@garage", door: "photo", name: "Garage" }, { type: "custom:roost-alarm", entity: "@alarm_control_panel" }, { type: "custom:roost-lock", entity: "@lock" },
         { type: "custom:roost-weather", entity: "@weather" }, { type: "custom:roost-map", background: "map", entities: "@people", zoom: 16 }, { type: "custom:roost-people", entities: "@people" }, { type: "custom:roost-now", look: "list", hide_calm: false },
       ] }, { x: 0, y: 0, w: 16, h: 24 }],
-  ], { nav: false, background: { kind: "scheme" }, preset: "tablet", pager: "none", scheme: "sea" }],
+  ], { nav: false, background: { kind: "scheme" }, pager: "none", scheme: "sea" }],
   // Sky: no bar and no pages. One Roost Sky fills the screen: the home under a lifelike sky, each room a star. Its
   // rooms come from the home's areas by themselves, so the card needs no settings here.
   sky: ["Sky", "mdi:weather-night", null, [
     ["roost-sky", 0, 0, 24, 16, {}, { x: 0, y: 0, w: 16, h: 24 }],
-  ], { nav: false, background: { kind: "scheme" }, preset: "tablet", pager: "none" }],
+  ], { nav: false, background: { kind: "scheme" }, pager: "none" }],
   majlis: ["Majlis", "mdi:sofa", /majlis|مجلس|living|صالة|lounge/i, [["roost-clock", 0, 0, 8, 6], ["roost-thermostat", 0, 6, 8, 10], ["roost-prayer", 8, 0, 8, 10], ["roost-light", 8, 10, 8, 6], ["roost-media", 16, 0, 8, 8], ["roost-curtain", 16, 8, 8, 5], ["tile", 16, 13, 4, 3], ["tile", 20, 13, 4, 3]], { fit: true }],
 };
 const areaOf = (hass, id) => { const e = hass.entities?.[id]; return e?.area_id || hass.devices?.[e?.device_id]?.area_id || null; };
