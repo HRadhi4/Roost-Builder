@@ -32,6 +32,8 @@ Build wall screens for Home Assistant by dragging cards. No code, no YAML, no li
 2. **Pick a start.** A ready-made screen, your own rooms, a dashboard you already have, or an empty page. It opens filled with **your own devices**.
 3. **Save.** The screen is now its own dashboard. Open it on the wall.
 
+<p align="center"><img src="https://raw.githubusercontent.com/HRadhi4/Roost-Builder/main/docs/images/start-from.jpg" width="92%" alt="The New dashboard screen: name and icon, the screen to build for, and the Start from choices shown as little picture tiles — an empty screen, your rooms, Home overview, Kitchen, Entrance, Bedroom, the Car-style kiosk, Orbit, River, Deck, Sky and Majlis"></p>
+
 ## You are the designer
 
 Nothing is fixed. Every card can move, grow, change its look and open its own pop-up.
@@ -63,11 +65,13 @@ Mix them freely: **4** card backgrounds (solid, window glass, frosted glass, cle
 
 - **Starts from your screen.** Choose "This screen" and it measures the screen you are on, or pick Echo Show 5, 8 or 15, Shelly Wall Display, Sonoff NSPanel Pro, an ESP32 screen, a tablet, a phone, or type your own size.
 - **Drag and drop.** Every card is shown as a live picture of the whole card working, in a pretend home, so you see what it does even before you have the device. Drag one onto the screen, or tap it to place it in the first free space. The card follows your finger smoothly and snaps to the grid when you let go, so it lines up.
-- **Resize by the corner.** Tap a card and pull its yellow corner. Or use the Smaller, Bigger and Fill buttons.
+- **Resize by the corner.** Tap a card and pull its yellow corner. Or use the little toolbar that appears beside the card you tap — Copy, Smaller, Bigger, Fill and Delete, right where you are working. Dots appear across the screen while you drag, to help you line things up.
 - **Keep cards together.** Hold Ctrl or Shift and tap two or more cards, then keep them in one column, one row, a grid or one swipe card. They move as one, and their sizes follow when you resize the group. A group can be opened to reorder its cards, take one out, split it again, or choose whether its cards stretch or keep their own height.
 - **Cards never sit on each other.** A card let go over another goes to the nearest free place; blue guide lines show when edges line up.
 - **One menu.** With nothing selected you see all your cards. Tap a card on the screen and the same menu shows that card's settings. Tap outside and the cards come back.
-- **One-tap arrangements** from the Arrange menu: ¾ + ¼, half + half, ⅔ + ⅓, or an even grid.
+- **One-tap arrangements** from the **Arrange** menu, shown as pictures to pick from: one very big card, one big card, two halves, all the same size, or built from a portrait.
+- **Grouped cards.** The card list is sorted into Lights, Heating, Safety, Media, Rooms, Family, Machines, Energy and Bars, so you find the one you want faster.
+- **A How it works button** that explains the builder in plain words whenever you need it.
 - **Space between cards**, from none to roomy.
 - **Duplicate** a card, **Undo** and **Redo**. On a keyboard: arrows move the tapped card, Delete removes it, Ctrl+Z and Ctrl+Y undo and redo.
 - **Icons with names.** The buttons are icons; rest the pointer on one (or press and hold it on a touch screen) to see what it does.
@@ -78,6 +82,7 @@ Mix them freely: **4** card backgrounds (solid, window glass, frosted glass, cle
 <summary><b>Starting points</b></summary>
 
 - **Start from a dashboard you have**, a **ready-made screen** (Home overview, Kitchen, Entrance, Bedroom, Majlis, a one-screen Car-style kiosk, and three whole-screen layouts in their own colours: Orbit, River and Deck, and Sky, the home under a lifelike sky) filled with your own devices, **your rooms** (each room gets half the screen), or **a file** someone shared.
+- **Pick a start from pictures.** The starting layouts are shown as little sketches to tap, so you see each one before you choose, and the Create button always stays in reach.
 - **One tap for the other direction.** An empty tall screen offers to lay out your landscape cards for it (and the other way round).
 - **Car-style kiosk.** A ready-made one-screen kiosk for a tablet or wall screen, inspired by car dashboards, in wide screen sizes: a map with everyone on it fills the screen, and the side bar's buttons change the card on the right in place (the music with messages dropping in above it, your car, your home). No pages; the side panel button opens your cards, and full screen hides Home Assistant's bars.
 
@@ -106,7 +111,8 @@ Mix them freely: **4** card backgrounds (solid, window glass, frosted glass, cle
 <details>
 <summary><b>Safe and shareable</b></summary>
 
-- **Nothing lost:** your work is kept as you go, and a warning before saving lists cards that still need a device.
+- **You always know if it is saved.** The top shows the dashboard's name with "All saved" or "Not saved yet", and **Save** keeps you on the page with a green note and a **See it** button, instead of jumping away. A warning before saving lists any cards that still need a device.
+- **Your dashboards in one place.** The Roost Builder page lists each one with a small preview and buttons to open, see it, rename, copy, save to a file or delete.
 - **Share a screen as a file** from the Roost Builder page.
 - **Six languages**: English, Arabic (right to left), French, Spanish, Russian and Chinese, following Home Assistant or the Roost language button. Cards keep the places you gave them.
 - **Light and dark**, following your device.
