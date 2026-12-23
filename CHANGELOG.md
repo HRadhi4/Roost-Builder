@@ -1,5 +1,17 @@
 # Changes
 
+## 0.12.0 — 2026-12-23
+
+- **It always tells you when it is saved.** The top now shows the dashboard's name with "All saved" or "Not saved yet", and **Save** keeps you on the page with a green note and a **See it** button, instead of jumping away.
+- **A little toolbar on the card you pick** — Copy, Smaller, Bigger, Fill, Delete — right beside it, so the common changes are one tap. Dots appear on the screen while you drag, to help you line things up.
+- **An Arrange button with pictures.** Pick a layout — one very big card, one big card, two halves, all the same size, or built from a portrait — and the screen is set out for you.
+- **A How it works button** that explains the builder in plain words.
+- **Start from a picture.** The new-dashboard screen shows the starting layouts as little sketches to tap, in place of a drop-down, and the Create button always stays in reach.
+- **The card list is grouped** — Lights, Heating, Safety, Media, Rooms, Family, Machines, Energy, Bars — so you find a card faster.
+- **Each dashboard in the list shows a small preview**, with Edit, See it, rename, copy, save to a file, and delete.
+- **Add the same kind of card twice and it picks the next device**, not the same one again.
+- **Made to fit a phone:** the top bar and the card sheet lay out properly on a narrow screen, and the Arabic (right-to-left) layout was tidied.
+
 ## 0.11.0
 
 - **French, Spanish, Russian and Chinese**, beside English and Arabic: the whole builder, the pop-up designer, the descriptions of all the cards and the ESPHome steps. It follows your Home Assistant language or the Roost language button. Needs Roost Cards 1.46 for the cards themselves.
