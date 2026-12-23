@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Roost Builder",
+        "description": "Añade **Roost Builder** a la barra lateral. Allí se crean pantallas de pared arrastrando tarjetas; cada una se guarda como su propio panel."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Roost Builder ya está añadido. Ábralo en la barra lateral."
+    }
+  }
+}

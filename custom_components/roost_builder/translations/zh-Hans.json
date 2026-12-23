@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Roost Builder",
+        "description": "在侧边栏添加 **Roost Builder**。在那里将卡片拖到屏幕上制作墙面屏幕，每个屏幕保存为独立的仪表板。"
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Roost Builder 已添加。请在侧边栏中打开。"
+    }
+  }
+}

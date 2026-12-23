@@ -108,7 +108,7 @@ Mix them freely: **4** card backgrounds (solid, window glass, frosted glass, cle
 
 - **Nothing lost:** your work is kept as you go, and a warning before saving lists cards that still need a device.
 - **Share a screen as a file** from the Roost Builder page.
-- **Arabic**, right to left, when Home Assistant or the Roost language button is set to Arabic. Cards keep the places you gave them.
+- **Six languages**: English, Arabic (right to left), French, Spanish, Russian and Chinese, following Home Assistant or the Roost language button. Cards keep the places you gave them.
 - **Light and dark**, following your device.
 
 </details>

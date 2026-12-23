@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Roost Builder",
+        "description": "Ajoute **Roost Builder** à la barre latérale. Vous y créez des écrans muraux en y glissant des cartes ; chaque écran est enregistré comme son propre tableau de bord."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Roost Builder est déjà ajouté. Ouvrez-le dans la barre latérale."
+    }
+  }
+}
