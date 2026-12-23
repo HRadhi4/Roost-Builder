@@ -69,6 +69,7 @@ Mix them freely: **4** card backgrounds (solid, window glass, frosted glass, cle
 - **Keep cards together.** Hold Ctrl or Shift and tap two or more cards, then keep them in one column, one row, a grid or one swipe card. They move as one, and their sizes follow when you resize the group. A group can be opened to reorder its cards, take one out, split it again, or choose whether its cards stretch or keep their own height.
 - **Cards never sit on each other.** A card let go over another goes to the nearest free place; blue guide lines show when edges line up.
 - **One menu.** With nothing selected you see all your cards. Tap a card on the screen and the same menu shows that card's settings. Tap outside and the cards come back.
+- **Cards fit their place.** A card grows with its place and sits in the middle; one a little too tall gets smaller instead of being cut. You can turn this off for any card.
 - **One-tap arrangements** from the **Arrange** menu, shown as pictures to pick from: one very big card, one big card, two halves, all the same size, or built from a portrait.
 - **Grouped cards.** The card list is sorted into Lights, Heating, Safety, Media, Rooms, Family, Machines, Energy and Bars, so you find the one you want faster.
 - **A How it works button** that explains the builder in plain words whenever you need it.

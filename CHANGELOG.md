@@ -2,6 +2,15 @@
 
 ## 0.12.1 — 2026-12-23
 
+**Every card makes the best of its place**
+- **Make a card's place bigger and the card grows with it**, up to 1.6 times, and sits in the middle with even space above and below. Before, it stayed small at the top.
+- **It never loses words to get bigger:** nothing wraps to a new line or disappears, and corners stay as round as those of the cards beside it.
+- **A card a little too tall gets smaller instead of being cut.** One with a picture (a doorbell, a lock) gets narrower and shows whole.
+- The builder shows the same as the wall. To keep a card as it was: **More for this card → Grow and sit in the middle of its place**.
+- **Pop-ups** (with Roost Cards 1.47.1): a row that is not full sits in the middle, cards side by side are equally tall, and side and full-screen pop-ups keep their blocks in the middle.
+
+**Fixed**
+
 - **Create tells you what is missing.** Without a name, the message was hidden below the picture list, so the button seemed to do nothing. It now sits right beside the button, and the name box is ready to type in.
 - **A failed try no longer locks the button** on "Making your screen…", and no longer leaves an empty dashboard behind.
 
