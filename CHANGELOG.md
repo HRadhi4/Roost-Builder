@@ -1,5 +1,10 @@
 # Changes
 
+## 0.12.1 — 2026-12-23
+
+- **Create tells you what is missing.** Without a name, the message was hidden below the picture list, so the button seemed to do nothing. It now sits right beside the button, and the name box is ready to type in.
+- **A failed try no longer locks the button** on "Making your screen…", and no longer leaves an empty dashboard behind.
+
 ## 0.12.0 — 2026-12-23
 
 - **It always tells you when it is saved.** The top now shows the dashboard's name with "All saved" or "Not saved yet", and **Save** keeps you on the page with a green note and a **See it** button, instead of jumping away.

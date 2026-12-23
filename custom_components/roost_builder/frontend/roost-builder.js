@@ -1,5 +1,5 @@
 /* Roost Builder: build a wall screen by dragging cards onto it. GPL-3.0 licence. */
-const RD_VERSION = "0.12.0";
+const RD_VERSION = "0.12.1";
 // two grids: simple (12 × 8) and fine (24 × 16, for small strips and rows of buttons)
 const GRIDS = { simple: { land: { cols: 12, rows: 8 }, port: { cols: 8, rows: 12 } }, fine: { land: { cols: 24, rows: 16 }, port: { cols: 16, rows: 24 } } };
 const gridOf = (cfg) => GRIDS[cfg?.grid === "fine" ? "fine" : "simple"];
@@ -2763,11 +2763,12 @@ class RoostBuilderPanel extends HTMLElement {
   async _create(f) {
     const h = this._hass, taken = new Set((await h.callWS({ type: "lovelace/dashboards/list" })).map((d) => d.url_path));
     let url = `roost-${slug(f.title)}`, n = 2; while (taken.has(url)) url = `roost-${slug(f.title)}-${n++}`;
-    const d = await h.callWS({ type: "lovelace/dashboards/create", url_path: url, title: f.title, icon: f.icon, mode: "storage", show_in_sidebar: f.sidebar, require_admin: false });
     const v = String(f.from || ""), from = /^\d+$/.test(v) ? this._src?.[Number(v)] : null;
     const card = from ? await copyView(h, from.view, f.preset) : v.startsWith("t:") ? await makeTemplate(h, v.slice(2), f.preset) : v === "rooms" ? await makeRooms(h, f.areas || [], f.preset)
       : v === "file" && f.file ? { ...clone(f.file.card), screen: { ...(f.file.card.screen || {}), preset: f.preset || f.file.card.screen?.preset || "auto" } }
       : { type: "custom:roost-builder-screen", screen: { preset: f.preset }, gap: 12, cards: [] };
+    // the cards were made first: if that fails, no empty dashboard is left behind
+    const d = await h.callWS({ type: "lovelace/dashboards/create", url_path: url, title: f.title, icon: f.icon, mode: "storage", show_in_sidebar: f.sidebar, require_admin: false });
     const rec = { ...d, url_path: url, title: f.title, conf: null };
     await this._saveTo(rec, card);
     this._form = null; await this._load();
@@ -2801,8 +2802,8 @@ class RoostBuilderPanel extends HTMLElement {
       .d .sk{all:unset;cursor:pointer;display:block;box-sizing:border-box;padding:16px 22%;border-radius:14px;background:var(--bg);color:var(--accent);overflow:hidden}.d .sk svg{display:block;width:100%;height:auto;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}.d .sk:focus-visible{outline:2px solid var(--accent)}
       .acts.more .btn{flex:1 1 calc(50% - 4px)}.acts .btn.ib{flex:0 0 44px}
       .tps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.tps button{display:flex;flex-direction:column;gap:4px;padding:8px 8px 10px;border-radius:16px;border:2px solid var(--line);background:var(--bg);text-align:start}.tps button[aria-pressed=true]{border-color:var(--accent);background:var(--chip)}.tps .sk{display:flex;align-items:center;justify-content:center;aspect-ratio:96/60;padding:10px;border-radius:10px;background:var(--panel);color:var(--accent);--mdc-icon-size:34px}.tps svg{display:block;width:100%;height:auto}.tps b,.tps small{padding:0 4px}.tps small{font-size:12px;color:var(--muted)}
-      .row.end .btn{flex:0 1 auto}@media (max-width:560px){.top h1{font-size:17px!important}.row.end{flex-wrap:nowrap}.row.end .main{flex:1 1 0;justify-content:center;padding:6px 12px}.tps{grid-template-columns:1fr 1fr!important}}
-      .row.end{position:sticky;bottom:0;margin:0 -18px -18px;padding:12px 18px;background:var(--panel);border-top:1px solid var(--line);border-radius:0 0 22px 22px;z-index:1}
+      .row.end .btn{flex:0 1 auto}@media (max-width:560px){.top h1{font-size:17px!important}.row.end .main{flex:1 1 0;justify-content:center;padding:6px 12px}.tps{grid-template-columns:1fr 1fr!important}}
+      .row.end .err{flex:1 0 100%;margin:0}.row.end{position:sticky;bottom:0;margin:0 -18px -18px;padding:12px 18px;background:var(--panel);border-top:1px solid var(--line);border-radius:0 0 22px 22px;z-index:1}
       .fg{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted)}
       .empty{background:var(--panel);border:1px dashed var(--line);border-radius:22px;padding:28px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:14px;align-items:center}
       .form{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:14px}
@@ -2836,8 +2837,7 @@ class RoostBuilderPanel extends HTMLElement {
         ${f.from === "file" ? `<label>The file<input type="file" accept=".json,application/json" data-file="1"></label>${f.fileName ? `<span class="lead" style="font-size:13px">${esc(f.fileName)}</span>` : ""}` : ""}
         ${/^\d+$/.test(String(f.from || "")) ? '<span class="lead" style="font-size:13px">Its cards are placed on the screen for you, the same way round. Your dashboard stays as it is.</span>' : ""}
         <label class="check"><input type="checkbox" data-f="sidebar" ${f.sidebar ? "checked" : ""}>Show it in the sidebar</label>
-        ${f.err ? `<p class="err">${esc(f.err)}</p>` : ""}
-        <div class="row end"><button class="btn main" data-make ${f.busy ? "disabled" : ""}>${f.busy ? "Making your screen…" : "Create and open the builder"}</button><button class="btn" data-cancel>Cancel</button></div></div>` : ""}
+        <div class="row end">${f.err ? `<p class="err" role="alert">${esc(f.err)}</p>` : ""}<button class="btn main" data-make ${f.busy ? "disabled" : ""}>${f.busy ? "Making your screen…" : "Create and open the builder"}</button><button class="btn" data-cancel>Cancel</button></div></div>` : ""}
       ${list == null ? '<p class="lead">Loading your dashboards…</p>' : !list.length && !f ? `<div class="empty"><ha-icon icon="mdi:monitor-dashboard" style="--mdc-icon-size:40px"></ha-icon><div>No Roost dashboards yet.</div><button class="btn main" data-new><ha-icon icon="mdi:plus"></ha-icon>New dashboard</button></div>`
         : `<div class="grid">${list.map((d, i) => { const sz = screenSize(d.card), n = (d.card.cards || []).length;
           return `<div class="d"><button class="sk" data-edit="${i}" aria-label="Edit" style="${bgLayer(d.card.background).replace(/;filter:.*$/, "").replace(/"/g, "'")}">${sketchCard(d.card)}</button>
@@ -2861,11 +2861,11 @@ class RoostBuilderPanel extends HTMLElement {
     q("[data-icon]", (e) => { this._form.icon = e.currentTarget.dataset.icon; this._keep(); this._draw(); });
     r.querySelectorAll("[data-f]").forEach((i) => i.addEventListener(i.type === "checkbox" ? "change" : "input", () => { this._keep(); if (i.dataset.f === "from") this._draw(); }));
     q("[data-make]", async () => {
-      this._keep(); const ff = this._form; if (!ff.title.trim()) { ff.err = "Give it a name, like Kitchen screen."; this._draw(); return; }
+      this._keep(); const ff = this._form; if (!ff.title.trim()) { ff.err = "Give it a name, like Kitchen screen."; this._draw(); r.querySelector('[data-f="title"]')?.focus(); return; }
       if (ff.from === "rooms" && !(ff.areas || []).length) { ff.err = "Pick at least one room."; this._draw(); return; }
       if (ff.from === "file" && !ff.file) { ff.err = "Choose a Roost Builder screen file."; this._draw(); return; }
-      if (ff.from !== "") { ff.busy = true; this._draw(); }
-      try { await this._create({ ...ff, title: ff.title.trim() }); } catch (e) { ff.err = `Could not create it: ${e?.message || e?.code || "unknown problem"}`; this._draw(); }
+      ff.err = ""; if (ff.from !== "") { ff.busy = true; this._draw(); }
+      try { await this._create({ ...ff, title: ff.title.trim() }); } catch (e) { ff.busy = false; ff.err = `Could not create it: ${e?.message || e?.code || "unknown problem"}`; this._draw(); }
     });
     r.querySelectorAll("[data-area]").forEach((c) => c.addEventListener("change", () => { const f = this._form; f.areas = [...r.querySelectorAll("[data-area]:checked")].map((x) => x.dataset.area); }));
     r.querySelector("[data-file]")?.addEventListener("change", async (e) => { const file = e.target.files?.[0], f = this._form; if (!file) return;
